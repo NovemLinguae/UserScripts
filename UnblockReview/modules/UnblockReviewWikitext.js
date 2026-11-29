@@ -612,7 +612,7 @@ export class UnblockReviewWikitext {
 			const range = this.getTemplateRangeAt( wikitext, match.index, nowikiRanges );
 			const template = wikitext.slice( match.index, range.closePos + 2 );
 			const usernameMatch = template.match( new RegExp(
-				'^\\{\\{\\s*' + this.escapeRegExp( match[ 1 ] ) + '\\s*\\|\\s*(?:1\\s*=\\s*)?' +
+				'^\\{\\{\\s*' + this.escapeRegExp( match[ 1 ] ) + '\\s*\\|\\s*(?:(?:1|user)\\s*=\\s*)?' +
 				usernamePattern + '\\s*\\|',
 				'i'
 			) );
@@ -679,7 +679,7 @@ export class UnblockReviewWikitext {
 	}
 
 	getUsernameRequestMatches( wikitext, paramsAndReason, allowWhitespace = false ) {
-		const pattern = '(\\{\\{([A-Za-z-]+)\\s*\\|\\s*(?:1\\s*=\\s*)?)(' +
+		const pattern = '(\\{\\{([A-Za-z-]+)\\s*\\|\\s*(?:(?:1|user)\\s*=\\s*)?)(' +
 			this.getAppealReasonPattern( paramsAndReason, true, allowWhitespace ) + ')';
 		const nowikiRanges = this.getNowikiRanges( wikitext );
 		return [ ...wikitext.matchAll( new RegExp( pattern, 'g' ) ) ].filter( ( match ) => {

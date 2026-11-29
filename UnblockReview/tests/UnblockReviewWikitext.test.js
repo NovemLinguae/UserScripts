@@ -343,6 +343,26 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) ).toBe( expected );
 	} );
 
+	test( 'Matches the named username without accepting a different username or reason', () => {
+		const wikitext = '{{Unblock-un|user = King Turold|reason=Please reconsider.}}';
+		const position = { index: 0, count: 1 };
+		expect( unblockReview.processAcceptOrDecline(
+			wikitext, 'King Turold|Please reconsider.', 'No.', DEFAULT_DECLINE_REASON, 'decline', true, position
+		) ).toBe( '{{Unblock-un reviewed|decline=No. ~~~~|user = King Turold|reason=Please reconsider.}}' );
+		for ( const rendered of [ 'Another user|Please reconsider.', 'King Turold|Another reason.' ] ) {
+			expect( () => unblockReview.processAcceptOrDecline(
+				wikitext, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline', true, position
+			) ).toThrow( 'clicked request reason did not match its wikitext' );
+		}
+		expect( unblockReview.processWaitForUserResponse(
+			wikitext, 'King Turold|Please reconsider.', true, position
+		) ).toBe( '{{Unblock-un|user = King Turold|reason=Please reconsider.|idletimestamp={{subst:CURRENTTIMESTAMP}}}}' );
+		expect( unblockReview.processUnpause(
+			'{{Unblock-un|user = King Turold|idletimestamp=20261119104225|reason=Please reconsider.}}',
+			'King Turold|Please reconsider.', true, position
+		) ).toBe( wikitext );
+	} );
+
 	test( 'Skip nowiki examples and preserve spaced named parameters', () => {
 		const wikitext = `<nowiki>{{unblock-un|1=AleahP|reason=Test}}</nowiki>\n{{Unblock-un|1 = AleahP | reason = Test}}`;
 		const paramsAndReason = `AleahP|Test`;

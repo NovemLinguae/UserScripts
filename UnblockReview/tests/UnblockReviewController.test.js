@@ -679,6 +679,21 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
 
+	test( 'Declines an unblock-un request with a user parameter and a temporary-account signature', async () => {
+		const reason = `'''''Please list accounts.'''''{{pb}}None.{{pb}}[[Special:Contributions/~2026-62642-38|~2026-62642-38]] ([[User talk:~2026-62642-38|talk]]) 21:34, 28 November 2026 (UTC)`;
+		const wikitext = `{{Unblock-un|user=King Turold|reason=${ reason }}}`;
+		const html = `<div class="user-block unblock unblock-un">
+			<div></div><hr><p><b>Requested username:</b></p><div><a>King Turold</a></div>
+			<b>Request reason:</b><div><i><b>Please list accounts.</b></i><div class="paragraphbreak"></div>None.<div class="paragraphbreak"></div><span data-mw-comment-sig="signature"><button></button></span><a>~2026-62642-38</a><span class="ext-checkuser-tempaccount-reveal-ip-button"><a>Show IP</a></span> (<a>talk</a>) <a>21:34, 28 November 2026 (UTC)</a><span class="ext-discussiontools-init-replylink-buttons"><a>reply</a></span></div>
+		</div>`;
+		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { reason: 'Please appeal elsewhere.' } );
+
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+			text: `{{Unblock-un reviewed|decline=Please appeal elsewhere. ~~~~|user=King Turold|reason=${ reason }}}`
+		} ) );
+	} );
+
 	test( 'Accepting an unblock-un request preserves its positional username and reason', async () => {
 		const wikitext = `{{unblock-un|AleahP|\nTest}}`;
 		const html = `<div class="user-block unblock unblock-un">
