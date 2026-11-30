@@ -1,5 +1,20 @@
 import { UnblockReviewTemplates } from '../modules/UnblockReviewTemplates.js';
 
+describe( 'getPingPattern', () => {
+	const escapeRegExp = ( text ) => text.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
+
+	test( 'Matches the same ping username or literal text, but not a different user or template', () => {
+		const rendered = '@A.b:';
+		const pattern = new RegExp(
+			'^' + UnblockReviewTemplates.getPingPattern( rendered, escapeRegExp( rendered ), '', escapeRegExp ) + '$'
+		);
+		expect( pattern.test( '{{PING | A.b }}' ) ).toBe( true );
+		expect( pattern.test( '@A.b:' ) ).toBe( true );
+		expect( pattern.test( '{{ping|Axb}}' ) ).toBe( false );
+		expect( pattern.test( '{{other|A.b}}' ) ).toBe( false );
+	} );
+} );
+
 describe( 'getUserTemplateOpeningPattern', () => {
 	test( 'Recognizes a user template opening without matching another template', () => {
 		const pattern = new RegExp( '^' + UnblockReviewTemplates.getUserTemplateOpeningPattern() );

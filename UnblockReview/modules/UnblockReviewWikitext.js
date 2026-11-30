@@ -740,7 +740,7 @@ export class UnblockReviewWikitext {
 	}
 
 	splitRenderedReason( reason ) {
-		return reason.split( /(\{\{[^{}|\n]+\}\})/g );
+		return UnblockReviewTemplates.splitRenderedReason( reason );
 	}
 
 	/**
@@ -753,7 +753,7 @@ export class UnblockReviewWikitext {
 	getAppealReasonPattern( appealReason, hasUsernameParameter = false, allowWhitespace = false ) {
 		const markup = ( allowWhitespace ? '\\s*' : '' ) +
 			'(?:<!--[\\s\\S]*?-->|<\\/?[a-zA-Z][a-zA-Z0-9:-]*(?:\\s+(?:"[^"]*"|\'[^\']*\'|[^\'"<>])*)?\\s*\\/?>|\\[\\[[^\\[\\]|\\n]*\\||\\[\\[:?|\\]\\]|\\[(?:https?:)?\\/\\/[^\\s\\]\\n]+\\]|\\[(?:https?:)?\\/\\/[^\\s\\]\\n]+[ \\t]+|(?<=\\[(?:https?:)?\\/\\/[^\\s\\]\\n]+[ \\t]+[^\\]\\n]*)\\](?!\\])|\'{2,}(?!\')|\\{[^{}]*\\}|' +
-			UnblockReviewTemplates.getUserTemplateOpeningPattern() + '|' + UnblockReviewTemplates.getUrlTemplateOpeningPattern() + '|\\{\\{[^}]*\\}\\}|\\}\\}|[#*:]+)*';
+			UnblockReviewTemplates.getTemplateOpeningPatterns() + '|\\{\\{[^}]*\\}\\}|\\}\\}|[#*:]+)*';
 		// The HTML omits parameter names and whitespace around the username separator.
 		let usernameSeparator = hasUsernameParameter;
 		const normalizedAppealReason = allowWhitespace ? appealReason.replace( /\s+/g, ' ' ) : appealReason;
@@ -776,7 +776,7 @@ export class UnblockReviewWikitext {
 				}
 				return markup + this.escapeRegExp( character );
 			} ).join( '' );
-			return UnblockReviewTemplates.getTemplateLinkPattern( part, literalPattern, markup, this.escapeRegExp );
+			return UnblockReviewTemplates.getRenderedTemplatePattern( part, literalPattern, markup, this.escapeRegExp );
 		} ).join( '' );
 	}
 

@@ -2,6 +2,19 @@
  * Detect specific templates in HTML and match them to wikitext.
  */
 export class UnblockReviewTemplates {
+	static splitRenderedReason( reason ) {
+		return reason.split( /(\{\{[^{}|\n]+\}\}|@[^@:\n{}[\]<>|]+:)/g );
+	}
+
+	static getTemplateOpeningPatterns() {
+		return this.getUserTemplateOpeningPattern() + '|' + this.getUrlTemplateOpeningPattern();
+	}
+
+	static getRenderedTemplatePattern( part, literalPattern, markup, escapeRegExp ) {
+		const templateLinkPattern = this.getTemplateLinkPattern( part, literalPattern, markup, escapeRegExp );
+		return this.getPingPattern( part, templateLinkPattern, markup, escapeRegExp );
+	}
+
 	/**
 	 * Match the opening of a {{u}} template.
 	 */
@@ -25,6 +38,18 @@ export class UnblockReviewTemplates {
 		}
 		const templateName = escapeRegExp( part.slice( 2, -2 ) );
 		return '(?:' + markup + '\\{\\{\\s*[tT][lL]\\s*\\|\\s*' + templateName +
+			'\\s*\\}\\}|' + literalPattern + ')';
+	}
+
+	/**
+	 * Match a rendered single-user {{ping}} only to the same username.
+	 */
+	static getPingPattern( part, literalPattern, markup, escapeRegExp ) {
+		if ( !/^@[^@:\n{}[\]<>|]+:$/.test( part ) ) {
+			return literalPattern;
+		}
+		const username = escapeRegExp( part.slice( 1, -1 ) );
+		return '(?:' + markup + '\\{\\{\\s*[pP][iI][nN][gG]\\s*\\|\\s*' + username +
 			'\\s*\\}\\}|' + literalPattern + ')';
 	}
 

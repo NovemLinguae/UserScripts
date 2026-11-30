@@ -86,6 +86,38 @@ describe( 'processRemoveHold', () => {
 } );
 
 describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline )', () => {
+	test( 'Declines the selected request with rendered pings while preserving their wikitext', () => {
+		const first = '{{unblock|reason=Please review {{ping|Other user}}.}}';
+		const second = '{{unblock|reason=Please review {{ping|Example user}} {{ping|نوفاك اتشمان}}.}}';
+		const rendered = 'Please review @Example user: @نوفاك اتشمان:.';
+		const position = { index: 1, count: 2 };
+		expect( unblockReview.processAcceptOrDecline(
+			first + '\n' + second, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline', false, position
+		) ).toBe(
+			first + '\n{{unblock reviewed|decline=No. ~~~~|1=Please review {{ping|Example user}} {{ping|نوفاك اتشمان}}.}}'
+		);
+		expect( () => unblockReview.processAcceptOrDecline(
+			first + '\n' + second, 'Please review @Wrong user: @نوفاك اتشمان:.',
+			'No.', DEFAULT_DECLINE_REASON, 'decline', false, position
+		) ).toThrow( 'clicked request reason did not match its wikitext' );
+	} );
+
+	test( 'Matches pings alongside multiline links and a signature', () => {
+		const reason = 'See https://example.org/?title=Article&oldid=123.\n' +
+			'{{ping|Example}} see [[Article#Section| the article]]. ' +
+			'[[User:Editor|Editor]] ([[User talk:Editor#top|talk]]) 22:14, 29 November 2026 (UTC)';
+		const rendered = 'See https://example.org/?title=Article&oldid=123.\n' +
+			'@Example: see  the article. Editor (talk) 22:14, 29 November 2026 (UTC)';
+		const original = '{{unblock|reason= ' + reason + '}}';
+		const reviewed = '{{unblock reviewed|decline=No. ~~~~|1=' + reason + '}}';
+		expect( unblockReview.processAcceptOrDecline(
+			original, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 0, count: 1 }
+		) ).toBe( reviewed );
+		expect( unblockReview.processAcceptOrDecline(
+			original, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline'
+		) ).toBe( reviewed );
+	} );
+
 	test( 'Selects the request with the matching external-link label', () => {
 		const wikitext = `{{unblock|reason=See [https://example.org/other other].}}\n{{unblock|reason=See [https://example.org/path?x=1&y=2 the discussion].}}`;
 		const appealReason = `See the discussion.`;
