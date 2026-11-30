@@ -5,21 +5,18 @@
 
 ( function () {
 	async function getWikicode( title ) {
-		const pageIsDeleted = !mw.config.get( 'wgCurRevisionId' );
-		if ( pageIsDeleted ) {
+		if ( !mw.config.get( 'wgCurRevisionId' ) ) {
 			return '';
-		}
-
-		let wikicode = '';
-		title = encodeURIComponent( title );
-		await $.ajax( {
-			url: 'https://en.wikipedia.org/w/api.php?action=parse&page=' + title + '&prop=wikitext&formatversion=2&format=json',
-			success: function ( result ) {
-				wikicode = result.parse.wikitext;
-			},
-			dataType: 'json'
+		} // if page is deleted, return blank
+		const api = new mw.Api();
+		const response = await api.get( {
+			action: 'parse',
+			page: title,
+			prop: 'wikitext',
+			formatversion: '2',
+			format: 'json'
 		} );
-		return wikicode;
+		return response.parse.wikitext;
 	}
 
 	function goToShowChangesScreen( titleWithNamespaceAndUnderscores, wikicode, editSummary ) {
@@ -183,7 +180,7 @@
 	let running = false;
 
 	// Add RemoveMergeTemplates to the toolbar
-	mw.loader.using( [ 'mediawiki.util' ], () => {
+	mw.loader.using( [ 'mediawiki.util', 'mediawiki.api' ], () => {
 		mw.util.addPortletLink( menuID, '#', 'Run RemoveMergeTemplates', 'RemoveMergeTemplatesLink' );
 		$( '#RemoveMergeTemplatesLink' ).on( 'click', async () => {
 			// prevent running the script while script is already in progress

@@ -10,23 +10,23 @@
 
 $( () => {
 	async function addToWatchlist( title, watchForever = false ) {
-		const apiObject = {
-			url: mw.util.wikiScript( 'api' ),
-			type: 'POST',
-			dataType: 'json',
-			data: {
-				format: 'json',
-				action: 'watch',
-				expiry: '6 months',
-				titles: title,
-				token: mw.user.tokens.get( 'watchToken' )
-			}
+		const params = {
+			format: 'json',
+			action: 'watch',
+			expiry: '6 months',
+			titles: title
 		};
 		if ( watchForever ) {
-			delete apiObject.data.expiry;
+			delete params.expiry;
 		}
-		const debugInfo = await $.ajax( apiObject );
-		return debugInfo;
+		try {
+			await mw.loader.using( 'mediawiki.api' );
+			const api = new mw.Api();
+			return await api.postWithToken( 'watch', params );
+		} catch ( e ) {
+			mw.notify( 'WatchlistAFD error: ' + ( e.message || e ), { type: 'error' } );
+			throw e;
+		}
 	}
 
 	function getTitleWithoutNamespace() {

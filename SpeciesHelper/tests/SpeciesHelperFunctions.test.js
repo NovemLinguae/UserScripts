@@ -1,8 +1,58 @@
+/* global global */
+
 import { SpeciesHelperFunctions } from '../modules/SpeciesHelperFunctions.js';
 import { SpeciesHelperData } from '../modules/SpeciesHelperData.js';
 
 const data = new SpeciesHelperData();
 const f = new SpeciesHelperFunctions( data );
+
+describe( 'getWikicodeOfDiff', () => {
+	let originalMw;
+	let get;
+
+	beforeEach( () => {
+		originalMw = global.mw;
+		get = jest.fn();
+		global.mw = {
+			config: { get: jest.fn().mockReturnValue( 123 ) },
+			Api: jest.fn().mockImplementation( () => ( { get } ) )
+		};
+	} );
+
+	afterEach( () => {
+		if ( originalMw === undefined ) {
+			delete global.mw;
+		} else {
+			global.mw = originalMw;
+		}
+	} );
+
+	test( 'returns the wikitext for the requested revision', async () => {
+		get.mockResolvedValue( { parse: { wikitext: 'Article text' } } );
+
+		await expect( f.getWikicodeOfDiff( 456 ) ).resolves.toBe( 'Article text' );
+		expect( get ).toHaveBeenCalledWith( {
+			action: 'parse',
+			oldid: 456,
+			prop: 'wikitext',
+			formatversion: '2',
+			format: 'json'
+		} );
+	} );
+
+	test( 'does not request wikitext for a deleted page', async () => {
+		global.mw.config.get.mockReturnValue( 0 );
+
+		await expect( f.getWikicodeOfDiff( 456 ) ).resolves.toBe( '' );
+		expect( get ).not.toHaveBeenCalled();
+	} );
+
+	test( 'propagates API errors', async () => {
+		get.mockRejectedValue( new Error( 'API error' ) );
+
+		await expect( f.getWikicodeOfDiff( 456 ) ).rejects.toThrow( 'API error' );
+	} );
+} );
 
 describe( 'countWords(wikicode)', () => {
 	test( 'simple', () => {

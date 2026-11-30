@@ -10,16 +10,15 @@ export class SpeciesHelperFunctions {
 		if ( pageIsDeleted ) {
 			return '';
 		}
-		let wikicode = '';
-		diffID = encodeURIComponent( diffID );
-		await $.ajax( {
-			url: 'https://en.wikipedia.org/w/api.php?action=parse&oldid=' + diffID + '&prop=wikitext&formatversion=2&format=json',
-			success: function ( result ) {
-				wikicode = result.parse.wikitext;
-			},
-			dataType: 'json'
+		const api = new mw.Api();
+		const response = await api.get( {
+			action: 'parse',
+			oldid: diffID,
+			prop: 'wikitext',
+			formatversion: '2',
+			format: 'json'
 		} );
-		return wikicode;
+		return response.parse.wikitext;
 	}
 
 	async getWikidataID( title ) {

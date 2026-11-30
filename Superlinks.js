@@ -538,8 +538,9 @@ Changes:
 	}
 
 	function openEditingRestrictionsPanel() {
+		const api = new mw.Api();
 		const $editingRestrictions = $( '<div>' ).appendTo( app.$content );
-		$.getJSON( '/w/api.php', {
+		api.get( {
 			action: 'query',
 			format: 'json',
 			list: 'search',
@@ -571,7 +572,7 @@ Changes:
 			} );
 
 		const $arbitrationEnforcement = $( '<div>' ).appendTo( app.$content );
-		$.getJSON( '/w/api.php', {
+		api.get( {
 			action: 'query',
 			format: 'json',
 			list: 'search',
@@ -618,7 +619,7 @@ Changes:
 	}
 
 	$( () => {
-		mw.loader.using( [ 'mediawiki.util' ], () => {
+		mw.loader.using( [ 'mediawiki.util', 'mediawiki.api' ], () => {
 			execute();
 		} );
 	} );
