@@ -47,6 +47,70 @@ This page was assembled from 3 files using my deploy.js script. I have an offlin
 const { DraftCleaner } = require( './modules/DraftCleaner.js' );
 
 ( function () {
+	function execute() {
+		// don't run when not viewing articles
+		const action = mw.config.get( 'wgAction' );
+		const isNotViewing = action != 'view';
+		if ( isNotViewing ) {
+			return;
+		}
+
+		// don't run when viewing diffs
+		const isDiff = mw.config.get( 'wgDiffNewId' );
+		if ( isDiff ) {
+			return;
+		}
+
+		// Don't run in virtual namespaces
+		const isVirtualNamespace = mw.config.get( 'wgNamespaceNumber' ) < 0;
+		if ( isVirtualNamespace ) {
+			return;
+		}
+
+		let menuID = 'p-navigation';
+		if ( window.draftCleanerPutInToolsMenu ) {
+			menuID = 'p-tb';
+		} else if ( window.draftCleanerPutInMoreMenu ) {
+			menuID = 'p-cactions';
+		}
+
+		const titleWithNamespaceAndUnderscores = getArticleName();
+		const namespaceNumber = mw.config.get( 'wgNamespaceNumber' );
+		let running = false;
+
+		// Add DraftCleaner to the toolbar
+		mw.util.addPortletLink( menuID, '#', 'Run DraftCleaner', 'DraftCleanerLink' );
+
+		$( '#DraftCleanerLink' ).on( 'click', async () => {
+			// prevent running the script while script is already in progress
+			if ( running ) {
+				return;
+			}
+			running = true;
+			await runDraftCleaner( titleWithNamespaceAndUnderscores, namespaceNumber );
+		} );
+	}
+
+	async function runDraftCleaner( titleWithNamespaceAndUnderscores, namespaceNumber ) {
+		mw.notify( 'Parsing page content...' );
+
+		// get page wikicode
+		const titleWithNamespaceAndSpaces = titleWithNamespaceAndUnderscores.replace( /_/g, ' ' );
+		const originalWikicode = await getWikicode( titleWithNamespaceAndUnderscores );
+		let wikicode = originalWikicode;
+
+		const dc = new DraftCleaner();
+		wikicode = dc.cleanDraft( wikicode, namespaceNumber, titleWithNamespaceAndSpaces );
+
+		const needsChanges = wikicode != originalWikicode;
+		if ( needsChanges ) {
+			const summary = 'clean up ([[User:Novem Linguae/Scripts/DraftCleaner.js|DraftCleaner]])';
+			await goToShowChangesScreen( titleWithNamespaceAndUnderscores, wikicode, summary );
+		} else {
+			mw.notify( 'No changes needed!' );
+		}
+	}
+
 	async function getWikicode( title ) {
 		if ( !mw.config.get( 'wgCurRevisionId' ) ) {
 			return '';
@@ -83,66 +147,7 @@ const { DraftCleaner } = require( './modules/DraftCleaner.js' );
 		return mw.config.get( 'wgPageName' );
 	}
 
-	// don't run when not viewing articles
-	const action = mw.config.get( 'wgAction' );
-	const isNotViewing = action != 'view';
-	if ( isNotViewing ) {
-		return;
-	}
-
-	// don't run when viewing diffs
-	const isDiff = mw.config.get( 'wgDiffNewId' );
-	if ( isDiff ) {
-		return;
-	}
-
-	// Don't run in virtual namespaces
-	const isVirtualNamespace = mw.config.get( 'wgNamespaceNumber' ) < 0;
-	if ( isVirtualNamespace ) {
-		return;
-	}
-
-	let menuID = 'p-navigation';
-	// @ts-ignore
-	if ( window.draftCleanerPutInToolsMenu ) {
-		menuID = 'p-tb';
-	// @ts-ignore
-	} else if ( window.draftCleanerPutInMoreMenu ) {
-		menuID = 'p-cactions';
-	}
-
-	const titleWithNamespaceAndUnderscores = getArticleName();
-	const namespaceNumber = mw.config.get( 'wgNamespaceNumber' );
-
-	let running = false;
-
-	// Add DraftCleaner to the toolbar
 	mw.loader.using( [ 'mediawiki.util', 'mediawiki.api' ], () => {
-		mw.util.addPortletLink( menuID, '#', 'Run DraftCleaner', 'DraftCleanerLink' );
-		$( '#DraftCleanerLink' ).on( 'click', async () => {
-			// prevent running the script while script is already in progress
-			if ( running ) {
-				return;
-			}
-			running = true;
-
-			mw.notify( 'Parsing page content...' );
-
-			// get page wikicode
-			const titleWithNamespaceAndSpaces = titleWithNamespaceAndUnderscores.replace( /_/g, ' ' );
-			const originalWikicode = await getWikicode( titleWithNamespaceAndUnderscores );
-			let wikicode = originalWikicode;
-
-			const dc = new DraftCleaner();
-			wikicode = dc.cleanDraft( wikicode, namespaceNumber, titleWithNamespaceAndSpaces );
-
-			const needsChanges = wikicode != originalWikicode;
-			if ( needsChanges ) {
-				const summary = 'clean up ([[User:Novem Linguae/Scripts/DraftCleaner.js|DraftCleaner]])';
-				await goToShowChangesScreen( titleWithNamespaceAndUnderscores, wikicode, summary );
-			} else {
-				mw.notify( 'No changes needed!' );
-			}
-		} );
+		execute();
 	} );
 }() );
