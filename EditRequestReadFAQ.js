@@ -15,21 +15,53 @@
 // TODO: handle COI edit requests
 // TODO: ping requester
 
-$( () => {
+$( async () => {
+	function execute() {
+		// don't run when not viewing articles
+		const action = mw.config.get( 'wgAction' );
+		if ( action !== 'view' ) {
+			return;
+		}
+
+		// don't run when viewing diffs
+		const isDiff = mw.config.get( 'wgDiffNewId' );
+		if ( isDiff ) {
+			return;
+		}
+
+		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
+		if ( isDeletedPage ) {
+			return;
+		}
+
+		// need all the class stuff, because #editsemiprotected will not work if there is more than one open edit request on the page. ID is supposed to be unique
+		$( '#editsemiprotected.editrequest[data-origlevel="semi"]' ).after( '<a class="edit-request-read-faq" style="font-size: 80%;" href="javascript:void(0)">[Decline - Read FAQ]</a>' );
+
+		$( '.edit-request-read-faq' ).on( 'click', async function () {
+			const parentSectionName = getParentSectionName( $( this ) );
+			const articleName = getArticleName();
+			let wikicode = await getWikicode( articleName );
+
+			wikicode = markAnswered( wikicode, parentSectionName );
+			wikicode = insertComment( wikicode, parentSectionName );
+			await submitEdit( articleName, wikicode );
+			reloadPageAtSection( parentSectionName );
+		} );
+	}
+
 	async function getWikicode( title ) {
-		// if page is deleted, return blank
 		if ( !mw.config.get( 'wgCurRevisionId' ) ) {
 			return '';
-		}
-		let wikicode = '';
-		await $.ajax( {
-			url: 'https://en.wikipedia.org/w/api.php?action=parse&page=' + title + '&prop=wikitext&formatversion=2&format=json',
-			success: function ( result ) {
-				wikicode = result.parse.wikitext;
-			},
-			dataType: 'json'
+		} // if page is deleted, return blank
+		const api = new mw.Api();
+		const response = await api.get( {
+			action: 'parse',
+			page: title,
+			prop: 'wikitext',
+			formatversion: '2',
+			format: 'json'
 		} );
-		return wikicode;
+		return response.parse.wikitext;
 	}
 
 	function escapeRegExp( string ) {
@@ -61,7 +93,7 @@ $( () => {
 
 	function submitEdit( articleName, wikicode ) {
 		const summary = 'Answer edit request (via [[User:Novem Linguae/Scripts/EditRequestReadFAQ.js|script]])';
-		editPage( articleName, wikicode, summary );
+		return editPage( articleName, wikicode, summary );
 	}
 
 	function getArticleName() {
@@ -79,21 +111,14 @@ $( () => {
 		return value;
 	}
 
-	// borrowed from [[Wikipedia:User scripts/Guide#Edit a page and other common actions]]
-	function editPage( articleName, wikicode, summary ) {
-		$.ajax( {
-			url: mw.util.wikiScript( 'api' ),
-			type: 'POST',
-			dataType: 'json',
-			data: {
-				format: 'json',
-				action: 'edit',
-				title: articleName,
-				text: wikicode, // will replace entire page content
-				summary: summary,
-				token: mw.user.tokens.get( 'csrfToken' )
-			},
-			async: false
+	async function editPage( articleName, wikicode, summary ) {
+		const api = new mw.Api();
+		return api.postWithToken( 'csrf', {
+			format: 'json',
+			action: 'edit',
+			title: articleName,
+			text: wikicode, // will replace entire page content
+			summary: summary
 		} );
 	}
 
@@ -125,36 +150,8 @@ $( () => {
 		window.location.href = url;
 	}
 
-	// don't run when not viewing articles
-	const action = mw.config.get( 'wgAction' );
-	if ( action !== 'view' ) {
-		return;
-	}
-
-	// don't run when viewing diffs
-	const isDiff = mw.config.get( 'wgDiffNewId' );
-	if ( isDiff ) {
-		return;
-	}
-
-	const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
-	if ( isDeletedPage ) {
-		return;
-	}
-
-	// need all the class stuff, because #editsemiprotected will not work if there is more than one open edit request on the page. ID is supposed to be unique
-	$( '#editsemiprotected.editrequest[data-origlevel="semi"]' ).after( '<a class="edit-request-read-faq" style="font-size: 80%;" href="javascript:void(0)">[Decline - Read FAQ]</a>' );
-
-	$( '.edit-request-read-faq' ).on( 'click', async function () {
-		const parentSectionName = getParentSectionName( $( this ) );
-		const articleName = getArticleName();
-		let wikicode = await getWikicode( articleName );
-
-		wikicode = markAnswered( wikicode, parentSectionName );
-		wikicode = insertComment( wikicode, parentSectionName );
-		submitEdit( articleName, wikicode );
-		reloadPageAtSection( parentSectionName );
-	} );
+	await mw.loader.using( 'mediawiki.api' );
+	execute();
 } );
 
 // </nowiki>

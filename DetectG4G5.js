@@ -40,17 +40,15 @@ class DetectG4G5 {
 		if ( !mw.config.get( 'wgCurRevisionId' ) ) {
 			return '';
 		} // if page is deleted, return blank
-		let wikicode = '';
-		title = encodeURIComponent( title );
-		await $.ajax( {
-			url: 'https://en.wikipedia.org/w/api.php?action=parse&page=' + title + '&prop=wikitext&formatversion=2&format=json',
-			success: function ( result ) {
-				wikicode = result.parse.wikitext;
-			},
-			dataType: 'json',
-			async: false
+		const api = new mw.Api();
+		const response = await api.get( {
+			action: 'parse',
+			page: title,
+			prop: 'wikitext',
+			formatversion: '2',
+			format: 'json'
 		} );
-		return wikicode;
+		return response.parse.wikitext;
 	}
 
 	async hasAFDTemplate( title ) {
