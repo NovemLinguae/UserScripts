@@ -37,6 +37,14 @@ class TemplateSubstCount {
 		return this.mw.config.get( 'wgTitle' );
 	}
 
+	escapeRegex( text ) {
+		return text.replace( /[.*+?^${}()|[\]\\/"#@&<>~-]/g, '\\$&' );
+	}
+
+	buildInsourceSearch( templateName ) {
+		return `insource:/\\<!-- Template:${ this.escapeRegex( templateName ) } --\\>/`;
+	}
+
 	async getSubstitutionCount( templateName ) {
 		const api = new this.mw.Api();
 		const response = await api.get( {
@@ -44,7 +52,7 @@ class TemplateSubstCount {
 			format: 'json',
 			formatversion: '2',
 			list: 'search',
-			srsearch: `insource:"<!-- Template:${ templateName } -->"`,
+			srsearch: this.buildInsourceSearch( templateName ),
 			srnamespace: '3',
 			srlimit: '0'
 		} );
@@ -53,7 +61,7 @@ class TemplateSubstCount {
 	}
 
 	buildSearchUrl( templateName ) {
-		const search = `insource:"<!-- Template:${ templateName } -->"`;
+		const search = this.buildInsourceSearch( templateName );
 		return `/w/index.php?search=${ encodeURIComponent( search ) }&title=Special%3ASearch&profile=advanced&fulltext=1&ns3=1&limit=1000`;
 	}
 
