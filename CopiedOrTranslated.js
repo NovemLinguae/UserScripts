@@ -76,10 +76,9 @@ class CopiedOrTranslated {
 	}
 }
 
-$( () => {
-	mw.loader.using( [ 'oojs-ui-core', 'oojs-ui-widgets', 'oojs-ui.styles.icons-editing-core' ], () => {
-		( new CopiedOrTranslated() ).execute();
-	} );
+$( async () => {
+	await mw.loader.using( [ 'oojs-ui-core', 'oojs-ui-widgets', 'oojs-ui.styles.icons-editing-core' ] );
+	( new CopiedOrTranslated() ).execute();
 } );
 
 // </nowiki>

@@ -116,9 +116,8 @@ class DontForgetG12 {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new DontForgetG12() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new DontForgetG12() ).execute();
 } );
 
 // </nowiki>

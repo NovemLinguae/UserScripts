@@ -83,9 +83,8 @@ class ReviewStatus {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new ReviewStatus() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new ReviewStatus() ).execute();
 } );
 
 // </nowiki>

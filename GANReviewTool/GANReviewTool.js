@@ -11,30 +11,29 @@ const { MassGARController } = require( './modules/MassGARController.js' );
 const { MassGARWikicodeGenerator } = require( './modules/MassGARWikicodeGenerator.js' );
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		const ganController = new GANReviewController();
-		await ganController.execute(
-			new GANReviewWikicodeGenerator(),
-			new GANReviewHTMLGenerator()
-		);
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	const ganController = new GANReviewController();
+	await ganController.execute(
+		new GANReviewWikicodeGenerator(),
+		new GANReviewHTMLGenerator()
+	);
 
-		const garController = new GARCloserController();
-		await garController.execute(
-			new GARCloserWikicodeGenerator(),
-			new GARCloserHTMLGenerator()
-		);
+	const garController = new GARCloserController();
+	await garController.execute(
+		new GARCloserWikicodeGenerator(),
+		new GARCloserHTMLGenerator()
+	);
 
-		const massGARController = new MassGARController();
-		await massGARController.execute(
-			new MassGARWikicodeGenerator(),
-			new GARCloserController(),
-			new GARCloserWikicodeGenerator()
-		);
+	const massGARController = new MassGARController();
+	await massGARController.execute(
+		new MassGARWikicodeGenerator(),
+		new GARCloserController(),
+		new GARCloserWikicodeGenerator()
+	);
 
-		// TODO: extract API calls into a MediaWikiApi class, which is essentially the model. can be 1 class used by both GANReviewController and GARCloserController
-		// TODO: extract $ and location into a Browser class, which is essentially the view. maybe also merge HTMLGenerators into this class
-		// TODO: selenium tests
-	} );
+	// TODO: extract API calls into a MediaWikiApi class, which is essentially the model. can be 1 class used by both GANReviewController and GARCloserController
+	// TODO: extract $ and location into a Browser class, which is essentially the view. maybe also merge HTMLGenerators into this class
+	// TODO: selenium tests
 } );
 
 // </nowiki>

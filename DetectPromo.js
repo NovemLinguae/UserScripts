@@ -322,9 +322,8 @@ zero to hero
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new DetectPromo() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new DetectPromo() ).execute();
 } );
 
 // </nowiki>

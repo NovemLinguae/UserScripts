@@ -85,9 +85,8 @@ class BlockedUserHistory {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.util' ], async () => {
-		await ( new BlockedUserHistory() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.util' ] );
+	await ( new BlockedUserHistory() ).execute();
 } );
 
 // </nowiki>

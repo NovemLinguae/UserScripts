@@ -167,9 +167,8 @@ class ErasedSectionsDetector {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new ErasedSectionsDetector() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new ErasedSectionsDetector() ).execute();
 } );
 
 // </nowiki>

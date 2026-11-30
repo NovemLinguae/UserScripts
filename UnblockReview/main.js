@@ -6,7 +6,6 @@ Many many bugs fixed. And some features added :)
 import { UnblockReviewController } from './modules/UnblockReviewController.js';
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.util', 'codex-styles' ] ).then( async () => {
-		await ( new UnblockReviewController() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.util', 'codex-styles' ] );
+	await ( new UnblockReviewController() ).execute();
 } );

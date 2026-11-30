@@ -478,9 +478,8 @@ class ANRFC {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'oojs-ui-widgets', 'oojs-ui-windows', 'mediawiki.util', 'mediawiki.api' ], async () => {
-		await ( new ANRFC() ).execute();
-	} );
+	await mw.loader.using( [ 'oojs-ui-widgets', 'oojs-ui-windows', 'mediawiki.util', 'mediawiki.api' ] );
+	await ( new ANRFC() ).execute();
 } );
 
 // </nowiki>

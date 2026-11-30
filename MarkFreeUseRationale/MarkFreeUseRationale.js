@@ -147,9 +147,8 @@ class MarkFreeUseRationale {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new MarkFreeUseRationale() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new MarkFreeUseRationale() ).execute();
 } );
 
 // </nowiki>

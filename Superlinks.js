@@ -618,9 +618,8 @@ Changes:
 		app.active = null;
 	}
 
-	$( () => {
-		mw.loader.using( [ 'mediawiki.util', 'mediawiki.api' ], () => {
-			execute();
-		} );
+	$( async () => {
+		await mw.loader.using( [ 'mediawiki.util', 'mediawiki.api' ] );
+		execute();
 	} );
 }( jQuery, mediaWiki ) );

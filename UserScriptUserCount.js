@@ -69,9 +69,8 @@ class UserScriptUserCount {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new UserScriptUserCount() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new UserScriptUserCount() ).execute();
 } );
 
 // </nowiki>

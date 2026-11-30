@@ -1666,9 +1666,8 @@ Paralympics
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new DetectSNG() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new DetectSNG() ).execute();
 } );
 
 // </nowiki>

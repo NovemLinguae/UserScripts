@@ -168,9 +168,8 @@ class DetectG4G5 {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new DetectG4G5() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new DetectG4G5() ).execute();
 } );
 
 // </nowiki>

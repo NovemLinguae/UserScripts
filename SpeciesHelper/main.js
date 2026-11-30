@@ -535,7 +535,6 @@ class SpeciesHelper {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.ForeignApi', 'mediawiki.util' ], async () => {
-		await ( new SpeciesHelper() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.ForeignApi', 'mediawiki.util' ] );
+	await ( new SpeciesHelper() ).execute();
 } );

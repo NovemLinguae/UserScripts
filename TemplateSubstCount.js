@@ -92,9 +92,8 @@ class TemplateSubstCount {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new TemplateSubstCount() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new TemplateSubstCount() ).execute();
 } );
 
 // </nowiki>

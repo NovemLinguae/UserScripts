@@ -152,9 +152,8 @@ class Links {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new Links( mw ) ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.api' ] );
+	await ( new Links( mw ) ).execute();
 } );
 
 // </nowiki>

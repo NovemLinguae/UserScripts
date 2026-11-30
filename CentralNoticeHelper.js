@@ -89,9 +89,8 @@ class CentralNoticeHelper {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.util' ], async () => {
-		await ( new CentralNoticeHelper() ).execute();
-	} );
+	await mw.loader.using( [ 'mediawiki.util' ] );
+	await ( new CentralNoticeHelper() ).execute();
 } );
 
 // </nowiki>

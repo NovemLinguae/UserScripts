@@ -402,12 +402,8 @@ class CiteHighlighter {
 }
 
 async function executeCiteHighlighter() {
-	await mw.loader.using(
-		[ 'mediawiki.util', 'mediawiki.api', 'mediawiki.ForeignApi' ],
-		async () => {
-			await ( new CiteHighlighter() ).execute();
-		}
-	);
+	await mw.loader.using( [ 'mediawiki.util', 'mediawiki.api', 'mediawiki.ForeignApi' ] );
+	await ( new CiteHighlighter() ).execute();
 }
 
 // Fire after wiki content is added to the DOM, such as when first loading a page, when loading a diff, or when a gadget such as the XTools gadget loads.
