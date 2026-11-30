@@ -56,7 +56,8 @@ class TemplateSubstCount {
 		const revision = page && page.revisions && page.revisions[ 0 ];
 		const mainSlot = revision && revision.slots && revision.slots.main;
 		const wikitext = mainSlot && mainSlot.content;
-		return typeof wikitext === 'string' && wikitext.includes( `<!-- Template:${ templateName } -->` );
+		return typeof wikitext === 'string' &&
+			wikitext.toLowerCase().includes( `<!-- Template:${ templateName } -->`.toLowerCase() );
 	}
 
 	escapeRegex( text ) {
@@ -64,7 +65,7 @@ class TemplateSubstCount {
 	}
 
 	buildInsourceSearch( templateName ) {
-		return `insource:/\\<!-- Template:${ this.escapeRegex( templateName ) } --\\>/`;
+		return `insource:/\\<!-- Template:${ this.escapeRegex( templateName ) } --\\>/i`;
 	}
 
 	async getSubstitutionCount( templateName ) {
