@@ -7,17 +7,11 @@ Useful for detecting if a WP:PERM applicant is whitewashing their User Talk page
 */
 
 class ErasedSectionsDetector {
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-	}
-
 	async execute() {
 		if ( !this.shouldRunOnThisPage() ) {
 			return;
 		}
-		const title = this.mw.config.get( 'wgPageName' ).replace( /_/g, ' ' );
+		const title = mw.config.get( 'wgPageName' ).replace( /_/g, ' ' );
 		this.revisions = await this.getRevisions( title );
 		const totalRevisionCount = this.revisions.length;
 		this.addDiffsToRevisions();
@@ -48,8 +42,8 @@ class ErasedSectionsDetector {
 	}
 
 	listenForShowDiffsClick() {
-		this.$( '#ErasedSectionsDetector-SeeDiffs' ).on( 'click', () => {
-			this.$( '#ErasedSectionsDetector-Diffs' ).toggle();
+		$( '#ErasedSectionsDetector-SeeDiffs' ).on( 'click', () => {
+			$( '#ErasedSectionsDetector-Diffs' ).toggle();
 		} );
 	}
 
@@ -67,7 +61,7 @@ class ErasedSectionsDetector {
 		for ( const revision of this.revisions ) {
 			html += `
 						<li>
-							<a href="w/index.php?title=${ encodeURIComponent( this.mw.config.get( 'wgPageName' ) ) }&diff=prev&oldid=${ revision.revid }">
+							<a href="w/index.php?title=${ encodeURIComponent( mw.config.get( 'wgPageName' ) ) }&diff=prev&oldid=${ revision.revid }">
 								${ revision.comment }
 							</a>
 						</li>
@@ -80,7 +74,7 @@ class ErasedSectionsDetector {
 			</div>
 		`;
 
-		this.$( '#contentSub' ).after( html );
+		$( '#contentSub' ).after( html );
 	}
 
 	filterForContentRemoval() {
@@ -89,7 +83,7 @@ class ErasedSectionsDetector {
 	}
 
 	filterForRevisionsByThisEditorOnly() {
-		const thisEditor = this.mw.config.get( 'wgTitle' );
+		const thisEditor = mw.config.get( 'wgTitle' );
 		this.revisions = this.revisions.filter( ( revision ) => revision.user === thisEditor );
 	}
 
@@ -126,7 +120,7 @@ class ErasedSectionsDetector {
 	}
 
 	async getRevisions( title ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'query',
 			format: 'json',
@@ -142,28 +136,28 @@ class ErasedSectionsDetector {
 	}
 
 	shouldRunOnThisPage() {
-		const isViewing = this.mw.config.get( 'wgAction' ) === 'view';
+		const isViewing = mw.config.get( 'wgAction' ) === 'view';
 		if ( !isViewing ) {
 			return false;
 		}
 
-		const isDiff = this.mw.config.get( 'wgDiffNewId' );
+		const isDiff = mw.config.get( 'wgDiffNewId' );
 		if ( isDiff ) {
 			return false;
 		}
 
-		const isDeletedPage = !this.mw.config.get( 'wgCurRevisionId' );
+		const isDeletedPage = !mw.config.get( 'wgCurRevisionId' );
 		if ( isDeletedPage ) {
 			return false;
 		}
 
-		const namespace = this.mw.config.get( 'wgNamespaceNumber' );
+		const namespace = mw.config.get( 'wgNamespaceNumber' );
 		const isUserTalkNamespace = [ 3 ].includes( namespace );
 		if ( !isUserTalkNamespace ) {
 			return false;
 		}
 
-		const isSubPage = this.mw.config.get( 'wgPageName' ).includes( '/' );
+		const isSubPage = mw.config.get( 'wgPageName' ).includes( '/' );
 		if ( isSubPage ) {
 			return;
 		}
@@ -174,7 +168,7 @@ class ErasedSectionsDetector {
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new ErasedSectionsDetector( mw, $ ) ).execute();
+		await ( new ErasedSectionsDetector() ).execute();
 	} );
 } );
 

@@ -7,14 +7,7 @@
 */
 
 class DetectPromo {
-	/**
-	 * @param {Object} mw
-	 * @param {jQuery} $
-	 */
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
+	constructor() {
 		this.wordsToSearchString = `
 
 % growth
@@ -190,7 +183,7 @@ zero to hero
 			return;
 		}
 		const wordsToSearchArray = this.getWordsToSearchArray();
-		const title = this.mw.config.get( 'wgPageName' );
+		const title = mw.config.get( 'wgPageName' );
 		let wikicode = await this.getWikicode( title );
 		wikicode = this.cleanWikicode( wikicode );
 		const searchResultsArray = this.getSearchResultsArray( wordsToSearchArray, wikicode );
@@ -201,7 +194,7 @@ zero to hero
 	displayHtml( searchResultsString ) {
 		if ( searchResultsString ) {
 			const html = '<div id="DetectPromo" style="background-color: orange; margin-bottom: 5px;"><span style="font-weight: bold;">Promotional words:</span> ' + searchResultsString + '</div>';
-			this.$( '#contentSub' ).before( html );
+			$( '#contentSub' ).before( html );
 		}
 	}
 
@@ -272,25 +265,25 @@ zero to hero
 	 */
 	shouldRunOnThisPage() {
 		// don't run when not viewing articles
-		const action = this.mw.config.get( 'wgAction' );
+		const action = mw.config.get( 'wgAction' );
 		if ( action !== 'view' ) {
 			return false;
 		}
 
 		// don't run when viewing diffs
-		const isDiff = this.mw.config.get( 'wgDiffNewId' );
+		const isDiff = mw.config.get( 'wgDiffNewId' );
 		if ( isDiff ) {
 			return false;
 		}
 
-		const isDeletedPage = !this.mw.config.get( 'wgCurRevisionId' );
+		const isDeletedPage = !mw.config.get( 'wgCurRevisionId' );
 		if ( isDeletedPage ) {
 			return false;
 		}
 
 		// Only run in mainspace and draftspace
-		const namespace = this.mw.config.get( 'wgNamespaceNumber' );
-		const title = this.mw.config.get( 'wgPageName' );
+		const namespace = mw.config.get( 'wgNamespaceNumber' );
+		const title = mw.config.get( 'wgPageName' );
 		if ( ![ 0, 118 ].includes( namespace ) && title !== 'User:Novem_Linguae/sandbox' ) {
 			return false;
 		}
@@ -303,12 +296,12 @@ zero to hero
 	 * @return {string} wikicode
 	 */
 	async getWikicode( title ) {
-		const pageIsDeleted = !this.mw.config.get( 'wgCurRevisionId' );
+		const pageIsDeleted = !mw.config.get( 'wgCurRevisionId' );
 		if ( pageIsDeleted ) {
 			return '';
 		}
 
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'parse',
 			page: title,
@@ -330,7 +323,7 @@ zero to hero
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new DetectPromo( mw, $ ) ).execute();
+		await ( new DetectPromo() ).execute();
 	} );
 } );
 

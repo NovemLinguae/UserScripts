@@ -7,17 +7,12 @@ import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
  */
 export class MassGARController {
 	/**
-	 * @param {jQuery} $ jQuery
-	 * @param {mw} mw mediawiki, https://doc.wikimedia.org/mediawiki-core/master/js/#!/api/mw
 	 * @param {MassGARWikicodeGenerator} mgwg
 	 * @param {GARCloserController} gcc
 	 * @param {GARCloserWikicodeGenerator} gcwg
 	 */
-	async execute( $, mw, mgwg, gcc, gcwg ) {
+	async execute( mgwg, gcc, gcwg ) {
 		// TODO: delete any of these that are unused
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $; // used
-		this.mw = mw; // used
 		this.mgwg = mgwg; // used
 		this.gcc = gcc;
 		this.gcwg = gcwg;
@@ -36,7 +31,7 @@ export class MassGARController {
 
 		this.showHTMLForm();
 
-		this.$( '#MassGARTool-Run' ).on( 'click', async () => {
+		$( '#MassGARTool-Run' ).on( 'click', async () => {
 			try {
 				await this.clickRun();
 			} catch ( err ) {
@@ -51,9 +46,9 @@ export class MassGARController {
 	async clickRun() {
 		this.pushStatus( '<br>Run button was clicked. Starting new run.' );
 
-		const listOfMainArticleTitles = this.$( '#MassGARTool-ListOfGARs' ).val().trim().split( '\n' );
-		this.reassessmentPageWikicode = this.$( '#MassGARTool-IndividualReassessmentPageWikicode' ).val();
-		this.editSummary = this.$( '#MassGARTool-EditSummary' ).val();
+		const listOfMainArticleTitles = $( '#MassGARTool-ListOfGARs' ).val().trim().split( '\n' );
+		this.reassessmentPageWikicode = $( '#MassGARTool-IndividualReassessmentPageWikicode' ).val();
+		this.editSummary = $( '#MassGARTool-EditSummary' ).val();
 
 		for ( const mainArticleTitle of listOfMainArticleTitles ) {
 			this.mainArticleTitle = mainArticleTitle;
@@ -62,7 +57,7 @@ export class MassGARController {
 
 			// getting these here to minimize API queries
 			this.mainArticleWikicode = await this.getWikicode( this.mainArticleTitle );
-			this.talkPageTitle = new this.mw.Title( this.mainArticleTitle ).getTalkPage().getPrefixedText();
+			this.talkPageTitle = new mw.Title( this.mainArticleTitle ).getTalkPage().getPrefixedText();
 			this.talkPageWikicode = await this.getWikicode( this.talkPageTitle );
 
 			this.verifyGoodArticleStatus();
@@ -70,7 +65,7 @@ export class MassGARController {
 			await this.placeGARTemplateOnTalkPage();
 			await this.createIndividualReassessmentPage();
 
-			await this.gcc.delistAPI( this.reassessmentPageTitle, this.editSummary, this.editThrottleInSeconds, '', this.$, this.mw, this.gcwg );
+			await this.gcc.delistAPI( this.reassessmentPageTitle, this.editSummary, this.editThrottleInSeconds, '', this.gcwg );
 
 			this.pushStatus( `${ this.mainArticleTitle }: Completed this article.` );
 		}
@@ -152,7 +147,7 @@ export class MassGARController {
 	 * @return {Promise<Array>} listOfPages
 	 */
 	async getAllSubpagesStartingWith( searchPrefixNoNamespace ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'query',
 			format: 'json',
@@ -272,14 +267,14 @@ Trussed Concrete Steel Company`;
 `Julius Kahn (inventor)
 Trussed Concrete Steel Company`;
 
-		this.$( '.mw-parser-output' ).after( formHTML );
-		this.$( '#MassGARTool-EditSummary' ).val( defaultEditSummary );
-		this.$( '#MassGARTool-IndividualReassessmentPageWikicode' ).val( defaultIndividualReassessmentPageWikicode );
-		this.$( '#MassGARTool-ListOfGARs' ).val( defaultListOfGARs );
+		$( '.mw-parser-output' ).after( formHTML );
+		$( '#MassGARTool-EditSummary' ).val( defaultEditSummary );
+		$( '#MassGARTool-IndividualReassessmentPageWikicode' ).val( defaultIndividualReassessmentPageWikicode );
+		$( '#MassGARTool-ListOfGARs' ).val( defaultListOfGARs );
 	}
 
 	isCorrectPage() {
-		const currentPageTitle = this.mw.config.get( 'wgPageName' ).replace( /_/g, ' ' );
+		const currentPageTitle = mw.config.get( 'wgPageName' ).replace( /_/g, ' ' );
 		if ( currentPageTitle === 'User:Novem Linguae/Scripts/GANReviewTool/MassGAR' ) {
 			return true;
 		}
@@ -287,7 +282,7 @@ Trussed Concrete Steel Company`;
 	}
 
 	isAuthorizedUser() {
-		const username = this.mw.config.get( 'wgUserName' );
+		const username = mw.config.get( 'wgUserName' );
 		if ( username === 'Novem Linguae' || username === 'NovemBot' ) {
 			return true;
 		}
@@ -295,12 +290,12 @@ Trussed Concrete Steel Company`;
 	}
 
 	pushStatus( statusToAdd ) {
-		this.$( '#MassGARTool-Status' ).show();
-		this.$( '#MassGARTool-Status > p' ).append( '<br />' + statusToAdd );
+		$( '#MassGARTool-Status' ).show();
+		$( '#MassGARTool-Status > p' ).append( '<br />' + statusToAdd );
 	}
 
 	async getWikicode( title ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'parse',
 			page: title,
@@ -325,7 +320,7 @@ Trussed Concrete Steel Company`;
 		// API etiquette. 10 second delay between edits.
 		await this.delay( this.editThrottleInSeconds );
 
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'edit',
 			format: 'json',
@@ -342,7 +337,7 @@ Trussed Concrete Steel Company`;
 		// API etiquette. 10 second delay between edits.
 		await this.delay( this.editThrottleInSeconds );
 
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'edit',
 			format: 'json',

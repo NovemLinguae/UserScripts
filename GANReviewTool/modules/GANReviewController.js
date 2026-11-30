@@ -3,21 +3,14 @@ import { GANReviewWikicodeGenerator } from './GANReviewWikicodeGenerator';
 
 export class GANReviewController {
 	/**
-	 * @param {jQuery} $ jQuery
-	 * @param {mw} mw mediawiki, https://doc.wikimedia.org/mediawiki-core/master/js/#!/api/mw
-	 * @param {Location} location https://developer.mozilla.org/en-US/docs/Web/API/Window/location
 	 * @param {GANReviewWikicodeGenerator} wg
 	 * @param {GANReviewHTMLGenerator} hg
 	 */
-	async execute( $, mw, location, wg, hg ) {
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-		this.mw = mw;
-		this.location = location;
+	async execute( wg, hg ) {
 		this.wg = wg;
 		this.hg = hg;
 
-		this.ganReviewPageTitle = this.mw.config.get( 'wgPageName' ); // includes namespace, underscores instead of spaces
+		this.ganReviewPageTitle = mw.config.get( 'wgPageName' ); // includes namespace, underscores instead of spaces
 		this.ganReviewPageTitle = this.ganReviewPageTitle.replace( /_/g, ' ' ); // underscores to spaces. prevents some bugs later
 
 		if ( !this.shouldRunOnThisPageQuickChecks( this.ganReviewPageTitle ) ) {
@@ -31,7 +24,7 @@ export class GANReviewController {
 		await this.listenForUncollapse();
 		this.handleUserChangingFormType();
 
-		this.$( '#GANReviewTool-Submit' ).on( 'click', async () => {
+		$( '#GANReviewTool-Submit' ).on( 'click', async () => {
 			await this.clickSubmit();
 		} );
 	}
@@ -44,8 +37,8 @@ export class GANReviewController {
 			return;
 		}
 
-		this.$( '#GANReviewTool-Form' ).hide();
-		this.$( '#GANReviewTool-ProcessingMessage' ).show();
+		$( '#GANReviewTool-Form' ).hide();
+		$( '#GANReviewTool-ProcessingMessage' ).show();
 
 		this.editSummarySuffix = ' ([[User:Novem Linguae/Scripts/GANReviewTool|GANReviewTool]])';
 		this.reviewTitle = this.ganReviewPageTitle;
@@ -118,19 +111,19 @@ export class GANReviewController {
 	 * @return {boolean} hasFormValidationErrors
 	 */
 	validateForm() {
-		this.$( '.GANReviewTool-ValidationError' ).hide();
+		$( '.GANReviewTool-ValidationError' ).hide();
 
 		let hasFormValidationErrors = false;
 
 		// if pass, a WP:GA subpage heading must be selected
 		if ( this.action === 'pass' && !this.detailedTopic ) {
-			this.$( '#GANReviewTool-NoTopicMessage' ).show();
+			$( '#GANReviewTool-NoTopicMessage' ).show();
 			hasFormValidationErrors = true;
 		}
 
 		// "Wikicode to display" text box must not contain a pipe. Prevents this kind of thing from being written to the [[WP:GA]] subpages: [[HMS Resistance (1801)|HMS Resistance (1801)|HMS ''Resistance'' (1801)]]
-		if ( this.$( '[name="GANReviewTool-DisplayWikicode"]' ).val().includes( '|' ) ) {
-			this.$( '#GANReviewTool-NoPipesMessage' ).show();
+		if ( $( '[name="GANReviewTool-DisplayWikicode"]' ).val().includes( '|' ) ) {
+			$( '#GANReviewTool-NoPipesMessage' ).show();
 			hasFormValidationErrors = true;
 		}
 
@@ -139,7 +132,7 @@ export class GANReviewController {
 
 	async doPass() {
 		this.editSummary = `promote [[${ this.gaTitle }]] to good article` + this.editSummarySuffix;
-		this.gaSubpageShortTitle = this.$( '[name="GANReviewTool-Topic"]' ).val();
+		this.gaSubpageShortTitle = $( '[name="GANReviewTool-Topic"]' ).val();
 
 		if ( this.needsATOP ) {
 			await this.processPassForGANPage();
@@ -196,7 +189,7 @@ export class GANReviewController {
 	async processPassForGASubPage() {
 		this.pushStatus( 'Adding to appropriate subpage of [[WP:GA]]' );
 		const gaSubpageLongTitle = 'Wikipedia:Good articles/' + this.gaSubpageShortTitle;
-		const gaDisplayTitle = this.$( '[name="GANReviewTool-DisplayWikicode"]' ).val();
+		const gaDisplayTitle = $( '[name="GANReviewTool-DisplayWikicode"]' ).val();
 
 		let gaSubpageWikicode;
 		try {
@@ -218,7 +211,7 @@ export class GANReviewController {
 	}
 
 	async getRevisionIDOfNewestRevision( pageTitle ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'query',
 			format: 'json',
@@ -234,8 +227,8 @@ export class GANReviewController {
 	}
 
 	readFormAndSetVariables() {
-		this.action = this.$( '[name="GANReviewTool-PassOrFail"]:checked' ).val();
-		this.needsATOP = this.$( '[name="GANReviewTool-ATOPYesNo"]' ).is( ':checked' );
+		this.action = $( '[name="GANReviewTool-PassOrFail"]:checked' ).val();
+		this.needsATOP = $( '[name="GANReviewTool-ATOPYesNo"]' ).is( ':checked' );
 		this.detailedTopic = document.querySelector( '[name="GANReviewTool-Topic"]' ); // TODO: change this to jquery, so less dependencies, more unit testable
 		this.detailedTopic = this.detailedTopic.options[ this.detailedTopic.selectedIndex ];
 		this.detailedTopic = this.detailedTopic.text;
@@ -245,26 +238,26 @@ export class GANReviewController {
 	 * Show or hide different parts of the form depending on whether the user clicks pass or fail.
 	 */
 	handleUserChangingFormType() {
-		this.$( '[name="GANReviewTool-PassOrFail"]' ).on( 'change', () => {
-			if ( this.$( '[name="GANReviewTool-PassOrFail"]:checked' ).val() === 'pass' ) {
-				this.$( '#GANReviewTool-PassDiv' ).show();
-				this.$( '#GANReviewTool-PassFailDiv' ).show();
-			} else if ( this.$( '[name="GANReviewTool-PassOrFail"]:checked' ).val() === 'fail' ) {
-				this.$( '#GANReviewTool-PassDiv' ).hide();
-				this.$( '#GANReviewTool-NoTopicMessage' ).hide();
-				this.$( '#GANReviewTool-PassFailDiv' ).show();
+		$( '[name="GANReviewTool-PassOrFail"]' ).on( 'change', () => {
+			if ( $( '[name="GANReviewTool-PassOrFail"]:checked' ).val() === 'pass' ) {
+				$( '#GANReviewTool-PassDiv' ).show();
+				$( '#GANReviewTool-PassFailDiv' ).show();
+			} else if ( $( '[name="GANReviewTool-PassOrFail"]:checked' ).val() === 'fail' ) {
+				$( '#GANReviewTool-PassDiv' ).hide();
+				$( '#GANReviewTool-NoTopicMessage' ).hide();
+				$( '#GANReviewTool-PassFailDiv' ).show();
 			} else { // onHold, askSecondOpinion, answerSecondOpinion
-				this.$( '#GANReviewTool-PassDiv' ).hide();
-				this.$( '#GANReviewTool-NoTopicMessage' ).hide();
-				this.$( '#GANReviewTool-PassFailDiv' ).hide();
+				$( '#GANReviewTool-PassDiv' ).hide();
+				$( '#GANReviewTool-NoTopicMessage' ).hide();
+				$( '#GANReviewTool-PassFailDiv' ).hide();
 			}
 		} );
 	}
 
 	async listenForUncollapse() {
-		this.$( '#GANReviewTool-Uncollapse' ).on( 'click', () => {
-			this.$( '.GANReviewTool-Collapsed' ).hide();
-			this.$( '#GANReviewTool-MainForm' ).show();
+		$( '#GANReviewTool-Uncollapse' ).on( 'click', () => {
+			$( '.GANReviewTool-Collapsed' ).hide();
+			$( '#GANReviewTool-MainForm' ).show();
 		} );
 	}
 
@@ -294,7 +287,7 @@ export class GANReviewController {
 		const wikicodeOfGASubPages = { ...obj1, ...obj2 };
 
 		const html = this.hg.getHTML( this.gaTitle, wikicodeOfGASubPages );
-		this.$( '#mw-content-text' ).prepend( html );
+		$( '#mw-content-text' ).prepend( html );
 	}
 
 	async shouldRunOnThisPageSlowChecks() {
@@ -318,13 +311,13 @@ export class GANReviewController {
 	async writeToLog() {
 		// always log no matter what. hopefully log some errors so I can fix them
 		this.pushStatus( 'Adding to log' );
-		const username = this.mw.config.get( 'wgUserName' );
+		const username = mw.config.get( 'wgUserName' );
 		const textToAppend = this.wg.getLogMessageToAppend( username, this.action, this.reviewTitle, this.reviewRevisionID, this.talkRevisionID, this.gaRevisionID, this.error );
 		await this.appendToPage( 'User:Novem Linguae/Scripts/GANReviewTool/GANReviewLog', this.editSummary, textToAppend );
 	}
 
 	async getWikicode( title ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'parse',
 			page: title,
@@ -344,7 +337,7 @@ export class GANReviewController {
 	 * @return {Promise<Object>} {'Page title': 'Page wikicode', 'Page title2': 'Page wikicode2'} Maximum 12MB of result wikicode. Will cut off after that.
 	 */
 	async getWikicodeForMultiplePages( listOfTitles ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'query',
 			format: 'json',
@@ -395,7 +388,7 @@ export class GANReviewController {
 	}
 
 	async makeEdit( title, editSummary, wikicode ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'edit',
 			format: 'json',
@@ -412,7 +405,7 @@ export class GANReviewController {
 	 * Lets you append without getting the Wikicode first. Saves an API query.
 	 */
 	async appendToPage( title, editSummary, wikicodeToAppend ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'edit',
 			format: 'json',
@@ -426,29 +419,29 @@ export class GANReviewController {
 	}
 
 	pushStatus( statusToAdd ) {
-		this.$( '#GANReviewTool-ProcessingMessage > p' ).append( '<br />' + statusToAdd );
+		$( '#GANReviewTool-ProcessingMessage > p' ).append( '<br />' + statusToAdd );
 	}
 
 	shouldRunOnThisPageQuickChecks( title ) {
 		// don't run when not viewing articles
-		const action = this.mw.config.get( 'wgAction' );
+		const action = mw.config.get( 'wgAction' );
 		if ( action !== 'view' ) {
 			return false;
 		}
 
 		// don't run when viewing diffs
-		const isDiff = this.mw.config.get( 'wgDiffNewId' );
+		const isDiff = mw.config.get( 'wgDiffNewId' );
 		if ( isDiff ) {
 			return false;
 		}
 
-		const isDeletedPage = ( !this.mw.config.get( 'wgCurRevisionId' ) );
+		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
 		if ( isDeletedPage ) {
 			return false;
 		}
 
 		// only run in talk namespace
-		const namespace = this.mw.config.get( 'wgNamespaceNumber' );
+		const namespace = mw.config.get( 'wgNamespaceNumber' );
 		const isTalkNamespace = ( namespace === 1 );
 		if ( !isTalkNamespace ) {
 			return false;

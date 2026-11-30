@@ -7,12 +7,6 @@
 */
 
 class DontForgetG12 {
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-	}
-
 	async execute() {
 		if ( !await this.shouldRunOnThisPage() ) {
 			return;
@@ -26,8 +20,8 @@ class DontForgetG12 {
 		}
 
 		// or 2) article is not marked as reviewed by NPP
-		this.mw.hook( 'ext.pageTriage.toolbar.ready' ).add( async () => {
-			const pageID = this.mw.config.get( 'wgArticleId' );
+		mw.hook( 'ext.pageTriage.toolbar.ready' ).add( async () => {
+			const pageID = mw.config.get( 'wgArticleId' );
 			if ( !( await this.isReviewed( pageID ) ) ) {
 				this.insertButton( this.title );
 			}
@@ -36,23 +30,23 @@ class DontForgetG12 {
 
 	async shouldRunOnThisPage() {
 		// don't run when not viewing articles
-		const action = this.mw.config.get( 'wgAction' );
+		const action = mw.config.get( 'wgAction' );
 		if ( action !== 'view' ) {
 			return false;
 		}
 
 		// don't run when viewing diffs
-		const isDiff = this.mw.config.get( 'wgDiffNewId' );
+		const isDiff = mw.config.get( 'wgDiffNewId' );
 		if ( isDiff ) {
 			return false;
 		}
 
-		const isDeletedPage = ( !this.mw.config.get( 'wgCurRevisionId' ) );
+		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
 		if ( isDeletedPage ) {
 			return false;
 		}
 
-		this.namespace = this.mw.config.get( 'wgNamespaceNumber' );
+		this.namespace = mw.config.get( 'wgNamespaceNumber' );
 		const isMainspaceDraftspaceOrUserspace = [ 0, 118, 2 ].includes( this.namespace );
 		if ( !isMainspaceDraftspaceOrUserspace ) {
 			return false;
@@ -74,14 +68,14 @@ class DontForgetG12 {
 	 * @return {string} pagename, including the namespace name, but with spaces replaced by underscores
 	 */
 	getArticleName() {
-		return this.mw.config.get( 'wgPageName' );
+		return mw.config.get( 'wgPageName' );
 	}
 
 	async getWikicode( title ) {
-		if ( !this.mw.config.get( 'wgCurRevisionId' ) ) {
+		if ( !mw.config.get( 'wgCurRevisionId' ) ) {
 			return '';
 		} // if page is deleted, return blank
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'parse',
 			page: title,
@@ -93,7 +87,7 @@ class DontForgetG12 {
 	}
 
 	insertButton( title ) {
-		this.$( '#contentSub' ).before( `
+		$( '#contentSub' ).before( `
 			<a style="display: inline-block; color: black; margin-top: 0.5em; border: 2px solid black; padding: 0.25em 3em; background-color: #FFDC00; font-size: 1.5em;" href="https://copyvios.toolforge.org/?lang=en&project=wikipedia&title=` + encodeURIComponent( title ) + `" target="_blank">
 				Copyvio check
 			</a>
@@ -101,7 +95,7 @@ class DontForgetG12 {
 	}
 
 	async isReviewed( pageId ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'pagetriagelist',
 			format: 'json',
@@ -123,7 +117,7 @@ class DontForgetG12 {
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new DontForgetG12( mw, $ ) ).execute();
+		await ( new DontForgetG12() ).execute();
 	} );
 } );
 

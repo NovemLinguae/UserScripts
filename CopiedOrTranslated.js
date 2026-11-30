@@ -6,25 +6,19 @@
 // See also User:Chlod/Scripts/Deputy/AttributionNoticeTemplateEditor
 
 class CopiedOrTranslated {
-	constructor( $, OO ) {
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-		this.OO = OO;
-	}
-
 	execute() {
 		this.makeUntickedCheckbox();
 	}
 
 	makeUntickedCheckbox() {
 		// HTML
-		const checkbox = new this.OO.ui.CheckboxInputWidget( {
+		const checkbox = new OO.ui.CheckboxInputWidget( {
 			value: '1'
 		} );
-		const label = new this.OO.ui.LabelWidget( {
-			label: this.$( '<span>This content is <a href="https://en.wikipedia.org/wiki/Wikipedia:Copying_within_Wikipedia">copied or translated</a>.</span>' )
+		const label = new OO.ui.LabelWidget( {
+			label: $( '<span>This content is <a href="https://en.wikipedia.org/wiki/Wikipedia:Copying_within_Wikipedia">copied or translated</a>.</span>' )
 		} );
-		const field = new this.OO.ui.FieldLayout( checkbox, {
+		const field = new OO.ui.FieldLayout( checkbox, {
 			id: 'copied-or-translated-unticked',
 			label: label.$element,
 			align: 'inline'
@@ -34,35 +28,35 @@ class CopiedOrTranslated {
 		checkbox.onChange = ( ticked ) => {
 			if ( ticked ) {
 				this.makeTickedCheckbox();
-				this.$( '#copied-or-translated-unticked' ).remove();
+				$( '#copied-or-translated-unticked' ).remove();
 			}
 		};
 
 		// glue it all together
 		checkbox.connect( checkbox, { change: 'onChange' } );
-		this.$( '#mw-editpage-minoredit' ).after( field.$element );
+		$( '#mw-editpage-minoredit' ).after( field.$element );
 	}
 
 	makeTickedCheckbox() {
 		// HTML
-		const checkbox = new this.OO.ui.CheckboxInputWidget( {
+		const checkbox = new OO.ui.CheckboxInputWidget( {
 			value: '1',
 			selected: true
 		} );
-		const optionCopied = new this.OO.ui.RadioOptionWidget( {
+		const optionCopied = new OO.ui.RadioOptionWidget( {
 			value: 'copied',
-			label: this.$( '<span><a href="https://en.wikipedia.org/wiki/Wikipedia:Copying_within_Wikipedia">copied</a>' )
+			label: $( '<span><a href="https://en.wikipedia.org/wiki/Wikipedia:Copying_within_Wikipedia">copied</a>' )
 		} );
-		const optionTranslated = new this.OO.ui.RadioOptionWidget( {
+		const optionTranslated = new OO.ui.RadioOptionWidget( {
 			value: 'translated',
-			label: this.$( '<span><a href="https://en.wikipedia.org/w/index.php?title=Wikipedia:TFOLWP">translated</a>' )
+			label: $( '<span><a href="https://en.wikipedia.org/w/index.php?title=Wikipedia:TFOLWP">translated</a>' )
 		} );
-		const $label = this.$( 'This content is ' )
+		const $label = $( 'This content is ' )
 			.append( optionCopied.$element )
 			.append( ' or ' )
 			.append( optionTranslated.$element )
 			.append( '.' );
-		const field = new this.OO.ui.FieldLayout( checkbox, {
+		const field = new OO.ui.FieldLayout( checkbox, {
 			id: 'copied-or-translated-ticked',
 			label: $label,
 			align: 'inline'
@@ -72,19 +66,19 @@ class CopiedOrTranslated {
 		checkbox.onChange = ( ticked ) => {
 			if ( !ticked ) {
 				this.makeUntickedCheckbox();
-				this.$( '#copied-or-translated-ticked' ).remove();
+				$( '#copied-or-translated-ticked' ).remove();
 			}
 		};
 
 		// glue it all together
 		checkbox.connect( checkbox, { change: 'onChange' } );
-		this.$( '#mw-editpage-minoredit' ).after( field.$element );
+		$( '#mw-editpage-minoredit' ).after( field.$element );
 	}
 }
 
 $( () => {
 	mw.loader.using( [ 'oojs-ui-core', 'oojs-ui-widgets', 'oojs-ui.styles.icons-editing-core' ], () => {
-		( new CopiedOrTranslated( $, OO ) ).execute();
+		( new CopiedOrTranslated() ).execute();
 	} );
 } );
 

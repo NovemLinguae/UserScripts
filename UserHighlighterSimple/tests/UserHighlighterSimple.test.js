@@ -4,7 +4,7 @@ import { UserHighlighterSimple } from '../modules/UserHighlighterSimple.js';
 // Copy package.json and .babelrc from a project that already has this working
 // Babel tutorial: https://www.sitepoint.com/babel-beginners-guide/
 
-const userHighlighterSimple = new UserHighlighterSimple( $, mw, window );
+const userHighlighterSimple = new UserHighlighterSimple();
 
 describe( 'linksToAUser( url )', () => {
 	test( 'normal non-userpage URL using /wiki/', () => {

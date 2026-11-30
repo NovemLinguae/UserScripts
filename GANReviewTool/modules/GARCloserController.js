@@ -3,24 +3,17 @@ import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 
 export class GARCloserController {
 	/**
-	 * @param {jQuery} $ jQuery
-	 * @param {mw} mw mediawiki, https://doc.wikimedia.org/mediawiki-core/master/js/#!/api/mw
-	 * @param {Location} location https://developer.mozilla.org/en-US/docs/Web/API/Window/location
 	 * @param {GARCloserWikicodeGenerator} wg
 	 * @param {GARCloserHTMLGenerator} hg
 	 */
-	async execute( $, mw, location, wg, hg ) {
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-		this.mw = mw;
-		this.location = location;
+	async execute( wg, hg ) {
 		this.wg = wg;
 		this.hg = hg;
 
 		this.scriptLogTitle = 'User:Novem Linguae/Scripts/GANReviewTool/GARLog';
 		this.editSummarySuffix = ' ([[User:Novem Linguae/Scripts/GANReviewTool|GANReviewTool]])';
 
-		this.garPageTitle = this.mw.config.get( 'wgPageName' ); // includes namespace, underscores instead of spaces
+		this.garPageTitle = mw.config.get( 'wgPageName' ); // includes namespace, underscores instead of spaces
 		this.garPageTitle = this.garPageTitle.replace( /_/g, ' ' ); // underscores to spaces. prevents some bugs later
 
 		if ( !this.shouldRunOnThisPageQuickChecks() ) {
@@ -40,13 +33,13 @@ export class GARCloserController {
 		}
 
 		// place HTML on page
-		this.$( '#mw-content-text' ).prepend( hg.getHTML() );
+		$( '#mw-content-text' ).prepend( hg.getHTML() );
 
-		this.$( '#GARCloser-Keep' ).on( 'click', async () => {
+		$( '#GARCloser-Keep' ).on( 'click', async () => {
 			await this.clickKeep();
 		} );
 
-		this.$( '#GARCloser-Delist' ).on( 'click', async () => {
+		$( '#GARCloser-Delist' ).on( 'click', async () => {
 			await this.clickDelist();
 		} );
 	}
@@ -57,7 +50,7 @@ export class GARCloserController {
 		try {
 			this.editSummary = `close GAR [[${ this.garPageTitle }]] as keep` + this.editSummarySuffix;
 			this.deactivateBothButtons();
-			this.message = this.$( '#GARCloser-Message' ).val();
+			this.message = $( '#GARCloser-Message' ).val();
 			await this.processKeepForGARPage();
 			await this.processKeepForTalkPage();
 			if ( this.isCommunityAssessment() ) {
@@ -81,7 +74,7 @@ export class GARCloserController {
 			this.editSummary = `close GAR [[${ this.garPageTitle }]] as delist` + this.editSummarySuffix;
 			if ( !this.apiMode ) {
 				this.deactivateBothButtons();
-				this.message = this.$( '#GARCloser-Message' ).val();
+				this.message = $( '#GARCloser-Message' ).val();
 			}
 			await this.processDelistForGARPage();
 			await this.processDelistForTalkPage();
@@ -112,15 +105,12 @@ export class GARCloserController {
 	/**
 	 * Used by MassGARController. Does the same thing as this.clickDelist(), but with JQuery calls fixed to target MassGARController, no refresh of the page at the end of the task, 10 second edit delay for API etiquette reasons, and re-throwing any caught errors.
 	 */
-	async delistAPI( reassessmentPageTitle, editSummarySuffix, editThrottleInSeconds, message, $, mw, wg ) {
+	async delistAPI( reassessmentPageTitle, editSummarySuffix, editThrottleInSeconds, message, wg ) {
 		this.apiMode = true;
 		this.editThrottleInSeconds = editThrottleInSeconds;
 		this.editSummarySuffix = ` - ${ editSummarySuffix }`;
 		this.garPageTitle = reassessmentPageTitle;
 		this.message = message;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-		this.mw = mw;
 		this.wg = wg;
 
 		this.parentArticle = this.getIndividualReassessmentParentArticle( this.garPageTitle );
@@ -131,7 +121,7 @@ export class GARCloserController {
 	}
 
 	async getRevisionIDOfNewestRevision( pageTitle ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'query',
 			format: 'json',
@@ -161,8 +151,8 @@ export class GARCloserController {
 	}
 
 	deactivateBothButtons() {
-		this.$( '#GARCloser-Keep' ).prop( 'disabled', true );
-		this.$( '#GARCloser-Delist' ).prop( 'disabled', true );
+		$( '#GARCloser-Keep' ).prop( 'disabled', true );
+		$( '#GARCloser-Delist' ).prop( 'disabled', true );
 	}
 
 	async processKeepForGARPage() {
@@ -296,7 +286,7 @@ export class GARCloserController {
 	 */
 	async makeScriptLogEntry( keepOrDelist ) {
 		this.pushStatus( 'Add entry to GARCloser debug log' );
-		const username = this.mw.config.get( 'wgUserName' );
+		const username = mw.config.get( 'wgUserName' );
 		const wikicode = this.wg.makeScriptLogEntryToAppend(
 			username,
 			keepOrDelist,
@@ -359,7 +349,7 @@ export class GARCloserController {
 		// CASE 1: INDIVIDUAL ==================================
 		// Example: Talk:Cambodia women's national football team/GA3
 
-		const namespace = this.mw.config.get( 'wgNamespaceNumber' );
+		const namespace = mw.config.get( 'wgNamespaceNumber' );
 		const isTalkNamespace = ( namespace === 1 );
 
 		const isGASubPage = this.isGASubPage( this.garPageTitle );
@@ -400,7 +390,7 @@ export class GARCloserController {
 	}
 
 	async getWikicode( title ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'parse',
 			page: title,
@@ -428,7 +418,7 @@ export class GARCloserController {
 			await this.delay( this.editThrottleInSeconds );
 		}
 
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'edit',
 			format: 'json',
@@ -452,7 +442,7 @@ export class GARCloserController {
 			await this.delay( this.editThrottleInSeconds );
 		}
 
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'edit',
 			format: 'json',
@@ -471,10 +461,10 @@ export class GARCloserController {
 	 * @private
 	 */
 	async getHighestNumberedPage( prefix ) {
-		const t = new this.mw.Title( prefix ); // https://doc.wikimedia.org/mediawiki-core/master/js/#!/api/mw.Title
+		const t = new mw.Title( prefix ); // https://doc.wikimedia.org/mediawiki-core/master/js/#!/api/mw.Title
 		const prefixNoNamespace = t.getMainText();
 		const namespaceNumber = t.getNamespaceId();
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const params = {
 			action: 'query',
 			format: 'json',
@@ -491,28 +481,28 @@ export class GARCloserController {
 
 	pushStatus( statusToAdd ) {
 		if ( this.apiMode ) {
-			this.$( '#MassGARTool-Status' ).show();
-			this.$( '#MassGARTool-Status > p' ).append( `<br>${ this.parentArticle }: ${ statusToAdd }` );
+			$( '#MassGARTool-Status' ).show();
+			$( '#MassGARTool-Status > p' ).append( `<br>${ this.parentArticle }: ${ statusToAdd }` );
 		} else {
-			this.$( '#GARCloserTool-Status' ).show();
-			this.$( '#GARCloserTool-Status > p' ).append( `<br>${ statusToAdd }` );
+			$( '#GARCloserTool-Status' ).show();
+			$( '#GARCloserTool-Status > p' ).append( `<br>${ statusToAdd }` );
 		}
 	}
 
 	shouldRunOnThisPageQuickChecks() {
 		// don't run when not viewing articles
-		const action = this.mw.config.get( 'wgAction' );
+		const action = mw.config.get( 'wgAction' );
 		if ( action !== 'view' ) {
 			return false;
 		}
 
 		// don't run when viewing diffs
-		const isDiff = this.mw.config.get( 'wgDiffNewId' );
+		const isDiff = mw.config.get( 'wgDiffNewId' );
 		if ( isDiff ) {
 			return false;
 		}
 
-		const isDeletedPage = ( !this.mw.config.get( 'wgCurRevisionId' ) );
+		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
 		if ( isDeletedPage ) {
 			return false;
 		}

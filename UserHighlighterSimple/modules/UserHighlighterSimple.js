@@ -1,24 +1,12 @@
 export class UserHighlighterSimple {
-	/**
-	 * @param {jQuery} $ jquery
-	 * @param {Object} mw mediawiki
-	 * @param {Window} window
-	 */
-	constructor( $, mw, window ) {
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-		this.mw = mw;
-		this.window = window;
-	}
-
 	async execute() {
 		await this.getUsernames();
-		if ( !this.window.userHighlighterSimpleNoColors ) {
+		if ( !window.userHighlighterSimpleNoColors ) {
 			this.setHighlightColors();
 		}
-		const $links = this.$( '#article a, #bodyContent a, #mw_contentholder a' );
+		const $links = $( '#article a, #bodyContent a, #mw_contentholder a' );
 		$links.each( ( index, element ) => {
-			this.$link = this.$( element );
+			this.$link = $( element );
 			const url = this.$link.attr( 'href' );
 			if ( !this.linksToAUser( url ) ) {
 				return;
@@ -69,7 +57,7 @@ export class UserHighlighterSimple {
 	}
 
 	async getWikitextFromCache( title ) {
-		const api = new this.mw.ForeignApi( 'https://en.wikipedia.org/w/api.php' );
+		const api = new mw.ForeignApi( 'https://en.wikipedia.org/w/api.php' );
 		let wikitext = '';
 		await api.get( {
 			action: 'query',
@@ -95,7 +83,7 @@ export class UserHighlighterSimple {
 			background: unset !important;
 		` );
 
-		this.mw.util.addCSS( '.UHS-no-permissions { border: 1px solid black !important; }' );
+		mw.util.addCSS( '.UHS-no-permissions { border: 1px solid black !important; }' );
 
 		// TODO: grab the order from an array, so I can keep checkForPermission and addCSS in the same order easily, lowering the risk of the HTML title="" being one thing, and the color being another
 		this.addCSS( 'UHS-500edits-bot-trustedIP', 'background-color: lightgray !important;' );
@@ -112,7 +100,7 @@ export class UserHighlighterSimple {
 	addCSS( htmlClass, cssDeclaration ) {
 		// .plainlinks is for Wikipedia Signpost articles
 		// To support additional custom signature edge cases, add to the selectors here.
-		this.mw.util.addCSS( `
+		mw.util.addCSS( `
 			.plainlinks .${ htmlClass }.external,
 			.${ htmlClass },
 			.${ htmlClass } b,
@@ -169,7 +157,7 @@ export class UserHighlighterSimple {
 
 		// Handle edge cases such as https://web.archive.org/web/20231105033559/https://en.wikipedia.org/wiki/User:SandyGeorgia/SampleIssue, which shows up as isUserPageLink = true but isn't really a user page.
 		try {
-			this.titleHelper = new this.mw.Title( title );
+			this.titleHelper = new mw.Title( title );
 		} catch {
 			return false;
 		}
@@ -214,7 +202,7 @@ export class UserHighlighterSimple {
 	 */
 	addHttpsIfMissing( url ) {
 		if ( url.startsWith( '//' ) ) {
-			url = this.window.location.protocol + url;
+			url = window.location.protocol + url;
 		}
 		return url;
 	}
@@ -227,7 +215,7 @@ export class UserHighlighterSimple {
 	 */
 	addDomainIfMissing( url ) {
 		if ( url.startsWith( '/' ) ) {
-			url = this.window.location.origin + url;
+			url = window.location.origin + url;
 		}
 		return url;
 	}
@@ -240,7 +228,7 @@ export class UserHighlighterSimple {
 	 */
 	getTitle( url ) {
 		// for links in the format /w/index.php?title=Blah
-		const titleParameterOfUrl = this.mw.util.getParamValue( 'title', url );
+		const titleParameterOfUrl = mw.util.getParamValue( 'title', url );
 		if ( titleParameterOfUrl ) {
 			return titleParameterOfUrl;
 		}

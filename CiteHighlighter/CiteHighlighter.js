@@ -5,18 +5,11 @@
 // https://en.wikipedia.org/wiki/Gaza_genocide is a good article for speed tests since it has 600 references. Scroll down to the bottom of the page, then hit F5. CiteHighlighter takes around 14-19 seconds to highlight refs down there as of August 2025. The methods addHTMLClassesToRefs() and highlightUnorderedListItem() seem the most ripe for optimization, according to Firefox's profiler.
 
 class CiteHighlighter {
-	constructor( window, $, mw ) {
-		this.window = window;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-		this.mw = mw;
-	}
-
 	async execute() {
 		// Things like deleted pages, special pages, etc. don't have parser output.
 		// Things like diffs, previews, and a regular page do have parser output.
 		// Let's exit early if there's no parser output.
-		const hasParserOutput = this.$( '.mw-parser-output' ).length > 0;
+		const hasParserOutput = $( '.mw-parser-output' ).length > 0;
 		if ( !hasParserOutput ) {
 			return;
 		}
@@ -24,7 +17,7 @@ class CiteHighlighter {
 		this.sources = await this.getListOfSourcesAndRatings();
 		this.unreliableWordsForOrangeHighlighting = this.getUnreliableWords();
 		this.setConfigVariableDefaultsIfNeeded();
-		this.articleTitle = this.mw.config.get( 'wgPageName' );
+		this.articleTitle = mw.config.get( 'wgPageName' );
 		if ( this.isSlowPage() ) {
 			return;
 		}
@@ -40,11 +33,11 @@ class CiteHighlighter {
 
 	async getWikicodeVariable() {
 		// Is it a preview page or a regular page? This will determine where we get our wikicode from. A preview page will contain both parser output and a textarea.
-		const isPreviewPage = this.$( '#mw-content-text textarea' ).length > 0;
+		const isPreviewPage = $( '#mw-content-text textarea' ).length > 0;
 		if ( isPreviewPage ) {
-			return this.$( '#mw-content-text textarea' ).val();
+			return $( '#mw-content-text textarea' ).val();
 		} else {
-			return await this.getWikicodeFromApi( this.mw.config.get( 'wgRevisionId' ) );
+			return await this.getWikicodeFromApi( mw.config.get( 'wgRevisionId' ) );
 		}
 	}
 
@@ -111,7 +104,7 @@ class CiteHighlighter {
 
 		// Override defaults if window.citeHighlighterXYZ is already set (typically at the top of the user's common.js file)
 		for ( const key in this.config ) {
-			const value = this.window[ 'citeHighlighter' + this.capitalizeFirstLetter( key ) ];
+			const value = window[ 'citeHighlighter' + this.capitalizeFirstLetter( key ) ];
 			if ( value !== undefined ) {
 				this.config[ key ] = value;
 			}
@@ -176,7 +169,7 @@ class CiteHighlighter {
 	 * inline citations are malformed
 	 */
 	highlightDraftsMoreAggressively() {
-		if ( this.mw.config.get( 'wgNamespaceNumber' ) === 118 ) {
+		if ( mw.config.get( 'wgNamespaceNumber' ) === 118 ) {
 			this.config.highlightEverything = true;
 		}
 	}
@@ -214,10 +207,10 @@ class CiteHighlighter {
 	writeCSS() {
 		for ( const key in this.colors ) {
 			// background color of citations in reference section
-			this.mw.util.addCSS( '.cite-highlighter-' + key + ' {background-color: ' + this.colors[ key ] + ';}' );
+			mw.util.addCSS( '.cite-highlighter-' + key + ' {background-color: ' + this.colors[ key ] + ';}' );
 
 			// ???
-			this.mw.util.addCSS( '.rt-tooltipTail.cite-highlighter-' + key + '::after {background: ' + this.colors[ key ] + ';}' );
+			mw.util.addCSS( '.rt-tooltipTail.cite-highlighter-' + key + '::after {background: ' + this.colors[ key ] + ';}' );
 		}
 	}
 
@@ -254,7 +247,7 @@ class CiteHighlighter {
 		// [title="source" i]... the "i" part is not working in :has() for some reason
 		// use .toLowerCase() for now
 		// using .addClass() instead of .css() or .attr('style') because I'm having issues getting medrs to override arXiv/Wikidata/other red sources
-		this.$( 'li[id^="cite_note-"]' )
+		$( 'li[id^="cite_note-"]' )
 			// select /domain.com and .domain.com
 			.has( 'a[href*="/' + domainName.toLowerCase() + '"], a[href*=".' + domainName.toLowerCase() + '"]' )
 			.addClass( 'cite-highlighter-' + sourceType );
@@ -262,7 +255,7 @@ class CiteHighlighter {
 		// DOI is transparent, so don't add notheme class. Else the text is dark gray (almost black), which is hard to read.
 		if ( sourceType !== 'doi' ) {
 			// in dark mode, make foreground text black instead of white, being careful not to notheme the bullet/number/marker, which needs to stay white because it is outside the background color
-			this.$( 'li[id^="cite_note-"]' )
+			$( 'li[id^="cite_note-"]' )
 				// select /domain.com and .domain.com
 				.has( 'a[href*="/' + domainName.toLowerCase() + '"], a[href*=".' + domainName.toLowerCase() + '"]' )
 				.find( ' > .reference-text' )
@@ -272,7 +265,7 @@ class CiteHighlighter {
 
 	highlightUnorderedListItem( source, color ) {
 		const sourceLowerCase = source.toLowerCase();
-		const $lis = this.$( 'li' )
+		const $lis = $( 'li' )
 			// select /domain.com and .domain.com
 			.has( '.citation a[href*="/' + sourceLowerCase + '"], .citation a[href*=".' + sourceLowerCase + '"]' );
 
@@ -288,8 +281,8 @@ class CiteHighlighter {
 		// highlight external link only
 		// !important; needed for highlighting PDF external links. otherwise the HTML that generates the PDF icon has higher specificity, and makes it transparent
 		// [title="source" i]... the "i" means case insensitive. Default is case sensitive.
-		this.mw.util.addCSS( '#bodyContent a[href*="/' + source + '" i] {background-color: ' + this.colors[ color ] + ' !important;}' );
-		this.mw.util.addCSS( '#bodyContent a[href*=".' + source + '" i] {background-color: ' + this.colors[ color ] + ' !important;}' );
+		mw.util.addCSS( '#bodyContent a[href*="/' + source + '" i] {background-color: ' + this.colors[ color ] + ' !important;}' );
+		mw.util.addCSS( '#bodyContent a[href*=".' + source + '" i] {background-color: ' + this.colors[ color ] + ' !important;}' );
 	}
 
 	/**
@@ -308,14 +301,14 @@ class CiteHighlighter {
 					for ( const source of this.sources[ color ] ) {
 						if ( this.wikicode.includes( source ) || source === 'nih.gov' || source === 'twitter.com' ) {
 							if ( source.includes( '.' ) && !source.includes( ' ' ) ) {
-								this.$( el )
+								$( el )
 									.has( `a[href*="${ source.toLowerCase() }"]` )
 									.addClass( [
 										'cite-highlighter-' + color,
 										// in dark mode, make foreground text black instead of white
 										'notheme'
 									] );
-								this.$( el )
+								$( el )
 									.has( `a[href*="${ source.toLowerCase() }"]` )
 									.children()
 									.first()
@@ -343,7 +336,7 @@ class CiteHighlighter {
 		for ( const word of this.unreliableWordsForOrangeHighlighting ) {
 			const color = 'unreliableWord';
 			if ( this.wikicode.includes( word ) ) {
-				this.$( 'li[id^="cite_note-"]' )
+				$( 'li[id^="cite_note-"]' )
 					.has( 'a[href*="' + word.toLowerCase() + '"]' )
 					.addClass( [
 						'cite-highlighter-' + color,
@@ -377,7 +370,7 @@ class CiteHighlighter {
 	}
 
 	async getWikicodeFromApi( revisionId ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'query',
 			format: 'json',
@@ -391,7 +384,7 @@ class CiteHighlighter {
 
 	async getWikicodeFromCache( title ) {
 		// ForeignApi so that CiteHighlighter can be loaded on any wiki
-		const api = new this.mw.ForeignApi( 'https://en.wikipedia.org/w/api.php' );
+		const api = new mw.ForeignApi( 'https://en.wikipedia.org/w/api.php' );
 		const response = await api.get( {
 			action: 'query',
 			prop: 'revisions',
@@ -412,7 +405,7 @@ async function executeCiteHighlighter() {
 	await mw.loader.using(
 		[ 'mediawiki.util', 'mediawiki.api', 'mediawiki.ForeignApi' ],
 		async () => {
-			await ( new CiteHighlighter( window, $, mw ) ).execute();
+			await ( new CiteHighlighter() ).execute();
 		}
 	);
 }

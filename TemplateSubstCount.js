@@ -7,12 +7,6 @@ Use case: Seeing how popular a template is before adding it to Twinkle.
 */
 
 class TemplateSubstCount {
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-	}
-
 	async execute() {
 		if ( !this.isTemplatePage() ) {
 			return;
@@ -27,22 +21,22 @@ class TemplateSubstCount {
 			const count = await this.getSubstitutionCount( templateName );
 			this.displayCount( count, templateName );
 		} catch {
-			this.mw.notify( 'Could not determine how many times this template was substituted.', {
+			mw.notify( 'Could not determine how many times this template was substituted.', {
 				type: 'error'
 			} );
 		}
 	}
 
 	isTemplatePage() {
-		return this.mw.config.get( 'wgNamespaceNumber' ) === 10;
+		return mw.config.get( 'wgNamespaceNumber' ) === 10;
 	}
 
 	getTemplateName() {
-		return this.mw.config.get( 'wgTitle' );
+		return mw.config.get( 'wgTitle' );
 	}
 
 	async hasTemplateMarker( templateName ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'query',
 			format: 'json',
@@ -69,7 +63,7 @@ class TemplateSubstCount {
 	}
 
 	async getSubstitutionCount( templateName ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'query',
 			format: 'json',
@@ -93,13 +87,13 @@ class TemplateSubstCount {
 		const countText = count === 1 ? '1 time' : `${ formattedCount } times`;
 		const searchUrl = this.buildSearchUrl( templateName );
 		const html = `This template has been subst'd on user talk pages <b>${ countText }</b>. <a href="${ searchUrl }">See pages.</a>`;
-		this.$( '#contentSub' ).before( `<div class="TemplateSubstCount" style="background-color: lightgray; margin-bottom: 5px;">${ html }</div>` );
+		$( '#contentSub' ).before( `<div class="TemplateSubstCount" style="background-color: lightgray; margin-bottom: 5px;">${ html }</div>` );
 	}
 }
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new TemplateSubstCount( mw, $ ) ).execute();
+		await ( new TemplateSubstCount() ).execute();
 	} );
 } );
 

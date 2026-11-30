@@ -6,13 +6,6 @@
 */
 
 class BlockedUserHistory {
-	constructor( mw, $, window ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-		this.window = window;
-	}
-
 	async execute() {
 		if ( !this.shouldRunOnThisPage() ) {
 			return;
@@ -39,11 +32,11 @@ class BlockedUserHistory {
 			// Note that the pager links at the bottom of the page will automatically include &onlyShowBlocked=1 once you visit this URL. Good job MediaWiki :)
 			// Some people are using a per page default as low as 50. Increase this to 1000 so we can see more blocked revisions on a single page.
 			// TODO: Nardog suggestion: maybe use sessionStorage or history.pushState() instead of adding &onlyShowBlocked=1 to the URL
-			const url = this.setUriParameters( this.window.location.href, {
+			const url = this.setUriParameters( window.location.href, {
 				onlyShowBlocked: 1,
 				limit: 1000
 			} );
-			this.mw.util.addPortletLink( 'p-cactions', url, 'Show only blocked users', 'blocked-user-history' );
+			mw.util.addPortletLink( 'p-cactions', url, 'Show only blocked users', 'blocked-user-history' );
 		}
 	}
 
@@ -51,7 +44,7 @@ class BlockedUserHistory {
 	 * @copyright nickf, CC BY-SA 2.5, https://stackoverflow.com/a/1586333/3480193
 	 */
 	getUriParameter( uriParameter ) {
-		const parts = this.window.location.search.slice( 1 ).split( '&' );
+		const parts = window.location.search.slice( 1 ).split( '&' );
 		const $_GET = {};
 		for ( let i = 0; i < parts.length; i++ ) {
 			const temp = parts[ i ].split( '=' );
@@ -81,7 +74,7 @@ class BlockedUserHistory {
 	}
 
 	shouldRunOnThisPage() {
-		const action = this.mw.config.get( 'wgAction' );
+		const action = mw.config.get( 'wgAction' );
 		if ( action !== 'history' ) {
 			return false;
 		}
@@ -93,7 +86,7 @@ class BlockedUserHistory {
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.util' ], async () => {
-		await ( new BlockedUserHistory( mw, $, window ) ).execute();
+		await ( new BlockedUserHistory() ).execute();
 	} );
 } );
 

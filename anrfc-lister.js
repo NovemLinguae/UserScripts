@@ -86,11 +86,7 @@ const style = `.anrfc-box {
 mw.util.addCSS( style );
 
 class ANRFC {
-	constructor( document, mw, $ ) {
-		this.document = document;
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
+	constructor() {
 		this.sections = [
 			'Administrative discussions',
 			'Requests for comment',
@@ -101,29 +97,29 @@ class ANRFC {
 	}
 
 	async execute() {
-		const isNotViewing = this.mw.config.get( 'wgAction' ) !== 'view';
+		const isNotViewing = mw.config.get( 'wgAction' ) !== 'view';
 		if ( isNotViewing ) {
 			return;
 		}
 
-		const isDiff = this.mw.config.get( 'wgDiffNewId' );
+		const isDiff = mw.config.get( 'wgDiffNewId' );
 		if ( isDiff ) {
 			return;
 		}
 
-		const isVirtualNamespace = this.mw.config.get( 'wgNamespaceNumber' ) < 0;
+		const isVirtualNamespace = mw.config.get( 'wgNamespaceNumber' ) < 0;
 		if ( isVirtualNamespace ) {
 			return;
 		}
 
-		this.mw.util.addPortletLink( 'p-cactions', '#', 'ANRFC lister', 'ca-anrfc' );
-		this.$( '#ca-anrfc' ).on( 'click', () => {
+		mw.util.addPortletLink( 'p-cactions', '#', 'ANRFC lister', 'ca-anrfc' );
+		$( '#ca-anrfc' ).on( 'click', () => {
 			this.toggle();
 		} );
 	}
 
 	toggle() {
-		const $anrfcListerLinkInMoreMenu = this.$( '#ca-anrfc a' );
+		const $anrfcListerLinkInMoreMenu = $( '#ca-anrfc a' );
 		if ( $anrfcListerLinkInMoreMenu.hasClass( 'anrfc-link-active' ) ) {
 			$anrfcListerLinkInMoreMenu.removeClass( 'anrfc-link-active' );
 			this.removeLabels();
@@ -134,12 +130,11 @@ class ANRFC {
 	}
 
 	removeLabels() {
-		const that = this;
-		this.$( 'a.mw-ANRFC' ).each( function () {
+		$( 'a.mw-ANRFC' ).each( function () {
 			this.remove();
 			const keyId = this.getAttribute( 'indexKey' ) + '-anrfcBox';
-			if ( that.document.getElementById( keyId ) !== null ) {
-				return that.document.getElementById( keyId ).remove();
+			if ( document.getElementById( keyId ) !== null ) {
+				return document.getElementById( keyId ).remove();
 			}
 		} );
 	}
@@ -147,11 +142,11 @@ class ANRFC {
 	addLabels() {
 		// Target the [ vedit | edit source ] buttons by each section heading
 		const that = this;
-		this.$( 'span.mw-editsection' ).each( function ( index ) {
+		$( 'span.mw-editsection' ).each( function ( index ) {
 			// Add it
-			that.$( this.parentElement ).append( '<a indexKey=' + index + " class='mw-ANRFC'>List on ANRFC</a>" );
+			$( this.parentElement ).append( '<a indexKey=' + index + " class='mw-ANRFC'>List on ANRFC</a>" );
 			// Style it
-			that.$( 'a[indexkey="' + index + '"]' ).on( 'click', function () {
+			$( 'a[indexkey="' + index + '"]' ).on( 'click', function () {
 				that.addForm( this );
 			} );
 		} );
@@ -163,18 +158,18 @@ class ANRFC {
 	addForm( el ) {
 		// If there's a form already created, delete it. (This makes the "List on ANRFC" link a toggle that opens the form or closes the form, based on current state.)
 		const keyId = el.getAttribute( 'indexKey' ) + '-anrfcBox';
-		if ( this.document.getElementById( keyId ) !== null ) {
-			return this.document.getElementById( keyId ).remove();
+		if ( document.getElementById( keyId ) !== null ) {
+			return document.getElementById( keyId ).remove();
 		}
 
 		const $anrfcBox = this.getFormHtmlAndSetFormListeners( keyId );
 
 		// el (span.mw-editsection) -> parent (h2) -> after
-		this.$( el ).parent().after( $anrfcBox );
+		$( el ).parent().after( $anrfcBox );
 	}
 
 	getFormHtmlAndSetFormListeners( keyId ) {
-		const $anrfcBox = this.$( '<div>', {
+		const $anrfcBox = $( '<div>' ).attr( {
 			id: keyId,
 			class: 'anrfc-box'
 		} );
@@ -215,24 +210,24 @@ class ANRFC {
 		} );
 
 		$anrfcBox.append( '<h3>List this discussion on <a href="/wiki/Wikipedia:Closure_requests" target="_blank">Wikipedia:Closure requests</a></h3>' );
-		let wrapper = this.document.createElement( 'div' );
-		this.$( wrapper ).append( '<p>Under section: </p>' );
-		this.$( wrapper ).append( dropDown.$element );
+		let wrapper = document.createElement( 'div' );
+		$( wrapper ).append( '<p>Under section: </p>' );
+		$( wrapper ).append( dropDown.$element );
 		$anrfcBox.append( wrapper );
 
-		wrapper = this.document.createElement( 'div' );
-		this.$( wrapper ).addClass( 'anrfc-box-margins' );
-		this.$( wrapper ).append( messageInput.$element );
-		this.$( wrapper ).append( this.$( submitButton.$element ).addClass( 'anrfc-box-margins' ) );
-		this.$( wrapper ).append( this.$( cancelButton.$element ).addClass( 'anrfc-box-margins' ) );
+		wrapper = document.createElement( 'div' );
+		$( wrapper ).addClass( 'anrfc-box-margins' );
+		$( wrapper ).append( messageInput.$element );
+		$( wrapper ).append( $( submitButton.$element ).addClass( 'anrfc-box-margins' ) );
+		$( wrapper ).append( $( cancelButton.$element ).addClass( 'anrfc-box-margins' ) );
 		$anrfcBox.append( wrapper );
 
 		submitButton.on( 'click', () => {
 			this.onSubmit( dropDown, messageInput, keyId );
 		} );
 
-		cancelButton.on( 'click', function () {
-			this.document.getElementById( keyId ).remove();
+		cancelButton.on( 'click', () => {
+			document.getElementById( keyId ).remove();
 		} );
 
 		return $anrfcBox;
@@ -257,10 +252,10 @@ class ANRFC {
 		const message = messageInput.getValue();
 
 		// Grab page title
-		const pageName = this.mw.config.get( 'wgPageName' ).replaceAll( '_', ' ' );
+		const pageName = mw.config.get( 'wgPageName' ).replaceAll( '_', ' ' );
 
 		// Grab section title
-		const sectionTitle = this.$( '#' + keyId ).prev().find( 'h2, h3, h4, h5, h6' ).text();
+		const sectionTitle = $( '#' + keyId ).prev().find( 'h2, h3, h4, h5, h6' ).text();
 		if ( !sectionTitle ) {
 			return OO.ui.alert( 'Unable to find the section heading name. This is a bug. Please report the bug at User talk:Novem Linguae/Scripts/anrfc-lister.js. Aborting.' );
 		}
@@ -277,7 +272,7 @@ class ANRFC {
 		const initiatedTemplate = '{{initiated|' + initiatedDate + '|done=no}}';
 		const wikitextToWrite = heading + '\n' + initiatedTemplate + ' ' + message + ' ~~~~';
 
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		let result = await api.get( {
 			action: 'parse',
 			page: 'Wikipedia:Closure_requests',
@@ -336,7 +331,7 @@ class ANRFC {
 		const dateRegexForCommentsInLocalTimeGadget = /([\d]{1,2}:[\d]{1,2}(?: am| pm)?,\s[\d]{1,2}\s[\w]+\s[\d]{4}.*?\(UTC[^)]+\))/;
 		let initDateMatches = null;
 		let textToCheck = '';
-		let $nextEl = this.$( '#' + keyId ); // #0-anrfcBox
+		let $nextEl = $( '#' + keyId ); // #0-anrfcBox
 		// TODO: Only check elements between anrfcBox and the next H2 (or end of page). Right now it checks the entire page until it runs out of .next() elements.
 		do {
 			if ( $nextEl.next().hasClass( 'boilerplate' ) ) {
@@ -438,7 +433,7 @@ class ANRFC {
 		// Make sure we can find the target section. If not, error out.
 		const targetSectionIndex = this.findDiscussionSectionIndex( wikitext, this.sections[ targetSection ] );
 		if ( targetSectionIndex === -1 ) {
-			this.mw.notify( 'Target section not found in wikitext', { type: 'error' } );
+			mw.notify( 'Target section not found in wikitext', { type: 'error' } );
 			throw new Error( 'Target section not found in wikitext' );
 		}
 
@@ -484,7 +479,7 @@ class ANRFC {
 
 $( async () => {
 	await mw.loader.using( [ 'oojs-ui-widgets', 'oojs-ui-windows', 'mediawiki.util', 'mediawiki.api' ], async () => {
-		await ( new ANRFC( document, mw, $ ) ).execute();
+		await ( new ANRFC() ).execute();
 	} );
 } );
 

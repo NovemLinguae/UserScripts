@@ -7,20 +7,14 @@ Does 2 things:
 */
 
 class UserScriptUserCount {
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-	}
-
 	async execute() {
 		await this.doTaskPlaceCountOnSingleUserScriptPage();
 		await this.doTaskPlaceCountsOnNovemsUserScriptList();
 	}
 
 	async doTaskPlaceCountOnSingleUserScriptPage() {
-		const isUserspace = this.mw.config.get( 'wgNamespaceNumber' ) === 2;
-		const title = this.mw.config.get( 'wgTitle' );
+		const isUserspace = mw.config.get( 'wgNamespaceNumber' ) === 2;
+		const title = mw.config.get( 'wgTitle' );
 		const titleEndsWithJs = title.endsWith( '.js' );
 		if ( !isUserspace || !titleEndsWithJs ) {
 			return;
@@ -31,15 +25,15 @@ class UserScriptUserCount {
 	}
 
 	async doTaskPlaceCountsOnNovemsUserScriptList() {
-		const isUserspace = this.mw.config.get( 'wgNamespaceNumber' ) === 2;
-		const title = this.mw.config.get( 'wgTitle' );
+		const isUserspace = mw.config.get( 'wgNamespaceNumber' ) === 2;
+		const title = mw.config.get( 'wgTitle' );
 		if ( !isUserspace || title !== 'Novem Linguae/Templates/Scripts' ) {
 			return;
 		}
 
-		const $scriptLinks = this.$( 'a[href^="https://en.wikipedia.org/wiki/User:Novem_Linguae/Scripts/"]' );
+		const $scriptLinks = $( 'a[href^="https://en.wikipedia.org/wiki/User:Novem_Linguae/Scripts/"]' );
 		for ( let i = 0; i < $scriptLinks.length; i++ ) {
-			const $link = this.$( $scriptLinks[ i ] );
+			const $link = $( $scriptLinks[ i ] );
 			const href = $link.attr( 'href' );
 			const scriptTitle = decodeURIComponent( href.replace( 'https://en.wikipedia.org/wiki/', '' ) );
 			// serial instead of parallel to follow API etiquette
@@ -52,7 +46,7 @@ class UserScriptUserCount {
 	async getUserCount( title ) {
 		// remove .js from the end of the title
 		title = title.replace( /\.js$/, '' );
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'query',
 			format: 'json',
@@ -70,13 +64,13 @@ class UserScriptUserCount {
 		title = title.replace( /\.js$/, '' );
 		title = encodeURIComponent( title.replace( /_/g, ' ' ) );
 		const html = `<b>${ count }</b> ${ count === 1 ? 'user has' : 'users have' } installed this script. <a href="https://en.wikipedia.org/w/index.php?search=%22${ title }%22+intitle%3A%22common.js%22&title=Special%3ASearch&profile=advanced&fulltext=1&ns2=1&limit=1000">See whom.</a>`;
-		this.$( '#contentSub' ).before( `<div class="UserScriptUserCount" style="background-color: lightgray; margin-bottom: 5px;">${ html }</div>` );
+		$( '#contentSub' ).before( `<div class="UserScriptUserCount" style="background-color: lightgray; margin-bottom: 5px;">${ html }</div>` );
 	}
 }
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new UserScriptUserCount( mw, $ ) ).execute();
+		await ( new UserScriptUserCount() ).execute();
 	} );
 } );
 

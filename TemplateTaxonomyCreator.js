@@ -8,14 +8,8 @@ Adds some buttons (Cite iNaturalist, Cite WoRMS, Cite NCBI, Cite Other) to the e
 // TODO: if no talk page, create talk page and add correct WikiProject templates: amphibians and reptiles, animals, arthropods, beetles, birds, diptera, fishes, fungi, gastropods, insects, lepidoptera, mammals, marine life, microbiology, paleontology, plants
 
 class TemplateTaxonomyCreator {
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-	}
-
 	async addLinksAndListeners() {
-		const title = this.mw.config.get( 'wgPageName' );
+		const title = mw.config.get( 'wgPageName' );
 		if ( !title.startsWith( 'Template:Taxonomy/' ) ) {
 			return;
 		}
@@ -125,11 +119,11 @@ class TemplateTaxonomyCreator {
 		}
 
 		html += '</table>';
-		this.$( '.editpage-head-copywarn' ).after( html );
+		$( '.editpage-head-copywarn' ).after( html );
 
 		// Listeners have to be added after the elements are placed on the page
 		for ( const website of websites ) {
-			this.$( '#' + website.id ).on( 'click', () => {
+			$( '#' + website.id ).on( 'click', () => {
 				this.promptThenAddWikicode( website.id );
 			} );
 		}
@@ -158,7 +152,7 @@ class TemplateTaxonomyCreator {
 		const date = new Date().toISOString().slice( 0, 10 ); // yyyy-mm-dd
 
 		// In the title, grab everything after the slash
-		const pageName = this.mw.config.get( 'wgPageName' );
+		const pageName = mw.config.get( 'wgPageName' );
 		const taxon = pageName.split( '/' ).pop();
 
 		let wikicode =
@@ -199,18 +193,18 @@ class TemplateTaxonomyCreator {
 `;
 
 		// I did this in a more complicated way than normal, to enable support for CodeMirror. https://www.mediawiki.org/wiki/Extension:CodeMirror#Using_jQuery.textSelection
-		const $textarea = this.$( '#wpTextbox1' );
+		const $textarea = $( '#wpTextbox1' );
 		$textarea.textSelection( 'getContents' );
 		$textarea.textSelection( 'setContents', wikicode );
 
 		// watchlist it
-		this.$( '#wpWatchthis' ).prop( 'checked', true );
+		$( '#wpWatchthis' ).prop( 'checked', true );
 
-		const isCreatingPage = this.$( '#firstHeading' ).html().startsWith( 'Creating' );
+		const isCreatingPage = $( '#firstHeading' ).html().startsWith( 'Creating' );
 		if ( isCreatingPage ) {
-			this.$( '#wpSummary' ).val( 'create ([[User:Novem Linguae/Scripts/TemplateTaxonomyCreator|TemplateTaxonomyCreator]])' );
+			$( '#wpSummary' ).val( 'create ([[User:Novem Linguae/Scripts/TemplateTaxonomyCreator|TemplateTaxonomyCreator]])' );
 		} else { // editing
-			this.$( '#wpSummary' ).val( 'edit ([[User:Novem Linguae/Scripts/TemplateTaxonomyCreator|TemplateTaxonomyCreator]])' );
+			$( '#wpSummary' ).val( 'edit ([[User:Novem Linguae/Scripts/TemplateTaxonomyCreator|TemplateTaxonomyCreator]])' );
 		}
 	}
 
@@ -351,7 +345,7 @@ class TemplateTaxonomyCreator {
 }
 
 $( async () => {
-	await ( new TemplateTaxonomyCreator( mw, $ ) ).addLinksAndListeners();
+	await ( new TemplateTaxonomyCreator() ).addLinksAndListeners();
 } );
 
 // </nowiki>

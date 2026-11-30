@@ -3,16 +3,10 @@
 // Generates some Special:CentralNoticeBanner geolocation code that otherwise has to be copy/pasted and then manually adjusted
 
 class CentralNoticeHelper {
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-	}
-
 	async execute() {
-		this.mw.util.addPortletLink( 'p-cactions', '#', 'CentralNotice Helper', 'central-notice-code-helper' );
+		mw.util.addPortletLink( 'p-cactions', '#', 'CentralNotice Helper', 'central-notice-code-helper' );
 
-		this.$( '#central-notice-code-helper' ).on( 'click', () => {
+		$( '#central-notice-code-helper' ).on( 'click', () => {
 			this.loadForm();
 		} );
 	}
@@ -23,8 +17,8 @@ class CentralNoticeHelper {
 		const statesAndProvinces = states.concat( provinces ).sort();
 		const statesHtml = statesAndProvinces.map( ( state ) => `<option value="${ state }">${ state }</option>` ).join( '' );
 
-		this.$( '#firstHeading' ).html( 'CentralNotice Helper' );
-		this.$( '#bodyContent' ).html( `
+		$( '#firstHeading' ).html( 'CentralNotice Helper' );
+		$( '#bodyContent' ).html( `
 		
 			State:
 			<select>
@@ -46,9 +40,9 @@ class CentralNoticeHelper {
 
 		` );
 
-		this.$( '#generate-code-button' ).on( 'click', () => {
-			if ( this.$( '[name="latitude-or-longitude"]' ).val() === '' ) {
-				this.$( '#central-notice-helper-result' ).html( 'Please enter a latitude or longitude.' );
+		$( '#generate-code-button' ).on( 'click', () => {
+			if ( $( '[name="latitude-or-longitude"]' ).val() === '' ) {
+				$( '#central-notice-helper-result' ).html( 'Please enter a latitude or longitude.' );
 				return;
 			} else {
 				this.loadResult();
@@ -57,9 +51,9 @@ class CentralNoticeHelper {
 	}
 
 	loadResult() {
-		const state = this.$( '#bodyContent select' ).val();
-		const type = [ 'north-of', 'south-of' ].includes( this.$( '[name="where"]' ).val() ) ? 'lat' : 'lon';
-		const decimal = this.$( '[name="latitude-or-longitude"]' ).val();
+		const state = $( '#bodyContent select' ).val();
+		const type = [ 'north-of', 'south-of' ].includes( $( '[name="where"]' ).val() ) ? 'lat' : 'lon';
+		const decimal = $( '[name="latitude-or-longitude"]' ).val();
 
 		const html = `<div class="cnotice georegion georegion-${ state }-subregion" id="${ state }-subregion" dir="ltr">`;
 		const javaScript =
@@ -80,7 +74,7 @@ class CentralNoticeHelper {
 })()
 </script>`;
 
-		this.$( '#central-notice-helper-result' ).html( `
+		$( '#central-notice-helper-result' ).html( `
 		
 			<br /><br />
 
@@ -96,7 +90,7 @@ class CentralNoticeHelper {
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.util' ], async () => {
-		await ( new CentralNoticeHelper( mw, $ ) ).execute();
+		await ( new CentralNoticeHelper() ).execute();
 	} );
 } );
 

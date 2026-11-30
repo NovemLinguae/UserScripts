@@ -14,26 +14,18 @@ $( async () => {
 	await mw.loader.using( [ 'mediawiki.api' ], async () => {
 		const ganController = new GANReviewController();
 		await ganController.execute(
-			$,
-			mw,
-			location,
 			new GANReviewWikicodeGenerator(),
 			new GANReviewHTMLGenerator()
 		);
 
 		const garController = new GARCloserController();
 		await garController.execute(
-			$,
-			mw,
-			location,
 			new GARCloserWikicodeGenerator(),
 			new GARCloserHTMLGenerator()
 		);
 
 		const massGARController = new MassGARController();
 		await massGARController.execute(
-			$,
-			mw,
 			new MassGARWikicodeGenerator(),
 			new GARCloserController(),
 			new GARCloserWikicodeGenerator()

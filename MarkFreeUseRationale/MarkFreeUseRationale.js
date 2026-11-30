@@ -13,19 +13,13 @@
 */
 
 class MarkFreeUseRationale {
-	constructor( mw, $ ) {
-		this.mw = mw;
-		// eslint-disable-next-line no-jquery/variable-pattern
-		this.$ = $;
-	}
-
 	async execute() {
 		if ( !this.shouldRunOnThisPage() ) {
 			return;
 		}
 
 		// Only run if there is a {{Non-free X}} template (https://en.wikipedia.org/wiki/Category:Wikipedia_non-free_file_copyright_templates) that isnt a rationale template ( {{Non-free use rationale X}} )
-		const pageName = this.mw.config.get( 'wgPageName' );
+		const pageName = mw.config.get( 'wgPageName' );
 		const wikicode = await this.getWikicode( pageName );
 		const hasCopyrightTemplate = wikicode.match( /\{\{Non-free (?!use)/gi );
 		if ( !hasCopyrightTemplate ) {
@@ -45,7 +39,7 @@ class MarkFreeUseRationale {
 		const $div = $( '<div>' )
 			.html( $button )
 			.css( 'margin', '0.5em 0' );
-		this.$( '.licensetpl .imbox-notice .mbox-text' ).prepend( $div );
+		$( '.licensetpl .imbox-notice .mbox-text' ).prepend( $div );
 
 		// add listener
 		$button.on( 'click', async () => {
@@ -56,13 +50,13 @@ class MarkFreeUseRationale {
 
 	async addRationale() {
 		// get fresh wikicode, to reduce likelihood of edit conflict
-		const pageName = this.mw.config.get( 'wgPageName' );
+		const pageName = mw.config.get( 'wgPageName' );
 		const wikicode = await this.getWikicode( pageName );
 
 		// insert image_has_rationale=yes into wikicode somewhere (look at Elli's example diff)
 		const newWikicode = this.insertImageHasRationaleYes( wikicode );
 		if ( newWikicode === wikicode ) {
-			this.mw.notify( this.wrapErrorText( 'ERROR: Unable to find a place to insert |image_has_rationale=yes' ) );
+			mw.notify( this.wrapErrorText( 'ERROR: Unable to find a place to insert |image_has_rationale=yes' ) );
 			return;
 		}
 
@@ -71,11 +65,11 @@ class MarkFreeUseRationale {
 			const editSummary = 'add template parameter image_has_rationale=yes ([[User:Novem Linguae/Scripts/MarkFreeUseRationale.js|MarkFreeUseRationale]])';
 			await this.editPage( pageName, newWikicode, editSummary, 'nochange' );
 		} catch {
-			this.mw.notify( this.wrapErrorText( 'ERROR: Unable to save the edit.' ) );
+			mw.notify( this.wrapErrorText( 'ERROR: Unable to save the edit.' ) );
 			return;
 		}
 
-		this.mw.notify( 'Edit successful. Refresh to see changes.' );
+		mw.notify( 'Edit successful. Refresh to see changes.' );
 	}
 
 	insertImageHasRationaleYes( wikicode ) {
@@ -86,7 +80,7 @@ class MarkFreeUseRationale {
 	 * mw.notify likes to receive HTML as a jQuery object. If you pass it a string, it will escape and print the string.
 	 */
 	wrapErrorText( text ) {
-		return this.$( '<span>' )
+		return $( '<span>' )
 			.css( 'color', 'red' )
 			.css( 'font-weight', 'bold' )
 			.html( text );
@@ -99,7 +93,7 @@ class MarkFreeUseRationale {
 	 * @param {string} addToWatchlist nochange, preferences, unwatch, watch. Default is preferences.
 	 */
 	async editPage( pageName, wikicode, editSummary, addToWatchlist = 'preferences' ) {
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		await api.postWithEditToken( {
 			action: 'edit',
 			title: pageName,
@@ -111,12 +105,12 @@ class MarkFreeUseRationale {
 	}
 
 	async getWikicode( pageName ) {
-		const pageIsDeleted = !this.mw.config.get( 'wgCurRevisionId' );
+		const pageIsDeleted = !mw.config.get( 'wgCurRevisionId' );
 		if ( pageIsDeleted ) {
 			return '';
 		}
 
-		const api = new this.mw.Api();
+		const api = new mw.Api();
 		const response = await api.get( {
 			action: 'parse',
 			page: pageName,
@@ -128,22 +122,22 @@ class MarkFreeUseRationale {
 	}
 
 	shouldRunOnThisPage() {
-		const isViewing = this.mw.config.get( 'wgAction' ) === 'view';
+		const isViewing = mw.config.get( 'wgAction' ) === 'view';
 		if ( !isViewing ) {
 			return false;
 		}
 
-		const isDiff = this.mw.config.get( 'wgDiffNewId' );
+		const isDiff = mw.config.get( 'wgDiffNewId' );
 		if ( isDiff ) {
 			return false;
 		}
 
-		const isDeletedPage = ( !this.mw.config.get( 'wgCurRevisionId' ) );
+		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
 		if ( isDeletedPage ) {
 			return false;
 		}
 
-		const isFileNamespace = this.mw.config.get( 'wgNamespaceNumber' ) === 6;
+		const isFileNamespace = mw.config.get( 'wgNamespaceNumber' ) === 6;
 		if ( !isFileNamespace ) {
 			return false;
 		}
@@ -154,7 +148,7 @@ class MarkFreeUseRationale {
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api' ], async () => {
-		await ( new MarkFreeUseRationale( mw, $ ) ).execute();
+		await ( new MarkFreeUseRationale() ).execute();
 	} );
 } );
 

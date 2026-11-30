@@ -17,7 +17,7 @@ This script works in Special:UserRights, in watchlists, and when clicking "right
 const { UserRightsDiffHtmlProcessor } = require( './modules/UserRightsDiffHtmlProcessor.js' );
 
 $( () => {
-	( new UserRightsDiffHtmlProcessor( $, mw ) ).execute();
+	( new UserRightsDiffHtmlProcessor() ).execute();
 } );
 
 // </nowiki>
