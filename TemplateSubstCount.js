@@ -1,0 +1,75 @@
+// <nowiki>
+
+/*
+When the user visits a template page, does an API search query to see how many times this template has been subst'd on user pages, then displays the count to the user.
+
+Use case: Seeing how popular a template is before adding it to Twinkle.
+*/
+
+class TemplateSubstCount {
+	constructor( mw, $ ) {
+		this.mw = mw;
+		// eslint-disable-next-line no-jquery/variable-pattern
+		this.$ = $;
+	}
+
+	async execute() {
+		if ( !this.isTemplatePage() ) {
+			return;
+		}
+
+		const templateName = this.getTemplateName();
+		try {
+			const count = await this.getSubstitutionCount( templateName );
+			this.displayCount( count, templateName );
+		} catch {
+			this.mw.notify( 'Could not determine how many times this template was substituted.', {
+				type: 'error'
+			} );
+		}
+	}
+
+	isTemplatePage() {
+		return this.mw.config.get( 'wgNamespaceNumber' ) === 10;
+	}
+
+	getTemplateName() {
+		return this.mw.config.get( 'wgTitle' );
+	}
+
+	async getSubstitutionCount( templateName ) {
+		const api = new this.mw.Api();
+		const response = await api.get( {
+			action: 'query',
+			format: 'json',
+			formatversion: '2',
+			list: 'search',
+			srsearch: `insource:"<!-- Template:${ templateName } -->"`,
+			srnamespace: '3',
+			srlimit: '0'
+		} );
+
+		return response.query.searchinfo.totalhits;
+	}
+
+	buildSearchUrl( templateName ) {
+		const search = `insource:"<!-- Template:${ templateName } -->"`;
+		return `/w/index.php?search=${ encodeURIComponent( search ) }&title=Special%3ASearch&profile=advanced&fulltext=1&ns3=1&limit=1000`;
+	}
+
+	displayCount( count, templateName ) {
+		const formattedCount = new Intl.NumberFormat( 'en-US' ).format( count );
+		const countText = count === 1 ? '1 time' : `${ formattedCount } times`;
+		const searchUrl = this.buildSearchUrl( templateName );
+		const html = `This template has been subst'd on user talk pages <b>${ countText }</b>. <a href="${ searchUrl }">See pages.</a>`;
+		this.$( '#contentSub' ).before( `<div class="TemplateSubstCount" style="background-color: lightgray; margin-bottom: 5px;">${ html }</div>` );
+	}
+}
+
+$( async () => {
+	await mw.loader.using( [ 'mediawiki.api' ], async () => {
+		await ( new TemplateSubstCount( mw, $ ) ).execute();
+	} );
+} );
+
+// </nowiki>
