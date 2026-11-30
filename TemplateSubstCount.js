@@ -20,6 +20,10 @@ class TemplateSubstCount {
 
 		const templateName = this.getTemplateName();
 		try {
+			if ( !( await this.hasTemplateMarker( templateName ) ) ) {
+				return;
+			}
+
 			const count = await this.getSubstitutionCount( templateName );
 			this.displayCount( count, templateName );
 		} catch {
@@ -35,6 +39,24 @@ class TemplateSubstCount {
 
 	getTemplateName() {
 		return this.mw.config.get( 'wgTitle' );
+	}
+
+	async hasTemplateMarker( templateName ) {
+		const api = new this.mw.Api();
+		const response = await api.get( {
+			action: 'query',
+			format: 'json',
+			formatversion: '2',
+			prop: 'revisions',
+			rvprop: 'content',
+			rvslots: 'main',
+			titles: `Template:${ templateName }`
+		} );
+		const page = response.query.pages[ 0 ];
+		const revision = page && page.revisions && page.revisions[ 0 ];
+		const mainSlot = revision && revision.slots && revision.slots.main;
+		const wikitext = mainSlot && mainSlot.content;
+		return typeof wikitext === 'string' && wikitext.includes( `<!-- Template:${ templateName } -->` );
 	}
 
 	escapeRegex( text ) {
