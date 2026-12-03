@@ -86,6 +86,37 @@ describe( 'processRemoveHold', () => {
 } );
 
 describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline )', () => {
+	test.each( [ 'syntaxhighlight', 'source' ] )(
+		'Ignores %s examples and preserves their indentation', ( tag ) => {
+			const example = `<${ tag } lang="wikitext">\n:{{unblock|reason=Please reconsider.}}\n</${ tag }>`;
+			const wikitext = `${ example }\n{{unblock|reason=Please reconsider.}}`;
+			expect( unblockReview.processAcceptOrDecline(
+				wikitext, 'Please reconsider.', 'No.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 0, count: 1 }
+			) ).toBe( `${ example }\n{{unblock reviewed|decline=No. ~~~~|1=Please reconsider.}}` );
+		}
+	);
+
+	test( 'Does not mistake literal closing braces within a request for its end', () => {
+		const wikitext = '{{unblock|reason=Please reconsider <syntaxhighlight>}}</syntaxhighlight> this.}}\n{{unblock|reason=Other.}}';
+		const ranges = unblockReview.getOpenUnblockRequestRanges( wikitext );
+		expect( ranges.map( ( range ) => wikitext.slice( range.start, range.end ) ) ).toEqual( [
+			'{{unblock|reason=Please reconsider <syntaxhighlight>}}</syntaxhighlight> this.}}',
+			'{{unblock|reason=Other.}}'
+		] );
+	} );
+
+	test( 'Counts real requests around literal examples and ignores tags within comments', () => {
+		const wikitext = '<!-- <nowiki> <syntaxhighlight> -->\n<source/>\n' +
+			'{{unblock|reason=First.}}\n<SYNTAXHIGHLIGHT lang="WikiText">\n' +
+			'<!-- <nowiki> -->{{unblock|reason=Example.}}\n</SYNTAXHIGHLIGHT>\n{{unblock|reason=Second.}}';
+		expect( unblockReview.processAcceptOrDecline(
+			wikitext, 'Second.', 'No.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 1, count: 2 }
+		) ).toBe( wikitext.replace( '{{unblock|reason=Second.}}', '{{unblock reviewed|decline=No. ~~~~|1=Second.}}' ) );
+		expect( () => unblockReview.processAcceptOrDecline(
+			wikitext, 'Second.', 'No.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 0, count: 1 }
+		) ).toThrow( 'Open unblock request count mismatch' );
+	} );
+
 	test( 'Declines the selected username request when rendered whitespace differs', () => {
 		const reason = 'First sentence.\n\n "Second sentence.\nThird sentence."';
 		const rendered = 'Alex|First sentence.\n\n"Second sentence.\nThird sentence."';

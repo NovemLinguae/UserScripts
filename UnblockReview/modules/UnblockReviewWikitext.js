@@ -188,10 +188,10 @@ export class UnblockReviewWikitext {
 		}
 
 		// get rid of any [#*:] in front of {{unblock X}} templates. indentation messes up the background color and border of the unblock template.
-		const updatedNowikiRanges = this.getNowikiRanges( wikitext2 );
+		const excludedRanges = this.getUnparsedRanges( wikitext2 );
 		wikitext2 = wikitext2.replace(
 			/^[#*: ]{1,}(\{\{\s*unblock)/gmi,
-			( fullMatch, template, offset ) => this.isInsideNowiki( offset, updatedNowikiRanges ) ? fullMatch : template
+			( fullMatch, template, offset ) => this.isInsideNowiki( offset, excludedRanges ) ? fullMatch : template
 		);
 
 		return wikitext2;
@@ -561,11 +561,7 @@ export class UnblockReviewWikitext {
 	}
 
 	getOpenUnblockRequestRanges( wikitext ) {
-		const excludedRanges = this.getNowikiRanges( wikitext );
-		for ( const comment of wikitext.matchAll( /<!--[\s\S]*?(?:-->|$)/g ) ) {
-			excludedRanges.push( [ comment.index, comment.index + comment[ 0 ].length ] );
-		}
-
+		const excludedRanges = this.getUnparsedRanges( wikitext );
 		const requestRanges = [];
 		const openingPattern = /\{\{\s*(unblock(?:[\s_-]+[A-Za-z0-9_-]+)*)\s*(?=\||\}\})/gi;
 		for ( const opening of wikitext.matchAll( openingPattern ) ) {
@@ -581,6 +577,33 @@ export class UnblockReviewWikitext {
 			requestRanges.push( { start: opening.index, end: range.closePos + 2 } );
 		}
 		return requestRanges;
+	}
+
+	/**
+	 * Find comments and literal-wikitext tags whose contents cannot contain requests.
+	 */
+	getUnparsedRanges( wikitext ) {
+		const ranges = [];
+		const openingPattern = /<!--|<(nowiki|syntaxhighlight|source)\b(?:"[^"]*"|'[^']*'|[^'">])*?>/gi;
+		let opening;
+		while ( ( opening = openingPattern.exec( wikitext ) ) ) {
+			if ( opening[ 1 ] && /\/\s*>$/.test( opening[ 0 ] ) ) {
+				continue;
+			}
+			let end;
+			if ( !opening[ 1 ] ) {
+				const closing = wikitext.indexOf( '-->', openingPattern.lastIndex );
+				end = closing === -1 ? wikitext.length : closing + 3;
+			} else {
+				const closingPattern = new RegExp( '</' + opening[ 1 ] + '\\s*>', 'gi' );
+				closingPattern.lastIndex = openingPattern.lastIndex;
+				const closing = closingPattern.exec( wikitext );
+				end = closing ? closing.index + closing[ 0 ].length : wikitext.length;
+			}
+			ranges.push( [ opening.index, end ] );
+			openingPattern.lastIndex = end;
+		}
+		return ranges;
 	}
 
 	/**

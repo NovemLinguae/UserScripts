@@ -489,6 +489,21 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
 	} );
 
+	test( 'Declines the real request after a syntaxhighlight example', async () => {
+		const wikitext = '<syntaxhighlight lang="WikiText" copy>{{unblock|reason=Your reason here ~~~~}}</syntaxhighlight>\n' +
+			'{{unblock reviewed|1=Earlier request|decline=No. ~~~~}}\n{{unblock|reason=Please reconsider.}}';
+		const html = `<div class="mw-highlight"><pre>{{unblock|reason=Your reason here ~~~~}}</pre></div>
+			<div class="user-block unblock-reviewed"></div>
+			<div class="user-block unblock user-unblock-request"><div></div><hr><p>Request reason</p><div>Please reconsider.</div></div>`;
+		const expected = '<syntaxhighlight lang="WikiText" copy>{{unblock|reason=Your reason here ~~~~}}</syntaxhighlight>\n' +
+			'{{unblock reviewed|1=Earlier request|decline=No. ~~~~}}\n' +
+			'{{unblock reviewed|decline=Please explain. ~~~~|1=Please reconsider.}}';
+		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { reason: 'Please explain.' } );
+
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
+	} );
+
 	test( 'Declining the second of two identical username requests only marks the second as reviewed', async () => {
 		const html = `<div id="first" class="user-block unblock unblock-un">
 			<div></div><hr><p><b>Requested username:</b></p><div><a>Alex</a></div>
