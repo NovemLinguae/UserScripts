@@ -679,6 +679,22 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
 
+	test( 'Declines an unblock-un request containing a preformatted paragraph', async () => {
+		const reason = 'First sentence.\n\n "Second sentence.\nThird sentence."';
+		const wikitext = '{{unblock-un|1=Alex|reason=' + reason + '}}';
+		const html = `<div class="user-block unblock unblock-un">
+			<div></div><hr><p><b>Requested username:</b></p><div><a>Alex</a></div>
+			<b>Request reason:</b><div><p>First sentence.</p>
+
+<pre>"Second sentence.</pre>
+<p>Third sentence."</p></div></div>`;
+		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { reason: 'No.' } );
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+			text: '{{unblock-un reviewed|decline=No. ~~~~|1=Alex|reason=' + reason + '}}'
+		} ) );
+	} );
+
 	test( 'Declines an unblock-un request with a user parameter and a temporary-account signature', async () => {
 		const reason = `'''''Please list accounts.'''''{{pb}}None.{{pb}}[[Special:Contributions/~2026-62642-38|~2026-62642-38]] ([[User talk:~2026-62642-38|talk]]) 21:34, 28 November 2026 (UTC)`;
 		const wikitext = `{{Unblock-un|user=King Turold|reason=${ reason }}}`;

@@ -86,6 +86,20 @@ describe( 'processRemoveHold', () => {
 } );
 
 describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline )', () => {
+	test( 'Declines the selected username request when rendered whitespace differs', () => {
+		const reason = 'First sentence.\n\n "Second sentence.\nThird sentence."';
+		const rendered = 'Alex|First sentence.\n\n"Second sentence.\nThird sentence."';
+		const first = '{{unblock-un|1=Alex|reason=Different.}}';
+		const second = '{{unblock-un|1=Alex|reason=' + reason + '}}';
+		const position = { index: 1, count: 2 };
+		expect( unblockReview.processAcceptOrDecline(
+			first + '\n' + second, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline', true, position
+		) ).toBe( first + '\n{{unblock-un reviewed|decline=No. ~~~~|1=Alex|reason=' + reason + '}}' );
+		expect( () => unblockReview.processAcceptOrDecline(
+			first + '\n' + second, rendered.replace( 'Third', 'Wrong' ), 'No.', DEFAULT_DECLINE_REASON, 'decline', true, position
+		) ).toThrow( 'clicked request reason did not match its wikitext' );
+	} );
+
 	test( 'Declines the selected request with rendered pings while preserving their wikitext', () => {
 		const first = '{{unblock|reason=Please review {{ping|Other user}}.}}';
 		const second = '{{unblock|reason=Please review {{ping|Example user}} {{ping|نوفاك اتشمان}}.}}';

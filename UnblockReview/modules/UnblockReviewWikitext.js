@@ -203,7 +203,7 @@ export class UnblockReviewWikitext {
 	findAcceptDeclineWikitextMatch( wikitext, paramsAndReason, hasUsernameParameter, targetRequestRange, initialText ) {
 		let matches;
 		if ( hasUsernameParameter ) {
-			matches = this.getUsernameRequestMatches( wikitext, paramsAndReason );
+			matches = this.getUsernameRequestMatches( wikitext, paramsAndReason, Boolean( targetRequestRange ) );
 			if ( targetRequestRange ) {
 				matches = matches.filter( ( match ) => match.index >= targetRequestRange.start &&
 					match.index < targetRequestRange.end
