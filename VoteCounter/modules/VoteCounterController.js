@@ -103,7 +103,7 @@ export class VoteCounterController {
 			const headingNotFound = !$( headingForJQuery ).length;
 			if ( headingNotFound ) {
 				console.error( 'User:Novem Linguae/Scripts/VoteCounter.js: ERROR: Heading ID not found. This indicates a bug in _convertWikicodeHeadingToHTMLSectionID() that Novem Linguae needs to fix. Please report this on his talk page along with the page name and heading ID. The heading ID is: ' + headingForJQuery );
-				if ( mw.config.get( 'wgUserName' ) === 'Novem_Linguae' ) {
+				if ( mw.config.get( 'wgUserName' ) === 'Novem Linguae' ) {
 					mw.notify( 'VoteCounter: ERROR: Heading ID not found. Heading ID: ' + headingForJQuery );
 				}
 			}
