@@ -1,6 +1,4 @@
-/**
- * Lets you use regex to specify what parts of a very long string you want to specify as "off limits", then you can do additional regex's and search/replace to the remaining parts of the string.
- */
+/** Utility methods used by DraftCleanerTasks. */
 export class DraftCleanerUtils {
 	/**
 	 * Does a replace, but specifies areas of the file that should NOT be replaced. Those areas are specified by providing an openingTag and a closingTag, and those areas are marked as off limits.
@@ -76,5 +74,85 @@ export class DraftCleanerUtils {
 		// Don't forget the last chunk.
 		result.push( string.slice( positionOfLastMatch ) );
 		return result;
+	}
+
+	/**
+	 * Find template parameter value ranges, including numbered variants such as image2 for image.
+	 * Names are matched case-insensitively; whitespace before a number is also allowed.
+	 * Ranges can overlap when matching parameters occur inside other matching parameters.
+	 *
+	 * @param {string} wikicode
+	 * @param {string[]} parameterNames Unnumbered parameter names to find
+	 * @return {number[][]} Start and exclusive end offsets for each value
+	 */
+	findTemplateParameterRanges( wikicode, parameterNames ) {
+		const ranges = [];
+		if ( !parameterNames.length ) {
+			return ranges;
+		}
+		const parameterPattern = new RegExp(
+			'^\\|\\s*(?:' + parameterNames.map( ( name ) => this.escapeRegEx( name ) ).join( '|' ) + ')\\s*\\d*\\s*=',
+			'i'
+		);
+		const stack = [];
+		const tokens = /<!--[\s\S]*?(?:-->|$)|<nowiki\b[^>]*\/\s*>|<nowiki\b[^>]*>[\s\S]*?(?:<\/nowiki\s*>|$)|{{{|}}}|{{|}}|\[\[|\]\]|\|/gi;
+		let match;
+		while ( ( match = tokens.exec( wikicode ) ) ) {
+			let token = match[ 0 ];
+			const current = stack[ stack.length - 1 ];
+			if ( token === '}}}' && current && current.type !== 'argument' ) {
+				token = '}}';
+				tokens.lastIndex--;
+			}
+			if ( token === '{{' || token === '{{{' || token === '[[' ) {
+				let type = 'template';
+				if ( token === '[[' ) {
+					type = 'link';
+				} else if ( token === '{{{' ) {
+					type = 'argument';
+				}
+				stack.push( { type } );
+			} else if ( current && ( token === '|' || token === '}}' && current.type === 'template' ) ) {
+				if ( current.parameterStart !== undefined ) {
+					ranges.push( [ current.parameterStart, match.index ] );
+					delete current.parameterStart;
+				}
+				if ( token === '|' && current.type === 'template' ) {
+					const parameter = parameterPattern.exec( wikicode.slice( match.index ) );
+					if ( parameter ) {
+						current.parameterStart = match.index + parameter[ 0 ].length;
+					}
+				}
+				if ( token === '}}' ) {
+					stack.pop();
+				}
+			} else if ( current && ( token === ']]' && current.type === 'link' || token === '}}}' && current.type === 'argument' ) ) {
+				stack.pop();
+			}
+		}
+		for ( const frame of stack ) {
+			if ( frame.parameterStart !== undefined ) {
+				ranges.push( [ frame.parameterStart, wikicode.length ] );
+			}
+		}
+		return ranges;
+	}
+
+	isUpperCase( str ) {
+		return str === str.toUpperCase();
+	}
+
+	toSentenceCase( string ) {
+		return string.charAt( 0 ).toUpperCase() + string.slice( 1 ).toLowerCase();
+	}
+
+	replaceAll( haystack, needle, replacement ) {
+		const regex = new RegExp( this.escapeRegEx( needle ), 'g' );
+		haystack = haystack.replace( regex, replacement );
+		return haystack;
+	}
+
+	escapeRegEx( string ) {
+		return string.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ); // $& means the whole matched string
 	}
 }

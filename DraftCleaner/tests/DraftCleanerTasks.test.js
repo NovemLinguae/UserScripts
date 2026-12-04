@@ -6,14 +6,6 @@ import { DraftCleanerTasks } from '../modules/DraftCleanerTasks.js';
 
 const tasks = new DraftCleanerTasks();
 
-describe( 'escapeRegEx(string)', () => {
-	test( '', () => {
-		const string = '{|}';
-		const output = '\\{\\|\\}'; // backslash is always escaped in JavaScript. so actual output is 1 backslash each, but we have to do 2 backshashes here
-		expect( tasks.escapeRegEx( string ) ).toBe( output );
-	} );
-} );
-
 describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 	test( 'Blank', () => {
 		const wikicode = '';
@@ -360,19 +352,6 @@ describe( 'convertSmartQuotesToRegularQuotes(wikicode)', () => {
 		const wikicode = '[[File:O’Neil.jpg|{{Other|image=O’Neil.png}} O’Neil]] [[Page|image = O’Neil]]';
 		const output = "[[File:O’Neil.jpg|{{Other|image=O’Neil.png}} O’Neil]] [[Page|image = O'Neil]]";
 		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
-	} );
-} );
-
-describe( 'findTemplateParameterRanges(wikicode, parameterNames)', () => {
-	test( 'Finds supplied names and numbered variants, treating names literally', () => {
-		const wikicode = '{{Example | caption = First | caption2 = {{Nested|x=Second}} | file = Third | a.b = Fourth | axb = Fifth}}';
-		const ranges = tasks.findTemplateParameterRanges( wikicode, [ 'caption', 'a.b' ] );
-		expect( ranges.map( ( [ start, end ] ) => wikicode.slice( start, end ).trim() ) )
-			.toEqual( [ 'First', '{{Nested|x=Second}}', 'Fourth' ] );
-	} );
-
-	test( 'Returns no ranges for an empty list of names', () => {
-		expect( tasks.findTemplateParameterRanges( '{{Example | caption = Text}}', [] ) ).toEqual( [] );
 	} );
 } );
 
@@ -1678,16 +1657,6 @@ describe( 'moveAFCSubmissionTemplatesToTop(wikicode)', () => {
 
 `;
 		expect( tasks.moveAFCSubmissionTemplatesToTop( wikicode ) ).toBe( output );
-	} );
-} );
-
-describe( 'replaceAll(haystack, needle, replacement)', () => {
-	test( 'Normal', () => {
-		const haystack = 'Testing. 123.';
-		const needle = '.';
-		const replacement = '!';
-		const output = 'Testing! 123!';
-		expect( tasks.replaceAll( haystack, needle, replacement ) ).toBe( output );
 	} );
 } );
 

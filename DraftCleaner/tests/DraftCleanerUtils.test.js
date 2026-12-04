@@ -71,3 +71,34 @@ describe( 'surgicalReplaceInsideTags(regex, replacement, haystack, openingTags, 
 } );
 
 // TODO: handle nesting
+
+describe( 'escapeRegEx(string)', () => {
+	test( '', () => {
+		const string = '{|}';
+		const output = '\\{\\|\\}'; // backslash is always escaped in JavaScript. so actual output is 1 backslash each, but we have to do 2 backshashes here
+		expect( utils.escapeRegEx( string ) ).toBe( output );
+	} );
+} );
+
+describe( 'findTemplateParameterRanges(wikicode, parameterNames)', () => {
+	test( 'Finds supplied names and numbered variants, treating names literally', () => {
+		const wikicode = '{{Example | caption = First | caption2 = {{Nested|x=Second}} | file = Third | a.b = Fourth | axb = Fifth}}';
+		const ranges = utils.findTemplateParameterRanges( wikicode, [ 'caption', 'a.b' ] );
+		expect( ranges.map( ( [ start, end ] ) => wikicode.slice( start, end ).trim() ) )
+			.toEqual( [ 'First', '{{Nested|x=Second}}', 'Fourth' ] );
+	} );
+
+	test( 'Returns no ranges for an empty list of names', () => {
+		expect( utils.findTemplateParameterRanges( '{{Example | caption = Text}}', [] ) ).toEqual( [] );
+	} );
+} );
+
+describe( 'replaceAll(haystack, needle, replacement)', () => {
+	test( 'Normal', () => {
+		const haystack = 'Testing. 123.';
+		const needle = '.';
+		const replacement = '!';
+		const output = 'Testing! 123!';
+		expect( utils.replaceAll( haystack, needle, replacement ) ).toBe( output );
+	} );
+} );
