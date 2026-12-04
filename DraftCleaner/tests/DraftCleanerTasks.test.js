@@ -1,16 +1,16 @@
-import { DraftCleaner } from '../modules/DraftCleaner.js';
+import { DraftCleanerTasks } from '../modules/DraftCleanerTasks.js';
 
 // Babel is required to use ES6 module syntax
 // Copy package.json and .babelrc from a project that already has this working
 // Babel tutorial: https://www.sitepoint.com/babel-beginners-guide/
 
-const dc = new DraftCleaner();
+const tasks = new DraftCleanerTasks();
 
-describe( '_escapeRegEx(string)', () => {
+describe( 'escapeRegEx(string)', () => {
 	test( '', () => {
 		const string = '{|}';
 		const output = '\\{\\|\\}'; // backslash is always escaped in JavaScript. so actual output is 1 backslash each, but we have to do 2 backshashes here
-		expect( dc._escapeRegEx( string ) ).toBe( output );
+		expect( tasks.escapeRegEx( string ) ).toBe( output );
 	} );
 } );
 
@@ -22,31 +22,31 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 
 == References ==
 {{Reflist}}`;
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Reference section present, so add nothing', () => {
 		const wikicode = '== References ==';
 		const output = '== References ==';
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test( '{{Reflist}} present, so add nothing', () => {
 		const wikicode = '{{Reflist}}';
 		const output = '{{Reflist}}';
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test( '{{reflist}} present, so add nothing', () => {
 		const wikicode = '{{reflist}}';
 		const output = '{{reflist}}';
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test( '<references /> present, so add nothing', () => {
 		const wikicode = '<references />';
 		const output = '<references />';
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test.skip( '{{Drafts moved from mainspace}} should be at bottom of page', () => {
@@ -61,7 +61,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 {{Reflist}}
 
 {{Drafts moved from mainspace|date=December 2021}}`;
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test.skip( '{{Uncategorized}} should be at bottom of page', () => {
@@ -76,7 +76,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 {{Reflist}}
 
 {{Uncategorized|date=December 2021}}`;
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test.skip( '<references/> with no == References ==', () => {
@@ -90,7 +90,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 
 == Reflist ==
 <references />`;
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
 	test.skip( 'Place above {{stub}} tag', () => {
@@ -109,7 +109,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 {{WestLothian-geo-stub}}
 [[Category:Populated places in West Lothian]]
 [[Category:Livingston, West Lothian]]`;
-		expect( dc.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -117,7 +117,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 	test( 'Blank', () => {
 		const wikicode = '';
 		const output = '';
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Reference section present, so add {{Reflist}}', () => {
@@ -125,7 +125,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 		const output =
 `== References ==
 {{Reflist}}`;
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( '{{Reflist}} present, so add nothing', () => {
@@ -135,7 +135,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 		const output =
 `== References ==
 {{Reflist}}`;
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( '{{reflist}} present, so add nothing', () => {
@@ -145,7 +145,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 		const output =
 `== References ==
 {{reflist}}`;
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( '<references /> present, so add nothing', () => {
@@ -155,7 +155,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 		const output =
 `== References ==
 <references />`;
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Recognize {{Reflist}} with parameters 1', () => {
@@ -165,7 +165,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 		const output =
 `== References ==
 {{Reflist|30em}}`;
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Recognize {{Reflist}} with parameters 2', () => {
@@ -175,7 +175,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 		const output =
 `== References ==
 {{Reflist|colwidth=30em}}`;
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Recognize {{Reflist}} with parameters 3', () => {
@@ -187,7 +187,7 @@ describe( 'fixEmptyReferencesSection(wikicode)', () => {
 `== References ==
 {{reflist|
 <ref>Zhang DC, Liu YX, Huang HJ, Weber K, Margesin R. ''Oceanihabitans sediminis''</ref>}}`;
-		expect( dc.fixEmptyReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.fixEmptyReferencesSection( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -196,19 +196,19 @@ describe('deleteBRTagsOutsideInfoboxes(wikicode)', () => {
 	test("Normal", () => {
 		let wikicode = `Testing<br />123`;
 		let output = `Testing123`;
-		expect(dc.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
+		expect(tasks.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
 	});
 
 	test("Don't delete <br> from image captions", () => {
 		let wikicode = `[[File:Longstreet at Gettysburg.tif|upright=1.2|right|thumb|Longstreet at Gettysburg<br>{{circa}} 1900]]`;
 		let output = `[[File:Longstreet at Gettysburg.tif|upright=1.2|right|thumb|Longstreet at Gettysburg<br>{{circa}} 1900]]`;
-		expect(dc.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
+		expect(tasks.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
 	});
 
 	test("Don't delete <br> from infoboxes - simple", () => {
 		let wikicode = `| genre                    = [[Science Fiction]]<br>[[Romance film|Romance]]<br>[[Comedy]]<br>[[Time travel]]`;
 		let output = `| genre                    = [[Science Fiction]]<br>[[Romance film|Romance]]<br>[[Comedy]]<br>[[Time travel]]`;
-		expect(dc.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
+		expect(tasks.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
 	});
 
 	test("Don't delete <br> from infoboxes - complicated", () => {
@@ -236,7 +236,7 @@ describe('deleteBRTagsOutsideInfoboxes(wikicode)', () => {
 {{extinct}}''[[Diomedavus]]''<br />
 {{extinct}}''[[Aldiomedes]]''<br />
 }}`;
-		expect(dc.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
+		expect(tasks.deleteBRTagsOutsideInfoboxes(wikicode)).toBe(output);
 	});
 });
 */
@@ -245,19 +245,19 @@ describe( 'replaceUnicodeBulletsWithAsterisks(wikicode)', () => {
 	test( 'small bullet', () => {
 		const wikicode = '· [[Ecology]]';
 		const output = '* [[Ecology]]';
-		expect( dc.replaceUnicodeBulletsWithAsterisks( wikicode ) ).toBe( output );
+		expect( tasks.replaceUnicodeBulletsWithAsterisks( wikicode ) ).toBe( output );
 	} );
 
 	test( 'medium bullet', () => {
 		const wikicode = '• [[Ecology]]';
 		const output = '* [[Ecology]]';
-		expect( dc.replaceUnicodeBulletsWithAsterisks( wikicode ) ).toBe( output );
+		expect( tasks.replaceUnicodeBulletsWithAsterisks( wikicode ) ).toBe( output );
 	} );
 
 	test( 'big bullet', () => {
 		const wikicode = '● [[Ecology]]';
 		const output = '* [[Ecology]]';
-		expect( dc.replaceUnicodeBulletsWithAsterisks( wikicode ) ).toBe( output );
+		expect( tasks.replaceUnicodeBulletsWithAsterisks( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -265,7 +265,7 @@ describe( 'deleteCopyPastedEditAndEditSource(wikicode)', () => {
 	test( '[editar]', () => {
 		const wikicode = '=== The travel[editar] ===';
 		const output = '=== The travel ===';
-		expect( dc.deleteCopyPastedEditAndEditSource( wikicode ) ).toBe( output );
+		expect( tasks.deleteCopyPastedEditAndEditSource( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -279,7 +279,7 @@ describe( 'trimEveryLine(wikicode)', () => {
 `test
 TEST
 `;
-		expect( dc.trimEveryLine( wikicode ) ).toBe( output );
+		expect( tasks.trimEveryLine( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Don\'t trim lines inside of templates', () => {
@@ -303,7 +303,7 @@ TEST
   | location = London
   | isbn = 978-1-85170-194-0
   }}`;
-		expect( dc.trimEveryLine( wikicode ) ).toBe( output );
+		expect( tasks.trimEveryLine( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -311,68 +311,68 @@ describe( 'convertSmartQuotesToRegularQuotes(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = 'The Wang’s hybrid EDL model and the “two-step” processes about its formation';
 		const output = 'The Wang\'s hybrid EDL model and the "two-step" processes about its formation';
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( "Don't convert inside [[File:]] links (images)", () => {
 		const wikicode = '[[File:The Wang’s hybrid EDL model and the “two-step” processes about its formation.jpg|thumb|Figure 1.]]';
 		const output = '[[File:The Wang’s hybrid EDL model and the “two-step” processes about its formation.jpg|thumb|Figure 1.]]';
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( "Don't change apostrophes in infobox image filenames", () => {
 		const wikicode = '{{Infobox | image = Ra’Lasia_Wright.jpg}} Ra’Lasia_Wright is a dancer.';
 		const output = "{{Infobox | image = Ra’Lasia_Wright.jpg}} Ra'Lasia_Wright is a dancer.";
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Handle nested templates and other infobox parameters', () => {
 		const wikicode = '{{Infobox person\n| name = O’Neil\n| image = {{pick|O’Neil.jpg|Other.jpg}}\n| caption = O’Neil’s portrait\n| image2 = O’Neil2.jpg\n}} O’Neil';
 		const output = "{{Infobox person\n| name = O'Neil\n| image = {{pick|O’Neil.jpg|Other.jpg}}\n| caption = O'Neil's portrait\n| image2 = O’Neil2.jpg\n}} O'Neil";
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Protect image and file parameters in any template', () => {
 		const wikicode = '{{Other | image = O’Neil.jpg | FILE2 = O’Neil2.png | file = O’Neil.svg | image_caption = O’Neil | filename = O’Neil}} O’Neil';
 		const output = "{{Other | image = O’Neil.jpg | FILE2 = O’Neil2.png | file = O’Neil.svg | image_caption = O'Neil | filename = O'Neil}} O'Neil";
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Ignore delimiters inside links and comments in an image value', () => {
 		const wikicode = '{{Infobox | image = [[File:O’Neil.jpg|thumb]]<!-- | --> O’Neil.jpg | caption = O’Neil}}';
 		const output = "{{Infobox | image = [[File:O’Neil.jpg|thumb]]<!-- | --> O’Neil.jpg | caption = O'Neil}}";
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Handle template arguments and nowiki inside an image value', () => {
 		const wikicode = '{{infobox person | IMAGE = {{{photo|<nowiki>O’Neil|A.jpg</nowiki>}}} | name = O’Neil}}';
 		const output = "{{infobox person | IMAGE = {{{photo|<nowiki>O’Neil|A.jpg</nowiki>}}} | name = O'Neil}}";
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Leave other smart quotes and ellipses in image and file parameters alone', () => {
 		const wikicode = 'Before… {{Other | image = “O’Neil”.jpg | file = ‘O’Neil…’.png | caption = “O’Neil…”}} After…';
 		const output = 'Before... {{Other | image = “O’Neil”.jpg | file = ‘O’Neil…’.png | caption = "O\'Neil..."}} After...';
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Keep file links protected around nested template parameters', () => {
 		const wikicode = '[[File:O’Neil.jpg|{{Other|image=O’Neil.png}} O’Neil]] [[Page|image = O’Neil]]';
 		const output = "[[File:O’Neil.jpg|{{Other|image=O’Neil.png}} O’Neil]] [[Page|image = O'Neil]]";
-		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+		expect( tasks.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
 } );
 
 describe( 'findTemplateParameterRanges(wikicode, parameterNames)', () => {
 	test( 'Finds supplied names and numbered variants, treating names literally', () => {
 		const wikicode = '{{Example | caption = First | caption2 = {{Nested|x=Second}} | file = Third | a.b = Fourth | axb = Fifth}}';
-		const ranges = dc.findTemplateParameterRanges( wikicode, [ 'caption', 'a.b' ] );
+		const ranges = tasks.findTemplateParameterRanges( wikicode, [ 'caption', 'a.b' ] );
 		expect( ranges.map( ( [ start, end ] ) => wikicode.slice( start, end ).trim() ) )
 			.toEqual( [ 'First', '{{Nested|x=Second}}', 'Fourth' ] );
 	} );
 
 	test( 'Returns no ranges for an empty list of names', () => {
-		expect( dc.findTemplateParameterRanges( '{{Example | caption = Text}}', [] ) ).toEqual( [] );
+		expect( tasks.findTemplateParameterRanges( '{{Example | caption = Text}}', [] ) ).toEqual( [] );
 	} );
 } );
 
@@ -390,25 +390,25 @@ Test2`;
 == Hello how are you ==
 
 Test2`;
-		expect( dc.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
+		expect( tasks.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Heading is too long', () => {
 		const wikicode = '=== \'\'\'Dakkata Jaya Prakash Reddy\'\'\' (Born on April 13 1985) Is Andhra Pradesh Based Indian NRI Politician from Hindu Community Living in Singapore for the past 15 years .. Himself an down to earth , passional of social service through various helping & Charity activities for people in his regions he particularly focused to light...He\'s been Prominent  leader from well known political organization  Yuvajana sramika Raithu Congress party (YSRCP) from india .. ===';
 		const output = '\'\'\'Dakkata Jaya Prakash Reddy\'\'\' (Born on April 13 1985) Is Andhra Pradesh Based Indian NRI Politician from Hindu Community Living in Singapore for the past 15 years .. Himself an down to earth , passional of social service through various helping & Charity activities for people in his regions he particularly focused to light...He\'s been Prominent  leader from well known political organization  Yuvajana sramika Raithu Congress party (YSRCP) from india ..';
-		expect( dc.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
+		expect( tasks.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip long heading if it has <ref>', () => {
 		const wikicode = '==== Special Administrative Measures for Foreign Investment Access to Hainan Free Trade Port (Negative List) (2020 Edition)<ref>{{Cite web|title=Special Administrative Measures for Foreign Investment Access to Hainan Free Trade Port (Negative List) -- Investment -- HAINAN FREE TRADE PORT|url=http://en.hnftp.gov.cn/policies/Investment/202102/t20210226_3314716.html|access-date=2021-12-06|website=Made-in-China.com}}</ref> ====';
 		const output = '==== Special Administrative Measures for Foreign Investment Access to Hainan Free Trade Port (Negative List) (2020 Edition)<ref>{{Cite web|title=Special Administrative Measures for Foreign Investment Access to Hainan Free Trade Port (Negative List) -- Investment -- HAINAN FREE TRADE PORT|url=http://en.hnftp.gov.cn/policies/Investment/202102/t20210226_3314716.html|access-date=2021-12-06|website=Made-in-China.com}}</ref> ====';
-		expect( dc.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
+		expect( tasks.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip long heading if it has <ref> 2', () => {
 		const wikicode = '=== Counterculture<ref>{{Cite journal|last=Khabuliani|first=Khatuna|date=2016|title=ვიზუალური ნიშნების ტრანსფორმაცია: მხატვრული ფორმები და კონცეფციები პოსტმოდერნისტული ხელოვნების ქართულ ვერსიაში|url=http://eprints.iliauni.edu.ge/6601/1/%E1%83%AE%E1%83%90%E1%83%97%E1%83%A3%E1%83%9C%E1%83%90%20%E1%83%AE%E1%83%90%E1%83%91%E1%83%A3%E1%83%9A%E1%83%98%E1%83%90%E1%83%9C%E1%83%98.pdf|journal=http://eprints.iliauni.edu.ge/6601/1/%E1%83%AE%E1%83%90%E1%83%97%E1%83%A3%E1%83%9C%E1%83%90%20%E1%83%AE%E1%83%90%E1%83%91%E1%83%A3%E1%83%9A%E1%83%98%E1%83%90%E1%83%9C%E1%83%98.pdf}}</ref> ===';
 		const output = '=== Counterculture<ref>{{Cite journal|last=Khabuliani|first=Khatuna|date=2016|title=ვიზუალური ნიშნების ტრანსფორმაცია: მხატვრული ფორმები და კონცეფციები პოსტმოდერნისტული ხელოვნების ქართულ ვერსიაში|url=http://eprints.iliauni.edu.ge/6601/1/%E1%83%AE%E1%83%90%E1%83%97%E1%83%A3%E1%83%9C%E1%83%90%20%E1%83%AE%E1%83%90%E1%83%91%E1%83%A3%E1%83%9A%E1%83%98%E1%83%90%E1%83%9C%E1%83%98.pdf|journal=http://eprints.iliauni.edu.ge/6601/1/%E1%83%AE%E1%83%90%E1%83%97%E1%83%A3%E1%83%9C%E1%83%90%20%E1%83%AE%E1%83%90%E1%83%91%E1%83%A3%E1%83%9A%E1%83%98%E1%83%90%E1%83%9C%E1%83%98.pdf}}</ref> ===';
-		expect( dc.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
+		expect( tasks.convertVeryLongHeadingToParagraph( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -430,7 +430,7 @@ The United Nations have promoted human
 == ''Introduction. What are Human Rights?'' ==
 
 The United Nations have promoted human`;
-		expect( dc.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
+		expect( tasks.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
 	} );
 
 	test( 'One template', () => {
@@ -443,7 +443,7 @@ The United Nations have promoted human`;
 `{{AfC submission|t||ts=20211206092825|u=MherSaribekyan|ns=118|demo=}}<!-- Important, do not remove this line before article has been created. -->
 
 The United Nations have promoted human`;
-		expect( dc.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
+		expect( tasks.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
 	} );
 
 	test( '5 templates', () => {
@@ -464,7 +464,7 @@ The United Nations have promoted human`;
 {{AfC submission|t||ts=20211206092825|u=MherSaribekyan|ns=118|demo=}}<!-- Important, do not remove this line before article has been created. -->
 
 The United Nations have promoted human`;
-		expect( dc.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
+		expect( tasks.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Image', () => {
@@ -475,7 +475,7 @@ The United Nations have promoted human`;
 		const output =
 `[[File:Doppler Broadening.gif|thumb|Example of Doppler shifting due to source motion.]]
 The United Nations have promoted human`;
-		expect( dc.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
+		expect( tasks.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two headings, should delete both', () => {
@@ -487,7 +487,7 @@ A 'Compile-Back' programming language`;
 		const output =
 `
 A 'Compile-Back' programming language`;
-		expect( dc.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
+		expect( tasks.ifNoLeadSectionDeleteFirstHeading( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -496,13 +496,13 @@ describe('fixWordEmphasizedWithSingleQuotes(wikicode)', () => {
 	test('Single word', () => {
 		let wikicode = `In 2016, Tamayo participated in a 'hackathon' meeting`;
 		let output = `In 2016, Tamayo participated in a "hackathon" meeting`;
-		expect(dc.fixWordEmphasizedWithSingleQuotes(wikicode)).toBe(output);
+		expect(tasks.fixWordEmphasizedWithSingleQuotes(wikicode)).toBe(output);
 	});
 
 	test(`Don't fix if inside double quotes`, () => {
 		let wikicode = `Ruiz said, "there's no distinction between 'quality' and 'tabloid' newspapers, or between 'popular' and 'serious' television."`;
 		let output = `Ruiz said, "there's no distinction between 'quality' and 'tabloid' newspapers, or between 'popular' and 'serious' television."`;
-		expect(dc.fixWordEmphasizedWithSingleQuotes(wikicode)).toBe(output);
+		expect(tasks.fixWordEmphasizedWithSingleQuotes(wikicode)).toBe(output);
 	});
 });
 */
@@ -511,43 +511,43 @@ describe( 'inlineExternalLinksToRefs(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = 'In 2016, [http://www.tamayo.com/ Tamayo] participated in a \'hackathon\' meeting';
 		const output = 'In 2016, Tamayo<ref>http://www.tamayo.com/</ref> participated in a \'hackathon\' meeting';
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip external links inside <ref>s', () => {
 		const wikicode = '<ref> World Cat [https://www.worldcat.org/title/they-all-played-ragtime/oclc/593173 "They All Played Ragtime"]. Accessed, July, 2021. </ref>';
 		const output = '<ref> World Cat [https://www.worldcat.org/title/they-all-played-ragtime/oclc/593173 "They All Played Ragtime"]. Accessed, July, 2021. </ref>';
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip external links inside templates 1', () => {
 		const wikicode = '{{efn|name=SahrOSU1871InflationCalculation|This inflation adjustment calculation uses data from [http://oregonstate.edu/cla/polisci/sahr/sahr "Inflation Conversion Factors for years 1774 to estimated 2023, in dollars of recent years"].}}';
 		const output = '{{efn|name=SahrOSU1871InflationCalculation|This inflation adjustment calculation uses data from [http://oregonstate.edu/cla/polisci/sahr/sahr "Inflation Conversion Factors for years 1774 to estimated 2023, in dollars of recent years"].}}';
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip external links inside templates 2', () => {
 		const wikicode = '{{external media| float = right| video1 = [https://www.c-span.org/video/?462049-4/confederate-general-james-longstreet-gettysburg Presentation by Cory M. Pfarr, "Confederate General James Longstreet at Gettysburg", June 30, 2019], [[C-SPAN]]}}';
 		const output = '{{external media| float = right| video1 = [https://www.c-span.org/video/?462049-4/confederate-general-james-longstreet-gettysburg Presentation by Cory M. Pfarr, "Confederate General James Longstreet at Gettysburg", June 30, 2019], [[C-SPAN]]}}';
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip external links inside templates 3', () => {
 		const wikicode = '{{AFC comment|1=This [https://test.com/ article] uses jargon and is hard for a non-expert to read. –[[User:Novem Linguae|<span style="color:limegreen">\'\'\'Novem Linguae\'\'\'</span>]] <small>([[User talk:Novem Linguae|talk]])</small> 11:39, 14 December 2021 (UTC)}}';
 		const output = '{{AFC comment|1=This [https://test.com/ article] uses jargon and is hard for a non-expert to read. –[[User:Novem Linguae|<span style="color:limegreen">\'\'\'Novem Linguae\'\'\'</span>]] <small>([[User talk:Novem Linguae|talk]])</small> 11:39, 14 December 2021 (UTC)}}';
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip official websites', () => {
 		const wikicode = '{{infobox | website           = [http://www.kcgcollege.ac.in/ Official Website] }}';
 		const output = '{{infobox | website           = [http://www.kcgcollege.ac.in/ Official Website] }}';
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip official websites 2', () => {
 		const wikicode = '{{infobox | homepage = [https://wisebim.fr/ https://wisebim.fr] }}';
 		const output = '{{infobox | homepage = [https://wisebim.fr/ https://wisebim.fr] }}';
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip section titled Websites', () => {
@@ -567,7 +567,7 @@ https://social-art-award.org
 https://universal-sea.org/press
 
 https://plastic-revolution.org`;
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip section titled Links', () => {
@@ -585,7 +585,7 @@ https://plastic-revolution.org`;
 * [http://7days.ru/Video/privatelife/natalya-gulkina-ya-s-muzhyami-ne-propadu "I will not be lost with my husbands!" Video interview <url>]
 * [http://www.m24.ru/videos/88892 Natalia Gulkina - about the release of an autobiographical book (the author's program of Evgeny Dodolev "Pravda-24", 2015)]
 * https://www.instagram.com/gulkina_natalia/`;
-		expect( dc.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
+		expect( tasks.inlineExternalLinksToRefs( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -595,7 +595,7 @@ describe( 'moveRefsOutsideOfItalics(wikicode)', () => {
 'The White House\'s [[Office of Science and Technology Policy]] released a draft \'\'Guidance for Regulation of Artificial Intelligence Applications<ref>https://www.whitehouse.gov/wp-content/uploads/2020/01/Draft-OMB-Memo-on-Regulation-of-AI-1-7-19.pdf</ref>\'\'.';
 		const output =
 'The White House\'s [[Office of Science and Technology Policy]] released a draft \'\'Guidance for Regulation of Artificial Intelligence Applications\'\'<ref>https://www.whitehouse.gov/wp-content/uploads/2020/01/Draft-OMB-Memo-on-Regulation-of-AI-1-7-19.pdf</ref>.';
-		expect( dc.moveRefsOutsideOfItalics( wikicode ) ).toBe( output );
+		expect( tasks.moveRefsOutsideOfItalics( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -612,7 +612,7 @@ Test2`;
 
 == Albatrosses and humans ==
 Test2`;
-		expect( dc.deleteHeadingsWithTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.deleteHeadingsWithTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test( 'Normal', () => {
@@ -626,7 +626,7 @@ Test2`;
 `Test
 
 Test2`;
-		expect( dc.deleteHeadingsWithTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.deleteHeadingsWithTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test( 'Case insensitive', () => {
@@ -640,7 +640,7 @@ Test2`;
 `Test
 
 Test2`;
-		expect( dc.deleteHeadingsWithTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.deleteHeadingsWithTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 } );
 
@@ -648,13 +648,13 @@ describe( 'changeYearRangeDashToNDash(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = 'George Hammell Cook (1818-1889) circa 1880';
 		const output = 'George Hammell Cook (1818–1889) circa 1880';
-		expect( dc.changeYearRangeDashToNDash( wikicode ) ).toBe( output );
+		expect( tasks.changeYearRangeDashToNDash( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip dashes inside file names', () => {
 		const wikicode = '[[File:George Hammell Cook (1818-1889) circa 1880.jpg|thumb|upright|left]]';
 		const output = '[[File:George Hammell Cook (1818-1889) circa 1880.jpg|thumb|upright|left]]';
-		expect( dc.changeYearRangeDashToNDash( wikicode ) ).toBe( output );
+		expect( tasks.changeYearRangeDashToNDash( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -662,19 +662,19 @@ describe( 'deleteSpacesInFrontOfRefs(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = 'Testing <ref name="test">.';
 		const output = 'Testing<ref name="test">.';
-		expect( dc.deleteSpacesInFrontOfRefs( wikicode ) ).toBe( output );
+		expect( tasks.deleteSpacesInFrontOfRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip if at the start of a template cell', () => {
 		const wikicode = '| style="text-align:center;" | <ref name="vgs" />';
 		const output = '| style="text-align:center;" | <ref name="vgs" />';
-		expect( dc.deleteSpacesInFrontOfRefs( wikicode ) ).toBe( output );
+		expect( tasks.deleteSpacesInFrontOfRefs( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Skip if equals sign nearby', () => {
 		const wikicode = '| status_ref = <ref name=IUCN>abc</ref>';
 		const output = '| status_ref = <ref name=IUCN>abc</ref>';
-		expect( dc.deleteSpacesInFrontOfRefs( wikicode ) ).toBe( output );
+		expect( tasks.deleteSpacesInFrontOfRefs( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -682,43 +682,43 @@ describe( 'fixDoublePeriod(wikicode)', () => {
 	test( 'Two periods at end of sentence, before <ref>.', () => {
 		const wikicode = 'Hello..<ref name="test" /> How are you?';
 		const output = 'Hello.<ref name="test" /> How are you?';
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two periods at end of sentence.', () => {
 		const wikicode = 'Hello.. How are you?';
 		const output = 'Hello. How are you?';
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two periods between words.', () => {
 		const wikicode = 'Test..test2';
 		const output = 'Test..test2';
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Three periods.', () => {
 		const wikicode = 'Test... can you hear me?';
 		const output = 'Test... can you hear me?';
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 
 	test( 'One period.', () => {
 		const wikicode = 'Test. Test.';
 		const output = 'Test. Test.';
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 
 	test( 'No periods.', () => {
 		const wikicode = 'Test';
 		const output = 'Test';
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Wikilink', () => {
 		const wikicode = '[[Test]].. Hello.';
 		const output = '[[Test]]. Hello.';
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Enter', () => {
@@ -728,7 +728,7 @@ Hello`;
 		const output =
 `Test.
 Hello`;
-		expect( dc.fixDoublePeriod( wikicode ) ).toBe( output );
+		expect( tasks.fixDoublePeriod( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -762,7 +762,7 @@ describe( 'deleteEmptySections(wikicode)', () => {
 [[Category:21st-century Australian women artists]]
 [[Category:21st-century Australian artists]]
 [[Category:Indigenous Australian artists]]`;
-		expect( dc.deleteEmptySections( wikicode ) ).toBe( output );
+		expect( tasks.deleteEmptySections( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Empty external links', () => {
@@ -772,7 +772,7 @@ describe( 'deleteEmptySections(wikicode)', () => {
 == External links ==
 `;
 		const output = 'Test';
-		expect( dc.deleteEmptySections( wikicode ) ).toBe( output );
+		expect( tasks.deleteEmptySections( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Empty see also', () => {
@@ -782,7 +782,7 @@ describe( 'deleteEmptySections(wikicode)', () => {
 == See also ==
 `;
 		const output = 'Test';
-		expect( dc.deleteEmptySections( wikicode ) ).toBe( output );
+		expect( tasks.deleteEmptySections( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -790,19 +790,19 @@ describe( 'fixHeadingsInAllCaps(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = '== Normal ==';
 		const output = '== Normal ==';
-		expect( dc.fixHeadingsInAllCaps( wikicode ) ).toBe( output );
+		expect( tasks.fixHeadingsInAllCaps( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Headings with all caps', () => {
 		const wikicode = '== EVERY HEADING IS IN ALL CAPS ==';
 		const output = '== Every heading is in all caps ==';
-		expect( dc.fixHeadingsInAllCaps( wikicode ) ).toBe( output );
+		expect( tasks.fixHeadingsInAllCaps( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Extra spaces in heading', () => {
 		const wikicode = '== CAREER  ==';
 		const output = '== Career ==';
-		expect( dc.fixHeadingsInAllCaps( wikicode ) ).toBe( output );
+		expect( tasks.fixHeadingsInAllCaps( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -826,13 +826,13 @@ Test
 
 == References ==
 {{Reflist}}`;
-		expect( dc.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'No reference section', () => {
 		const wikicode = '';
 		const output = '';
-		expect( dc.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two reference sections', () => {
@@ -848,7 +848,7 @@ Test
 `== References ==
 
 <references />`;
-		expect( dc.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two reference sections 2', () => {
@@ -874,7 +874,7 @@ Test
 :[[Category:21st-century Indian businesspeople]]
 :[[Category:Indian businesspeople]]
 :[[Category:Indian emigrants to the United Arab Emirates]]`;
-		expect( dc.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two reference sections 3', () => {
@@ -898,7 +898,7 @@ Test
 
 * [http://www.kcgcollege.ac.in/ kcg college of technology]
 * [http://www.kcgconnect.in/ kcg college alumnies]`;
-		expect( dc.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two reference sections 4', () => {
@@ -913,7 +913,7 @@ Test
 		const output =
 `== References ==
 <references responsive="" />`;
-		expect( dc.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Two reference sections 5', () => {
@@ -931,7 +931,7 @@ Test
 		const output =
 `== References ==
 <references />`;
-		expect( dc.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
+		expect( tasks.deleteDuplicateReferencesSection( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -946,14 +946,14 @@ Outback Queensland Masters series ...`;
 `'''Outback Queensland Masters''', also ...
 
 Outback Queensland Masters series ...`;
-		expect( dc.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test( 'Title then punctuation', () => {
 		const titleWithNamespaceAndSpaces = 'Draft:Amrah Namig oglu Huseynli';
 		const wikicode = 'Amrah Namig oglu Huseynli (October 12, 1994';
 		const output = '\'\'\'Amrah Namig oglu Huseynli\'\'\' (October 12, 1994';
-		expect( dc.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test( 'Don\'t bold anything if title is already bolded', () => {
@@ -966,7 +966,7 @@ Rebekah Cilia also ...`;
 `'''Rebekah Cilia''' (born 25 September, 1987)
 
 Rebekah Cilia also ...`;
-		expect( dc.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test( 'Templates and ---- before first paragraph', () => {
@@ -1037,7 +1037,7 @@ Rewards
 <!-- Inline citations added to your article will automatically display here. See en.wikipedia.org/wiki/WP:REFB for instructions on how to add citations. -->
 {{reflist}}
 `;
-		expect( dc.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test( 'Edge case 3', () => {
@@ -1078,7 +1078,7 @@ The acronym expands to "Military-Industrial-Congressional-Intelligence-Media-Aca
 <!-- Inline citations added to your article will automatically display here. See en.wikipedia.org/wiki/WP:REFB for instructions on how to add citations. -->
 {{reflist}}
 `;
-		expect( dc.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test( 'Don\'t bold twice', () => {
@@ -1099,7 +1099,7 @@ Kenichi Nagai was born in 1942. While attending university, he picked up the hob
 == Early life ==
 
 Kenichi Nagai was born in 1942. While attending university, he picked up the hobby of motorsports in the early 60s.`;
-		expect( dc.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
 	test.skip( 'Only bold titles located in first paragraph', () => {
@@ -1112,7 +1112,7 @@ Matthew Beachy considers`;
 `Blah blah.
 
 Matthew Beachy considers`;
-		expect( dc.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 } );
 
@@ -1129,7 +1129,7 @@ describe( 'disableCategoriesInDraftspace(wikicode, namespace)', () => {
 [[:Category:21st-century Indian businesspeople]]
 [[:Category:Indian businesspeople]]
 [[:Category:Indian emigrants to the United Arab Emirates]]`;
-		expect( dc.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
+		expect( tasks.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
 	} );
 
 	test( 'Colon before category', () => {
@@ -1144,7 +1144,7 @@ describe( 'disableCategoriesInDraftspace(wikicode, namespace)', () => {
 [[:Category:21st-century Indian businesspeople]]
 [[:Category:Indian businesspeople]]
 [[:Category:Indian emigrants to the United Arab Emirates]]`;
-		expect( dc.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
+		expect( tasks.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
 	} );
 
 	test( 'Don\'t disable [[Category:Created with preloaddraft]]', () => {
@@ -1157,7 +1157,7 @@ describe( 'disableCategoriesInDraftspace(wikicode, namespace)', () => {
 `[[:Category:Test]]
 [[Category:Created via preloaddraft]]
 [[:Category:Test2]]`;
-		expect( dc.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
+		expect( tasks.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
 	} );
 
 	test( 'Skip disabling categories if {{Draft categories}} template is present', () => {
@@ -1171,7 +1171,7 @@ describe( 'disableCategoriesInDraftspace(wikicode, namespace)', () => {
 `{{draft categories|
 [[Category:20th-century British rappers]]
 }}`;
-		expect( dc.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
+		expect( tasks.disableCategoriesInDraftspace( wikicode, namespace ) ).toBe( output );
 	} );
 } );
 
@@ -1179,13 +1179,13 @@ describe( 'deleteSomeHTMLTags(wikicode)', () => {
 	test( '<nowiki>', () => {
 		const wikicode = '1.     <nowiki>https://nation.com.pk/24-Jul-2019/dr-athar-mehboob-appointed-as-iub-vice-chancellor</nowiki>';
 		const output = '1.     https://nation.com.pk/24-Jul-2019/dr-athar-mehboob-appointed-as-iub-vice-chancellor';
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '<nowiki/>', () => {
 		const wikicode = '1.     <nowiki/>';
 		const output = '1.     ';
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '<p><strong><em>', () => {
@@ -1195,37 +1195,37 @@ describe( 'deleteSomeHTMLTags(wikicode)', () => {
 		const output = `{{Reflist|
 			<ref name = "phytotaxa_putaiguneung">{{Cite journal|last=METUSALA|first=DESTARIO|last2=AL FARISHY|first2=DEE DEE|last3=JEBB|first3=MATTHEW|date=2020-08-04|title=Nepenthes putaiguneung (Nepenthaceae), a new species from highland of Sumatra, Indonesia|url=https://doi.org/10.11646/phytotaxa.454.4.6|journal=Phytotaxa|volume=454|issue=4|pages=285–292|doi=10.11646/phytotaxa.454.4.6|issn=1179-3163}}</ref>
 			}}`;
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '<p>Test</p>', () => {
 		const wikicode = 'Test <p>Test</p> test';
 		const output = 'Test Test test';
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '<p style="Font family: Sans-Serif">', () => {
 		const wikicode = 'Test <p style="Font family: Sans-Serif"> test';
 		const output = 'Test  test';
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '<u>', () => {
 		const wikicode = 'Test <u> test';
 		const output = 'Test  test';
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 
 	test( 'don\'t mess with <utest>', () => {
 		const wikicode = 'Test <utest> test';
 		const output = 'Test <utest> test';
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '<big>', () => {
 		const wikicode = '<big><big>See also</big></big><br>';
 		const output = 'See also<br>';
-		expect( dc.deleteSomeHTMLTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteSomeHTMLTags( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1233,7 +1233,7 @@ describe( 'deleteWeirdUnicodeCharacters(wikicode)', () => {
 	test( 'U+0096 start of guarded area', () => {
 		const wikicode = '* Recipient of the 2021 Honorable Mention of the Deputy Prime Minister of Uzbekistan.';
 		const output = '* Recipient of the 2021 Honorable Mention of the Deputy Prime Minister of Uzbekistan.';
-		expect( dc.deleteWeirdUnicodeCharacters( wikicode ) ).toBe( output );
+		expect( tasks.deleteWeirdUnicodeCharacters( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1254,7 +1254,7 @@ describe( 'deleteBlankLinesBetweenBullets(wikicode)', () => {
 *Kayla Pierce: [[Madison Iseman]]
 *Jeffrey Blackmore (father): [[Jerry O'Connell]]
 *Kristen Blackmore (mother): [[Natalie Zea]]`;
-		expect( dc.deleteBlankLinesBetweenBullets( wikicode ) ).toBe( output );
+		expect( tasks.deleteBlankLinesBetweenBullets( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1262,25 +1262,25 @@ describe( 'capitalizeCOVID19(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = 'Test Covid-19 test.';
 		const output = 'Test COVID-19 test.';
-		expect( dc.capitalizeCOVID19( wikicode ) ).toBe( output );
+		expect( tasks.capitalizeCOVID19( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Don\'t capitalize COVID-19 in URLs', () => {
 		const wikicode = 'https://test.com/covid-19 test';
 		const output = 'https://test.com/covid-19 test';
-		expect( dc.capitalizeCOVID19( wikicode ) ).toBe( output );
+		expect( tasks.capitalizeCOVID19( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Don\'t mess with image names', () => {
 		const wikicode = '{{Infobox | image           = Covid-19_SP_-_UTI_V._Nova_Cachoeirinha.jpg<!-- PLEASE DISCUSS POTENTIAL CHANGES TO THIS PHOTO AT THE TALK PAGE BEFORE MAKING THEM. --> }}';
 		const output = '{{Infobox | image           = Covid-19_SP_-_UTI_V._Nova_Cachoeirinha.jpg<!-- PLEASE DISCUSS POTENTIAL CHANGES TO THIS PHOTO AT THE TALK PAGE BEFORE MAKING THEM. --> }}';
-		expect( dc.capitalizeCOVID19( wikicode ) ).toBe( output );
+		expect( tasks.capitalizeCOVID19( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Don\'t mess with image names 2', () => {
 		const wikicode = '[[File:Covid-19_SP_-_UTI_V._Nova_Cachoeirinha.jpg|caption goes here]]';
 		const output = '[[File:Covid-19_SP_-_UTI_V._Nova_Cachoeirinha.jpg|caption goes here]]';
-		expect( dc.capitalizeCOVID19( wikicode ) ).toBe( output );
+		expect( tasks.capitalizeCOVID19( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1288,31 +1288,31 @@ describe( 'fixWikilinksContainingURL(wikicode)', () => {
 	test( 'Non-piped wikilink', () => {
 		const wikicode = 'talented [[https://en.wikipedia.org/wiki/Rhythm_and_blues]] singer-songwriter';
 		const output = 'talented [[Rhythm_and_blues]] singer-songwriter';
-		expect( dc.fixWikilinksContainingURL( wikicode ) ).toBe( output );
+		expect( tasks.fixWikilinksContainingURL( wikicode ) ).toBe( output );
 	} );
 
 	test( 'm.wikipedia.org domain', () => {
 		const wikicode = 'talented [[https://en.m.wikipedia.org/wiki/Rhythm_and_blues]] singer-songwriter';
 		const output = 'talented [[Rhythm_and_blues]] singer-songwriter';
-		expect( dc.fixWikilinksContainingURL( wikicode ) ).toBe( output );
+		expect( tasks.fixWikilinksContainingURL( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Piped wikilink', () => {
 		const wikicode = 'talented [[https://en.wikipedia.org/wiki/Rhythm_and_blues|R&B-soul]] singer-songwriter';
 		const output = 'talented [[Rhythm_and_blues|R&B-soul]] singer-songwriter';
-		expect( dc.fixWikilinksContainingURL( wikicode ) ).toBe( output );
+		expect( tasks.fixWikilinksContainingURL( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Non-piped link', () => {
 		const wikicode = 'talented [[https://test.com]] singer-songwriter';
 		const output = 'talented [https://test.com] singer-songwriter';
-		expect( dc.fixWikilinksContainingURL( wikicode ) ).toBe( output );
+		expect( tasks.fixWikilinksContainingURL( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Piped link', () => {
 		const wikicode = 'talented [[https://test.com|R&B-soul]] singer-songwriter';
 		const output = 'talented [https://test.com R&B-soul] singer-songwriter';
-		expect( dc.fixWikilinksContainingURL( wikicode ) ).toBe( output );
+		expect( tasks.fixWikilinksContainingURL( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1320,31 +1320,31 @@ describe( 'fixExternalLinksToWikipediaArticles(wikicode)', () => {
 	test( '[https://en.wikipedia.org/wiki/Article]', () => {
 		const wikicode = '[https://en.wikipedia.org/wiki/Black]';
 		const output = '[[Black]]';
-		expect( dc.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
+		expect( tasks.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
 	} );
 
 	test( '[https://en.wikipedia.org/wiki/Article Article name]', () => {
 		const wikicode = '[https://en.wikipedia.org/wiki/Black Black]';
 		const output = '[[Black]]';
-		expect( dc.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
+		expect( tasks.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
 	} );
 
 	test( 'urldecode %20', () => {
 		const wikicode = '[https://en.wikipedia.org/wiki/Black%20Star%20of%20Queensland]';
 		const output = '[[Black Star of Queensland]]';
-		expect( dc.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
+		expect( tasks.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
 	} );
 
 	test( 'urldecode _', () => {
 		const wikicode = '[https://en.wikipedia.org/wiki/Black_Star_of_Queensland]';
 		const output = '[[Black Star of Queensland]]';
-		expect( dc.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
+		expect( tasks.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
 	} );
 
 	test( 'urldecode %7B {', () => {
 		const wikicode = '[https://en.wikipedia.org/wiki/%7B]';
 		const output = '[[{]]';
-		expect( dc.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
+		expect( tasks.fixExternalLinksToWikipediaArticles( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1352,7 +1352,7 @@ describe( 'removeUnderscoresFromWikilinks(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = 'Hello_friend [[Distributed_computing]] Goodbye_friend';
 		const output = 'Hello_friend [[Distributed computing]] Goodbye_friend';
-		expect( dc.removeUnderscoresFromWikilinks( wikicode ) ).toBe( output );
+		expect( tasks.removeUnderscoresFromWikilinks( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1360,13 +1360,13 @@ describe( 'refShortLinkToLongLink(wikicode)', () => {
 	test( 'Normal', () => {
 		const wikicode = '<ref>[https://test.com Test]</ref>';
 		const output = '<ref>https://test.com Test</ref>';
-		expect( dc.refShortLinkToLongLink( wikicode ) ).toBe( output );
+		expect( tasks.refShortLinkToLongLink( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Italic and touching hyperlink', () => {
 		const wikicode = '<ref>[https://www.iufrance.fr/les-membres-de-liuf/membre/1246-remi-abgrall.html\'\'Institut Universitaire de France\'\']</ref>';
 		const output = '<ref>https://www.iufrance.fr/les-membres-de-liuf/membre/1246-remi-abgrall.html \'\'Institut Universitaire de France\'\'</ref>';
-		expect( dc.refShortLinkToLongLink( wikicode ) ).toBe( output );
+		expect( tasks.refShortLinkToLongLink( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1381,7 +1381,7 @@ Test`;
 `Test
 
 Test`;
-		expect( dc.deleteMoreThanTwoEntersInARow( wikicode ) ).toBe( output );
+		expect( tasks.deleteMoreThanTwoEntersInARow( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Change 3 enters to 1 enter in front of a stub tag', () => {
@@ -1395,7 +1395,7 @@ Test`;
 `Test
 
 {{Stub}}`;
-		expect( dc.deleteMoreThanTwoEntersInARow( wikicode ) ).toBe( output );
+		expect( tasks.deleteMoreThanTwoEntersInARow( wikicode ) ).toBe( output );
 	} );
 
 	test( 'Make no changes to 1 enter in front of a stub tag', () => {
@@ -1407,7 +1407,7 @@ Test`;
 `Test
 
 {{Stub}}`;
-		expect( dc.deleteMoreThanTwoEntersInARow( wikicode ) ).toBe( output );
+		expect( tasks.deleteMoreThanTwoEntersInARow( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1415,13 +1415,13 @@ describe( 'convertH1ToH2(wikicode2)', () => {
 	test( 'Don\'t change', () => {
 		const wikicode2 = '== Heading ==';
 		const output = '== Heading ==';
-		expect( dc.convertH1ToH2( wikicode2 ) ).toBe( output );
+		expect( tasks.convertH1ToH2( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Change', () => {
 		const wikicode2 = '= Heading =';
 		const output = '== Heading ==';
-		expect( dc.convertH1ToH2( wikicode2 ) ).toBe( output );
+		expect( tasks.convertH1ToH2( wikicode2 ) ).toBe( output );
 	} );
 } );
 
@@ -1429,25 +1429,25 @@ describe( 'swapRefPeriodWithPeriodRef(wikicode2)', () => {
 	test( 'Single', () => {
 		const wikicode2 = '[[WMO]]<ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>.\n';
 		const output = '[[WMO]].<ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>\n';
-		expect( dc.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Double', () => {
 		const wikicode2 = '[[WMO]]<ref>Test</ref><ref>Test2</ref>.\n';
 		const output = '[[WMO]].<ref>Test</ref><ref>Test2</ref>\n';
-		expect( dc.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
 	} );
 
 	test.skip( '<ref name="test" /> style refs', () => {
 		const wikicode2 = '[[WMO]]<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>.\n';
 		const output = '[[WMO]].<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>\n';
-		expect( dc.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Whitespace mixed in', () => {
 		const wikicode2 = '[[WMO]]<ref>Test</ref><ref>Test2</ref> .\n';
 		const output = '[[WMO]].<ref>Test</ref><ref>Test2</ref>\n';
-		expect( dc.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
 	} );
 } );
 
@@ -1455,25 +1455,25 @@ describe( 'swapRefCommaWithCommaRef(wikicode2)', () => {
 	test( 'Single', () => {
 		const wikicode2 = '[[WMO]]<ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>,\n';
 		const output = '[[WMO]],<ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>\n';
-		expect( dc.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Double', () => {
 		const wikicode2 = '[[WMO]]<ref>Test</ref><ref>Test2</ref>,\n';
 		const output = '[[WMO]],<ref>Test</ref><ref>Test2</ref>\n';
-		expect( dc.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
 	} );
 
 	test.skip( '<ref name="test" /> style refs', () => {
 		const wikicode2 = '[[WMO]]<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>,\n';
 		const output = '[[WMO]],<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>\n';
-		expect( dc.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Whitespace mixed in', () => {
 		const wikicode2 = '[[WMO]]<ref>Test</ref><ref>Test2</ref> ,\n';
 		const output = '[[WMO]],<ref>Test</ref><ref>Test2</ref>\n';
-		expect( dc.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
+		expect( tasks.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
 	} );
 } );
 
@@ -1491,7 +1491,7 @@ describe( 'removeBorderFromImagesInInfoboxes(wikicode2)', () => {
 |logo               = LogoZitro.jpg
 |foundation         = 2007
 }}`;
-		expect( dc.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
+		expect( tasks.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'No pipe', () => {
@@ -1507,7 +1507,7 @@ describe( 'removeBorderFromImagesInInfoboxes(wikicode2)', () => {
 |logo               = LogoZitro.jpg
 |foundation         = 2007
 }}`;
-		expect( dc.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
+		expect( tasks.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Piped', () => {
@@ -1523,7 +1523,7 @@ describe( 'removeBorderFromImagesInInfoboxes(wikicode2)', () => {
 |logo               = LogoZitro.jpg
 |foundation         = 2007
 }}`;
-		expect( dc.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
+		expect( tasks.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Album cover', () => {
@@ -1543,7 +1543,7 @@ describe( 'removeBorderFromImagesInInfoboxes(wikicode2)', () => {
 | cover        = Artcell - Oniket Prantor.jpg
 | alt          = 
 }}`;
-		expect( dc.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
+		expect( tasks.removeBorderFromImagesInInfoboxes( wikicode2 ) ).toBe( output );
 	} );
 } );
 
@@ -1566,7 +1566,7 @@ Test
 
 
 == References ==`;
-		expect( dc.removeExtraAFCSubmissionTemplates( wikicode2 ) ).toBe( output );
+		expect( tasks.removeExtraAFCSubmissionTemplates( wikicode2 ) ).toBe( output );
 	} );
 
 	test( 'Comment after template', () => {
@@ -1582,7 +1582,7 @@ Test
 <!-- Important, do not remove this line before article has been created. -->
 
 {{Orphan|date=January 2006}}`;
-		expect( dc.removeExtraAFCSubmissionTemplates( wikicode2 ) ).toBe( output );
+		expect( tasks.removeExtraAFCSubmissionTemplates( wikicode2 ) ).toBe( output );
 	} );
 
 } );
@@ -1597,7 +1597,7 @@ describe( 'deleteMultipleReferenceTags(wikicode)', () => {
 `== References ==
 {{Reflist}}
 `;
-		expect( dc.deleteMultipleReferenceTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteMultipleReferenceTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '1 {{Reflist}}, 1 <references />', () => {
@@ -1610,7 +1610,7 @@ describe( 'deleteMultipleReferenceTags(wikicode)', () => {
 `== References ==
 {{reflist}}
 `;
-		expect( dc.deleteMultipleReferenceTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteMultipleReferenceTags( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1623,7 +1623,7 @@ describe( 'deleteNonAFCDraftTags(wikicode)', () => {
 		const output =
 `{{AfC submission|||ts=20230111111105|u=Memezmoj|ns=118}}
 {{Infobox settlement`;
-		expect( dc.deleteNonAFCDraftTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteNonAFCDraftTags( wikicode ) ).toBe( output );
 	} );
 
 	test( '{{Preloaddraft submit}}', () => {
@@ -1649,7 +1649,7 @@ describe( 'deleteNonAFCDraftTags(wikicode)', () => {
 }}
 
 '''Alice Phillips Withrow'''`;
-		expect( dc.deleteNonAFCDraftTags( wikicode ) ).toBe( output );
+		expect( tasks.deleteNonAFCDraftTags( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1677,17 +1677,17 @@ describe( 'moveAFCSubmissionTemplatesToTop(wikicode)', () => {
 [[Category:Created via preloaddraft]]
 
 `;
-		expect( dc.moveAFCSubmissionTemplatesToTop( wikicode ) ).toBe( output );
+		expect( tasks.moveAFCSubmissionTemplatesToTop( wikicode ) ).toBe( output );
 	} );
 } );
 
-describe( '_replaceAll(haystack, needle, replacement)', () => {
+describe( 'replaceAll(haystack, needle, replacement)', () => {
 	test( 'Normal', () => {
 		const haystack = 'Testing. 123.';
 		const needle = '.';
 		const replacement = '!';
 		const output = 'Testing! 123!';
-		expect( dc._replaceAll( haystack, needle, replacement ) ).toBe( output );
+		expect( tasks.replaceAll( haystack, needle, replacement ) ).toBe( output );
 	} );
 } );
 
@@ -1704,10 +1704,10 @@ describe( 'fixPipedWikilinksWithIdenticalParameters(wikicode)', () => {
 [[Test_3|Test 3]]
 [[Test 4 (different)|Test 4]]`;
 
-		expect( dc.fixPipedWikilinksWithIdenticalParameters( wikicode ) ).toBe( output );
+		expect( tasks.fixPipedWikilinksWithIdenticalParameters( wikicode ) ).toBe( output );
 	} );
 } );
 
 // TODO: inlineExternalLinksToRefs() - false positive involving external links in bibliography sections
 // TODO: run DraftCleaner on big articles and FAs, write tests for false positives
-// TODO: create suggested functions and tests, see DraftCleaner->cleanDraft() comments
+// TODO: create suggested functions and tests, see DraftCleanerTasks->cleanDraft() comments

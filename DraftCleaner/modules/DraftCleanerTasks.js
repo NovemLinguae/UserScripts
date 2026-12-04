@@ -1,6 +1,6 @@
-import { StringFilter } from '../modules/StringFilter.js';
+import { DraftCleanerUtils } from '../modules/DraftCleanerUtils.js';
 
-export class DraftCleaner {
+export class DraftCleanerTasks {
 	cleanDraft( wikicode, namespaceNumber, titleWithNamespaceAndSpaces ) {
 		// run before other stuff
 		wikicode = this.deleteSomeHTMLTags( wikicode );
@@ -109,13 +109,13 @@ export class DraftCleaner {
 		regExString = regExString.slice( 0, -1 ) + ')';
 		const hasSectionToSkip = wikicode.match( new RegExp( regExString, 'i' ) );
 
-		const sf = new StringFilter();
+		const utils = new DraftCleanerUtils();
 
 		if ( hasSectionToSkip ) {
 			const regExToSplitArticle = new RegExp( '((' + regExString + ').*$)', 'is' );
 			const topHalf = wikicode.replace( regExToSplitArticle, '' );
 			const bottomHalf = wikicode.match( regExToSplitArticle )[ 1 ];
-			const buffer = sf.surgicalReplaceOutsideTags(
+			const buffer = utils.surgicalReplaceOutsideTags(
 				/(?<!>|> )\[(http[^ \]]+) ?(.*?)\](?!<\/ref>| <\/ref>)/gm,
 				'$2<ref>$1</ref>',
 				topHalf,
@@ -124,7 +124,7 @@ export class DraftCleaner {
 			);
 			wikicode = buffer + bottomHalf;
 		} else {
-			wikicode = sf.surgicalReplaceOutsideTags(
+			wikicode = utils.surgicalReplaceOutsideTags(
 				/(?<!>|> )\[(http[^ \]]+) ?(.*?)\](?!<\/ref>| <\/ref>)/gm,
 				'$2<ref>$1</ref>',
 				wikicode,
@@ -154,12 +154,12 @@ export class DraftCleaner {
 	deleteHeadingsWithTitle( wikicode, titleWithNamespaceAndSpaces ) {
 		let headingNameToLookFor = titleWithNamespaceAndSpaces;
 		headingNameToLookFor = headingNameToLookFor.replace( /^Draft:/, '' );
-		headingNameToLookFor = this._escapeRegEx( headingNameToLookFor );
+		headingNameToLookFor = this.escapeRegEx( headingNameToLookFor );
 		let regEx = new RegExp( '^== ?' + headingNameToLookFor + ' ?==\n', 'gmi' );
 		wikicode = wikicode.replace( regEx, '' );
 		// now look for titles that contain Draft: at the beginning, too
 		headingNameToLookFor = titleWithNamespaceAndSpaces;
-		headingNameToLookFor = this._escapeRegEx( headingNameToLookFor );
+		headingNameToLookFor = this.escapeRegEx( headingNameToLookFor );
 		regEx = new RegExp( '^== ?' + headingNameToLookFor + ' ?==\n', 'gmi' );
 		wikicode = wikicode.replace( regEx, '' );
 		return wikicode;
@@ -170,7 +170,7 @@ export class DraftCleaner {
 	unlinkWikilinksToThisTitle( wikicode, titleWithNamespaceAndSpaces ) {
 		let wikilinkToLookFor = titleWithNamespaceAndSpaces;
 		wikilinkToLookFor = wikilinkToLookFor.replace( /^Draft:/, '' );
-		wikilinkToLookFor = this._escapeRegEx( wikilinkToLookFor );
+		wikilinkToLookFor = this.escapeRegEx( wikilinkToLookFor );
 		const regEx = new RegExp( '\\[\\[(' + wikilinkToLookFor + ')\\]\\]', 'gm' );
 		wikicode = wikicode.replace( regEx, '$1' );
 		return wikicode;
@@ -181,7 +181,7 @@ export class DraftCleaner {
 		let titleToLookFor = titleWithNamespaceAndSpaces;
 		titleToLookFor = titleToLookFor.replace( /^Draft:/, '' );
 		titleToLookFor = titleToLookFor.replace( / \(.*?\)$/, '' );
-		titleToLookFor = this._escapeRegEx( titleToLookFor );
+		titleToLookFor = this.escapeRegEx( titleToLookFor );
 		// Don't bold the title if it's already bolded. Fixes a "bold twice" bug.
 		const hasBoldedTitle = wikicode.match( new RegExp( `'''${ titleToLookFor }'''`, 'i' ) );
 		if ( hasBoldedTitle ) {
@@ -196,9 +196,9 @@ export class DraftCleaner {
 	// /covid-19/i -> COVID-19
 	// Careful of this string in URLs.
 	capitalizeCOVID19( wikicode ) {
-		const sf = new StringFilter();
-		wikicode = sf.surgicalReplaceOutsideTags( / covid-19/gmi, ' COVID-19', wikicode, [ '{{', '[[' ], [ '}}', ']]' ] );
-		wikicode = sf.surgicalReplaceOutsideTags( /\ncovid-19/gmi, '\nCOVID-19', wikicode, [ '{{', '[[' ], [ '}}', ']]' ] );
+		const utils = new DraftCleanerUtils();
+		wikicode = utils.surgicalReplaceOutsideTags( / covid-19/gmi, ' COVID-19', wikicode, [ '{{', '[[' ], [ '}}', ']]' ] );
+		wikicode = utils.surgicalReplaceOutsideTags( /\ncovid-19/gmi, '\nCOVID-19', wikicode, [ '{{', '[[' ], [ '}}', ']]' ] );
 		return wikicode;
 	}
 
@@ -284,10 +284,10 @@ export class DraftCleaner {
 
 	// convert smart quotes to regular quotes
 	convertSmartQuotesToRegularQuotes( wikicode ) {
-		const sf = new StringFilter();
+		const utils = new DraftCleanerUtils();
 		const protectedRanges = this.findTemplateParameterRanges( wikicode, [ 'image', 'file' ] );
 		const replacements = new Map( [ [ '”', '"' ], [ '“', '"' ], [ '‘', "'" ], [ '’', "'" ], [ '…', '...' ] ] );
-		const parts = sf._splitStringUsingMultiplePatterns( wikicode, [ '[[File:', ']]' ] );
+		const parts = utils.splitStringUsingMultiplePatterns( wikicode, [ '[[File:', ']]' ] );
 		let position = 0;
 		return parts.map( ( part ) => {
 			const start = position;
@@ -320,7 +320,7 @@ export class DraftCleaner {
 			return ranges;
 		}
 		const parameterPattern = new RegExp(
-			'^\\|\\s*(?:' + parameterNames.map( ( name ) => this._escapeRegEx( name ) ).join( '|' ) + ')\\s*\\d*\\s*=',
+			'^\\|\\s*(?:' + parameterNames.map( ( name ) => this.escapeRegEx( name ) ).join( '|' ) + ')\\s*\\d*\\s*=',
 			'i'
 		);
 		const stack = [];
@@ -379,11 +379,11 @@ export class DraftCleaner {
 
 	// Change year range dash to ndash. Skip text inside of [[File:
 	changeYearRangeDashToNDash( wikicode ) {
-		const sf = new StringFilter();
+		const utils = new DraftCleanerUtils();
 		// (1111-1111)
-		wikicode = sf.surgicalReplaceOutsideTags( /(\(\d{4}) ?- ?(\d{4}\))/gm, '$1–$2', wikicode, [ '[[File:' ], [ ']]' ] );
+		wikicode = utils.surgicalReplaceOutsideTags( /(\(\d{4}) ?- ?(\d{4}\))/gm, '$1–$2', wikicode, [ '[[File:' ], [ ']]' ] );
 		//  1839 - 1926)
-		wikicode = sf.surgicalReplaceOutsideTags( /( \d{4}) ?- ?(\d{4}\))/gm, '$1–$2', wikicode, [ '[[File:' ], [ ']]' ] );
+		wikicode = utils.surgicalReplaceOutsideTags( /( \d{4}) ?- ?(\d{4}\))/gm, '$1–$2', wikicode, [ '[[File:' ], [ ']]' ] );
 		return wikicode;
 	}
 
@@ -599,13 +599,13 @@ export class DraftCleaner {
 		}
 
 		// if string only contains caps
-		if ( this._isUpperCase( headingString ) ) {
+		if ( this.isUpperCase( headingString ) ) {
 			// convert all headings to sentence case
 			const matches = wikicode.matchAll( /== {0,}(.+) {0,}==/g );
 			for ( const match of matches ) {
-				let matchRegex = this._escapeRegEx( match[ 1 ].trim() );
+				let matchRegex = this.escapeRegEx( match[ 1 ].trim() );
 				matchRegex = new RegExp( '== {0,}' + matchRegex + ' {0,}==', 'g' );
-				const sentenceCase = this._toSentenceCase( match[ 1 ].trim() );
+				const sentenceCase = this.toSentenceCase( match[ 1 ].trim() );
 				wikicode = wikicode.replace( matchRegex, '== ' + sentenceCase + ' ==' );
 			}
 		}
@@ -638,8 +638,8 @@ export class DraftCleaner {
 	}
 
 	removeUnderscoresFromWikilinks( wikicode ) {
-		const sf = new StringFilter();
-		wikicode = sf.surgicalReplaceInsideTags( /_/g, ' ', wikicode, [ '[[' ], [ ']]' ] );
+		const utils = new DraftCleanerUtils();
+		wikicode = utils.surgicalReplaceInsideTags( /_/g, ' ', wikicode, [ '[[' ], [ ']]' ] );
 		return wikicode;
 	}
 
@@ -647,7 +647,7 @@ export class DraftCleaner {
 		const matches = wikicode.matchAll( /\[\[([^|\]]+)\|([^\]]+)\]\]/g );
 		for ( const match of matches ) {
 			if ( match[ 1 ] === match[ 2 ] ) {
-				wikicode = this._replaceAll( wikicode, `[[${ match[ 1 ] }|${ match[ 1 ] }]]`, `[[${ match[ 1 ] }]]` );
+				wikicode = this.replaceAll( wikicode, `[[${ match[ 1 ] }|${ match[ 1 ] }]]`, `[[${ match[ 1 ] }]]` );
 			}
 		}
 		return wikicode;
@@ -691,21 +691,21 @@ export class DraftCleaner {
 		return wikicode;
 	}
 
-	_isUpperCase( str ) {
+	isUpperCase( str ) {
 		return str === str.toUpperCase();
 	}
 
-	_toSentenceCase( string ) {
+	toSentenceCase( string ) {
 		return string.charAt( 0 ).toUpperCase() + string.slice( 1 ).toLowerCase();
 	}
 
-	_replaceAll( haystack, needle, replacement ) {
-		const regex = new RegExp( this._escapeRegEx( needle ), 'g' );
+	replaceAll( haystack, needle, replacement ) {
+		const regex = new RegExp( this.escapeRegEx( needle ), 'g' );
 		haystack = haystack.replace( regex, replacement );
 		return haystack;
 	}
 
-	_escapeRegEx( string ) {
+	escapeRegEx( string ) {
 		return string.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ); // $& means the whole matched string
 	}
 }

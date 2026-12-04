@@ -1,13 +1,13 @@
 /**
  * Lets you use regex to specify what parts of a very long string you want to specify as "off limits", then you can do additional regex's and search/replace to the remaining parts of the string.
  */
-export class StringFilter {
+export class DraftCleanerUtils {
 	/**
 	 * Does a replace, but specifies areas of the file that should NOT be replaced. Those areas are specified by providing an openingTag and a closingTag, and those areas are marked as off limits.
 	 */
 	surgicalReplaceOutsideTags( regex, replacement, haystack, openingTags, closingTags ) {
 		const allTags = [ ...openingTags, ...closingTags ];
-		const parts = this._splitStringUsingMultiplePatterns( haystack, allTags );
+		const parts = this.splitStringUsingMultiplePatterns( haystack, allTags );
 		const resultArray = [];
 		for ( let part of parts ) {
 			let openingTagMatch = false;
@@ -30,7 +30,7 @@ export class StringFilter {
 	 */
 	surgicalReplaceInsideTags( regex, replacement, haystack, openingTags, closingTags ) {
 		const allTags = [ ...openingTags, ...closingTags ];
-		const parts = this._splitStringUsingMultiplePatterns( haystack, allTags );
+		const parts = this.splitStringUsingMultiplePatterns( haystack, allTags );
 		const resultArray = [];
 		for ( let part of parts ) {
 			for ( const tag of openingTags ) {
@@ -50,7 +50,7 @@ export class StringFilter {
 	 * @param {string[]} patterns
 	 * @return {string[]}
 	 */
-	_splitStringUsingMultiplePatterns( string, patterns ) {
+	splitStringUsingMultiplePatterns( string, patterns ) {
 		const length = string.length;
 		const result = [];
 		let positionOfLastMatch = 0;
