@@ -2,6 +2,24 @@ import { DraftCleanerUtils } from '../modules/DraftCleanerUtils.js';
 
 const utils = new DraftCleanerUtils();
 
+describe( 'maskSyntaxHighlightBlocks and unmaskSyntaxHighlightBlocks', () => {
+	test( 'restores multiple blocks after other text is changed', () => {
+		const input = 'before <syntaxhighlight>  $&\n</syntaxhighlight> between <syntaxhighlight /> after';
+		const { wikicode, protectedBlocks } = utils.maskSyntaxHighlightBlocks( input );
+		expect( wikicode ).not.toContain( '<syntaxhighlight' );
+		expect( utils.unmaskSyntaxHighlightBlocks( wikicode.replace( 'before', 'changed' ), protectedBlocks ) )
+			.toBe( input.replace( 'before', 'changed' ) );
+	} );
+
+	test( 'rejects missing or duplicated markers', () => {
+		const { wikicode, protectedBlocks } = utils.maskSyntaxHighlightBlocks( 'Text <syntaxhighlight>code</syntaxhighlight>' );
+		expect( () => utils.unmaskSyntaxHighlightBlocks( 'Text', protectedBlocks ) )
+			.toThrow( 'Unable to preserve syntaxhighlight blocks' );
+		expect( () => utils.unmaskSyntaxHighlightBlocks( wikicode + wikicode, protectedBlocks ) )
+			.toThrow( 'Unable to preserve syntaxhighlight blocks' );
+	} );
+} );
+
 describe( 'findFooterStart(wikicode)', () => {
 	test( 'finds the start of the final footer after ordinary text', () => {
 		const wikicode = 'Text\n{{Uncategorized}}\nMore text\n\n{{Authority control}}\n[[Category:Examples]]\n';

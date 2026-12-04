@@ -1,4 +1,5 @@
 import { DraftCleanerTasks } from './DraftCleanerTasks.js';
+import { DraftCleanerUtils, SyntaxHighlightProtectionError } from './DraftCleanerUtils.js';
 
 export class DraftCleanerController {
 	execute() {
@@ -53,7 +54,15 @@ export class DraftCleanerController {
 		const originalWikicode = await this.getWikicode( titleWithNamespaceAndUnderscores );
 		let wikicode = originalWikicode;
 
-		wikicode = this.cleanDraft( wikicode, namespaceNumber, titleWithNamespaceAndSpaces );
+		try {
+			wikicode = this.cleanDraft( wikicode, namespaceNumber, titleWithNamespaceAndSpaces );
+		} catch ( error ) {
+			if ( !( error instanceof SyntaxHighlightProtectionError ) ) {
+				throw error;
+			}
+			mw.notify( `DraftCleaner stopped: ${ error.message }`, { type: 'error' } );
+			return;
+		}
 
 		const needsChanges = wikicode != originalWikicode;
 		if ( needsChanges ) {
@@ -65,6 +74,9 @@ export class DraftCleanerController {
 	}
 
 	cleanDraft( wikicode, namespaceNumber, titleWithNamespaceAndSpaces ) {
+		const utils = new DraftCleanerUtils();
+		const masked = utils.maskSyntaxHighlightBlocks( wikicode );
+		wikicode = masked.wikicode;
 		const tasks = new DraftCleanerTasks();
 		// run before other stuff
 		wikicode = tasks.deleteSomeHTMLTags( wikicode );
@@ -145,7 +157,7 @@ export class DraftCleanerController {
 		wikicode = tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces );
 		wikicode = tasks.trimEmptyLines( wikicode );
 		wikicode = tasks.deleteMoreThanTwoEntersInARow( wikicode );
-		return wikicode;
+		return utils.unmaskSyntaxHighlightBlocks( wikicode, masked.protectedBlocks );
 	}
 
 	async getWikicode( title ) {

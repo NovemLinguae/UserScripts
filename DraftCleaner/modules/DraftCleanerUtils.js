@@ -1,5 +1,55 @@
-/** Utility methods used by DraftCleanerTasks. */
+export class SyntaxHighlightProtectionError extends Error {}
+
+/** Utility methods used by DraftCleaner. */
 export class DraftCleanerUtils {
+	maskSyntaxHighlightBlocks( wikicode ) {
+		const protectedBlocks = [];
+		let markerPrefix = '\uE000';
+		while ( wikicode.includes( markerPrefix ) ) {
+			markerPrefix += '\uE000';
+		}
+		const openingTag = /<!--[\s\S]*?(?:-->|$)|<(?:nowiki|source|math)\b(?:[^>"']|"[^"]*"|'[^']*')*\/\s*>|<(nowiki|source|math)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?(?:<\/\1\s*>|$)|<syntaxhighlight\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+		const closingTag = /<\/syntaxhighlight\s*>/gi;
+		let match;
+		let position = 0;
+		let maskedWikicode = '';
+		while ( ( match = openingTag.exec( wikicode ) ) ) {
+			if ( !/^<syntaxhighlight\b/i.test( match[ 0 ] ) ) {
+				continue;
+			}
+			let end = openingTag.lastIndex;
+			if ( !/\/\s*>$/.test( match[ 0 ] ) ) {
+				closingTag.lastIndex = end;
+				const closingMatch = closingTag.exec( wikicode );
+				if ( !closingMatch ) {
+					throw new SyntaxHighlightProtectionError( 'Unclosed syntaxhighlight tag' );
+				}
+				end = closingTag.lastIndex;
+			}
+			const marker = markerPrefix + protectedBlocks.length + '\uE001';
+			protectedBlocks.push( { marker, text: wikicode.slice( match.index, end ) } );
+			maskedWikicode += wikicode.slice( position, match.index ) + marker;
+			position = end;
+			openingTag.lastIndex = end;
+		}
+		return { wikicode: maskedWikicode + wikicode.slice( position ), protectedBlocks };
+	}
+
+	unmaskSyntaxHighlightBlocks( wikicode, protectedBlocks ) {
+		let previousMarkerPosition = -1;
+		for ( const block of protectedBlocks ) {
+			const markerPosition = wikicode.indexOf( block.marker );
+			if ( markerPosition <= previousMarkerPosition || wikicode.includes( block.marker, markerPosition + 1 ) ) {
+				throw new SyntaxHighlightProtectionError( 'Unable to preserve syntaxhighlight blocks' );
+			}
+			previousMarkerPosition = markerPosition;
+		}
+		for ( const block of protectedBlocks ) {
+			wikicode = wikicode.replace( block.marker, () => block.text );
+		}
+		return wikicode;
+	}
+
 	/**
 	 * Does a replace, but specifies areas of the file that should NOT be replaced. Those areas are specified by providing an openingTag and a closingTag, and those areas are marked as off limits.
 	 */
