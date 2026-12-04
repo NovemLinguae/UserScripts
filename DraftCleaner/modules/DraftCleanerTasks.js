@@ -426,6 +426,36 @@ export class DraftCleanerTasks {
 		} );
 	}
 
+	convertForeignWikipediaLinksToIll( wikicode ) {
+		const linksAndProtectedText = /<!--[\s\S]*?(?:-->|$)|<(ref|nowiki|pre|source|syntaxhighlight|math)\b(?![^>]*\/\s*>)[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|(?<!\[)\[https?:\/\/([a-z]{2,3}(?:-[a-z0-9]+)*)\.(?:m\.)?wikipedia\.org\/wiki\/([^\s\]?#]+)[ \t]+[^\]\n]+\]|\[\[:([a-z]{2,3}(?:-[a-z0-9]+)*):([^[\]|{}#:\n]+)(?:\|([^[\]|{}\n]+))?\]\]/gi;
+		return wikicode.replace( linksAndProtectedText, ( match, protectedTag, urlLanguage, urlTitle, linkLanguage, linkTitle, label ) => {
+			const language = ( urlLanguage || linkLanguage || '' ).toLowerCase();
+			if ( !language || language === 'en' || linkLanguage && ( linkLanguage !== language || /^(?:wp|wt|cat|mos)$/.test( language ) ) ) {
+				return match;
+			}
+			let title = urlTitle || linkTitle;
+			if ( urlTitle ) {
+				try {
+					title = decodeURIComponent( title );
+				} catch ( error ) {
+					if ( !( error instanceof URIError ) ) {
+						throw error;
+					}
+					console.warn( 'DraftCleaner: unable to decode Wikipedia link', match, error );
+					return match;
+				}
+			}
+			title = title.replace( /_/g, ' ' ).trim();
+			if ( !title || /[|{}[\]#?:=\n]/.test( title ) || label && /=/.test( label ) ) {
+				return match;
+			}
+			if ( label && label.trim() !== title ) {
+				return `{{Ill|${ label.trim() }|${ language }|${ title }}}`;
+			}
+			return `{{Ill|${ title }|${ language }}}`;
+		} );
+	}
+
 	deleteBlankLinesBetweenBullets( wikicode ) {
 		const lines = wikicode.split( '\n' );
 		const buffer = [];

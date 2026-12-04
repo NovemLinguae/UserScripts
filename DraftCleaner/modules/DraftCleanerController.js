@@ -73,6 +73,7 @@ export class DraftCleanerController {
 
 		wikicode = tasks.fixWikilinksContainingURL( wikicode );
 		wikicode = tasks.fixExternalLinksToWikipediaArticles( wikicode );
+		wikicode = tasks.convertForeignWikipediaLinksToIll( wikicode );
 		wikicode = tasks.deleteWeirdUnicodeCharacters( wikicode );
 		wikicode = tasks.trimEveryLine( wikicode );
 		wikicode = tasks.convertH1ToH2( wikicode );

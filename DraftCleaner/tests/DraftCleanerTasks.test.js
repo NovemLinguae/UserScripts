@@ -6,6 +6,54 @@ import { DraftCleanerTasks } from '../modules/DraftCleanerTasks.js';
 
 const tasks = new DraftCleanerTasks();
 
+describe( 'convertForeignWikipediaLinksToIll(wikicode)', () => {
+	test.each( [
+		[ '[https://de.wikipedia.org/Wiki/Andrea%20Zucchi Andrea Succhi]', '{{Ill|Andrea Zucchi|de}}' ],
+		[ '[[:de:Andrea Zucchi|Andrea Zucchi]]', '{{Ill|Andrea Zucchi|de}}' ],
+		[ '[[:de:Andrea Zucchi]]', '{{Ill|Andrea Zucchi|de}}' ],
+		[ '[[:nl:Stadhuis van Tielt|Tielt town hall]]', '{{Ill|Tielt town hall|nl|Stadhuis van Tielt}}' ],
+		[ '[http://fr.m.wikipedia.org/wiki/%C3%89mile_Zola Zola]', '{{Ill|Émile Zola|fr}}' ],
+		[ '[[:zh-min-nan:Example_title]]', '{{Ill|Example title|zh-min-nan}}' ],
+		[ '[[:de:One]] and [[:fr:Deux|Deux]]', '{{Ill|One|de}} and {{Ill|Deux|fr}}' ],
+		[ '<ref name="a"/> [[:de:One]]', '<ref name="a"/> {{Ill|One|de}}' ]
+	] )( 'converts %s', ( input, expected ) => {
+		expect( tasks.convertForeignWikipediaLinksToIll( input ) ).toBe( expected );
+	} );
+
+	test.each( [
+		'[https://en.wikipedia.org/wiki/Example Example]',
+		'[[:en:Example]]',
+		'[[de:Andrea Zucchi]]',
+		'[[de:Andrea Zucchi|Andrea Zucchi]]',
+		'[[zh-min-nan:Example_title]]',
+		'Text [[fr:Example]] and [[nl:Example|label]] in prose.',
+		'[[Category:Example]]',
+		'[[WP:Example]]',
+		'[[wp:Example]]',
+		'[[:de:Example|x=y]]',
+		'[[:de:x=y]]',
+		'[https://example.org/wiki/Example Example]',
+		'[https://de.wikipedia.org/wiki/Example?oldid=123 Example]',
+		'[https://de.wikipedia.org/wiki/Example#Section Example]',
+		'[https://de.wikipedia.org/wiki/Foo%7Cbar Example]',
+		'<ref>[https://de.wikipedia.org/wiki/Example Example]</ref>',
+		'<!-- [[:de:Example]] -->',
+		'<nowiki>[[:de:Example]]</nowiki>'
+	] )( 'leaves unsupported or protected links unchanged: %s', ( input ) => {
+		expect( tasks.convertForeignWikipediaLinksToIll( input ) ).toBe( input );
+	} );
+
+	test( 'leaves a malformed encoded URL unchanged without interrupting other links', () => {
+		const warn = jest.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		const input = '[https://de.wikipedia.org/wiki/%C3%ZZ Example] [[:fr:Example]]';
+		expect( tasks.convertForeignWikipediaLinksToIll( input ) ).toBe(
+			'[https://de.wikipedia.org/wiki/%C3%ZZ Example] {{Ill|Example|fr}}'
+		);
+		expect( warn ).toHaveBeenCalled();
+		warn.mockRestore();
+	} );
+} );
+
 describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 	test( 'Blank', () => {
 		const wikicode = '';
