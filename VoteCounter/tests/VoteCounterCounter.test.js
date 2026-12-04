@@ -5,7 +5,7 @@ const { VoteCounterCounter } = require( '../modules/VoteCounterCounter.js' );
 // Babel tutorial: https://www.sitepoint.com/babel-beginners-guide/
 // Don't forget to change all your classes to "export class"
 
-describe( '_convertWikicodeHeadingToHTMLSectionID(lineOfWikicode)', () => {
+describe( 'convertWikicodeHeadingToHTMLSectionID(lineOfWikicode)', () => {
 	const vcc = new VoteCounterCounter( '', [] );
 
 	it.each( Object.entries( {
@@ -70,7 +70,7 @@ describe( '_convertWikicodeHeadingToHTMLSectionID(lineOfWikicode)', () => {
 			expected: 'Heading'
 		}
 	} ) )( '%s', ( description, { lineOfWikicode, expected } ) => {
-		expect( vcc._convertWikicodeHeadingToHTMLSectionID( lineOfWikicode ) ).toEqual( expected );
+		expect( vcc.convertWikicodeHeadingToHTMLSectionID( lineOfWikicode ) ).toEqual( expected );
 	} );
 } );
 

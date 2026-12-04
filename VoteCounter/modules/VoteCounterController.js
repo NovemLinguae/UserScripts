@@ -2,7 +2,7 @@ import { VoteCounterCounter } from './VoteCounterCounter';
 
 export class VoteCounterController {
 	async execute() {
-		if ( !await this._shouldRun() ) {
+		if ( !await this.shouldRun() ) {
 			return;
 		}
 
@@ -10,16 +10,16 @@ export class VoteCounterController {
 		this.isMfd = this.title.match( /^Wikipedia:Miscellany_for_deletion\//i );
 		const isGAR = this.title.match( /^Wikipedia:Good_article_reassessment\//i );
 
-		this.listOfValidVoteStrings = this._getListOfValidVoteStrings();
+		this.listOfValidVoteStrings = this.getListOfValidVoteStrings();
 
 		if ( this.isAfd || this.isMfd || isGAR ) {
-			this._countVotesForEntirePage();
+			this.countVotesForEntirePage();
 		} else {
-			this._countVotesForEachHeading();
+			this.countVotesForEachHeading();
 		}
 	}
 
-	_countVotesForEntirePage() {
+	countVotesForEntirePage() {
 		// delete everything above the first heading, to prevent the closer's vote from being counted
 		this.wikicode = this.wikicode.replace( /^.*?(===.*)$/s, '$1' );
 
@@ -36,17 +36,17 @@ export class VoteCounterController {
 
 		let percentsHTML = '';
 		if ( this.isAfd || this.isMfd ) {
-			percentsHTML = this._getAfdAndMfdPercentsHtml();
+			percentsHTML = this.getAfdAndMfdPercentsHtml();
 		}
 
 		// generate HTML
 		const allHTML = `<div id="VoteCounter"><span style="font-weight: bold;">${ voteString }</span> <small>(approximately)</small>${ percentsHTML }</div>`;
 
-		this._insertHtmlAtTopOnly( allHTML );
+		this.insertHtmlAtTopOnly( allHTML );
 	}
 
-	_countVotesForEachHeading() {
-		const listOfHeadingLocations = this._getListOfHeadingLocations( this.wikicode );
+	countVotesForEachHeading() {
+		const listOfHeadingLocations = this.getListOfHeadingLocations( this.wikicode );
 		const isXFD = this.title.match( /_for_(?:deletion|discussion)\//i );
 		const numberOfHeadings = listOfHeadingLocations.length;
 
@@ -54,12 +54,12 @@ export class VoteCounterController {
 		for ( let i = 0; i < numberOfHeadings; i++ ) {
 			const startPosition = listOfHeadingLocations[ i ];
 
-			const endPosition = this._calculateSectionEndPosition( i, numberOfHeadings, this.wikicode, listOfHeadingLocations );
+			const endPosition = this.calculateSectionEndPosition( i, numberOfHeadings, this.wikicode, listOfHeadingLocations );
 
 			let sectionWikicode = this.wikicode.slice( startPosition, endPosition );
 
 			if ( isXFD ) {
-				sectionWikicode = this._adjustVotesForEachHeading( sectionWikicode );
+				sectionWikicode = this.adjustVotesForEachHeading( sectionWikicode );
 			}
 
 			this.vcc = new VoteCounterCounter( sectionWikicode, this.listOfValidVoteStrings );
@@ -73,11 +73,11 @@ export class VoteCounterController {
 			const voteString = this.vcc.getVoteString();
 			const allHTML = `<div id="VoteCounter" style="color: darkgreen; border: 1px solid black; font-size: 14px;"><span style="font-weight: bold;">${ voteString }</span> <small>(approximately)</small></div>`;
 
-			this._insertHtmlAtEachHeading( startPosition, allHTML );
+			this.insertHtmlAtEachHeading( startPosition, allHTML );
 		}
 	}
 
-	_adjustVotesForEachHeading( sectionWikicode ) {
+	adjustVotesForEachHeading( sectionWikicode ) {
 		// add a vote for the nominator
 		const proposeMerging = sectionWikicode.match( /'''Propose merging'''/i );
 		if ( proposeMerging ) {
@@ -92,7 +92,7 @@ export class VoteCounterController {
 		return sectionWikicode;
 	}
 
-	_insertHtmlAtEachHeading( startPosition, allHtml ) {
+	insertHtmlAtEachHeading( startPosition, allHtml ) {
 		const isLead = startPosition === 0;
 		if ( isLead ) {
 			// insert HTML
@@ -102,7 +102,7 @@ export class VoteCounterController {
 
 			const headingNotFound = !$( headingForJQuery ).length;
 			if ( headingNotFound ) {
-				console.error( 'User:Novem Linguae/Scripts/VoteCounter.js: ERROR: Heading ID not found. This indicates a bug in _convertWikicodeHeadingToHTMLSectionID() that Novem Linguae needs to fix. Please report this on his talk page along with the page name and heading ID. The heading ID is: ' + headingForJQuery );
+				console.error( 'User:Novem Linguae/Scripts/VoteCounter.js: ERROR: Heading ID not found. This indicates a bug in convertWikicodeHeadingToHTMLSectionID() that Novem Linguae needs to fix. Please report this on his talk page along with the page name and heading ID. The heading ID is: ' + headingForJQuery );
 				if ( mw.config.get( 'wgUserName' ) === 'Novem Linguae' ) {
 					mw.notify( 'VoteCounter: ERROR: Heading ID not found. ' + headingForJQuery, { type: 'error', autoHide: false } );
 				}
@@ -113,11 +113,11 @@ export class VoteCounterController {
 		}
 	}
 
-	_insertHtmlAtTopOnly( allHtml ) {
+	insertHtmlAtTopOnly( allHtml ) {
 		$( '#contentSub' ).before( allHtml );
 	}
 
-	_calculateSectionEndPosition( i, numberOfHeadings, wikicode, listOfHeadingLocations ) {
+	calculateSectionEndPosition( i, numberOfHeadings, wikicode, listOfHeadingLocations ) {
 		const lastSection = i === numberOfHeadings - 1;
 		if ( lastSection ) {
 			return wikicode.length;
@@ -126,7 +126,7 @@ export class VoteCounterController {
 		}
 	}
 
-	_getListOfHeadingLocations( wikicode ) {
+	getListOfHeadingLocations( wikicode ) {
 		const matches = wikicode.matchAll( /(?<=\n)(?===)/g );
 		const listOfHeadingLocations = [ 0 ]; // start with 0. count the lead as a heading
 		for ( const match of matches ) {
@@ -135,7 +135,7 @@ export class VoteCounterController {
 		return listOfHeadingLocations;
 	}
 
-	_getAfdAndMfdPercentsHtml() {
+	getAfdAndMfdPercentsHtml() {
 		const counts = {};
 		const votes = this.vcc.getVotes();
 		for ( const key of this.listOfValidVoteStrings ) {
@@ -156,7 +156,7 @@ export class VoteCounterController {
 		return percentsHTML;
 	}
 
-	async _getWikicode() {
+	async getWikicode() {
 		const isDeletedPage = !mw.config.get( 'wgCurRevisionId' );
 		if ( isDeletedPage ) {
 			return '';
@@ -180,11 +180,11 @@ export class VoteCounterController {
 	}
 
 	/** returns the pagename, including the namespace name, but with spaces replaced by underscores */
-	_getArticleName() {
+	getArticleName() {
 		return mw.config.get( 'wgPageName' );
 	}
 
-	_getListOfValidVoteStrings() {
+	getListOfValidVoteStrings() {
 		return [
 			// AFD
 			'keep',
@@ -258,14 +258,14 @@ export class VoteCounterController {
 		];
 	}
 
-	async _shouldRun() {
+	async shouldRun() {
 		// don't run when not viewing articles
 		const action = mw.config.get( 'wgAction' );
 		if ( action !== 'view' ) {
 			return false;
 		}
 
-		this.title = this._getArticleName();
+		this.title = this.getArticleName();
 
 		// only run in talk namespaces (all of them) or Wikipedia namespace
 		const isEnglishWikipedia = mw.config.get( 'wgDBname' ) === 'enwiki';
@@ -280,7 +280,7 @@ export class VoteCounterController {
 		}
 
 		// get wikitext
-		this.wikicode = await this._getWikicode( this.title );
+		this.wikicode = await this.getWikicode( this.title );
 		if ( !this.wikicode ) {
 			return;
 		}
