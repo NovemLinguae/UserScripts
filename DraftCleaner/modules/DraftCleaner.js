@@ -285,12 +285,86 @@ export class DraftCleaner {
 	// convert smart quotes to regular quotes
 	convertSmartQuotesToRegularQuotes( wikicode ) {
 		const sf = new StringFilter();
-		wikicode = sf.surgicalReplaceOutsideTags( /”/g, '"', wikicode, [ '[[File:' ], [ ']]' ] );
-		wikicode = sf.surgicalReplaceOutsideTags( /“/g, '"', wikicode, [ '[[File:' ], [ ']]' ] );
-		wikicode = sf.surgicalReplaceOutsideTags( /‘/g, "'", wikicode, [ '[[File:' ], [ ']]' ] );
-		wikicode = sf.surgicalReplaceOutsideTags( /’/g, "'", wikicode, [ '[[File:' ], [ ']]' ] );
-		wikicode = sf.surgicalReplaceOutsideTags( /…/g, '...', wikicode, [ '[[File:' ], [ ']]' ] );
-		return wikicode;
+		const protectedRanges = this.findTemplateParameterRanges( wikicode, [ 'image', 'file' ] );
+		const replacements = new Map( [ [ '”', '"' ], [ '“', '"' ], [ '‘', "'" ], [ '’', "'" ], [ '…', '...' ] ] );
+		const parts = sf._splitStringUsingMultiplePatterns( wikicode, [ '[[File:', ']]' ] );
+		let position = 0;
+		return parts.map( ( part ) => {
+			const start = position;
+			position += part.length;
+			if ( part.startsWith( '[[File:' ) ) {
+				return part;
+			}
+			return part.replace( /[”“‘’…]/g, ( character, offset ) => {
+				const index = start + offset;
+				if ( protectedRanges.some( ( [ rangeStart, rangeEnd ] ) => index >= rangeStart && index < rangeEnd ) ) {
+					return character;
+				}
+				return replacements.get( character );
+			} );
+		} ).join( '' );
+	}
+
+	/**
+	 * Find template parameter value ranges, including numbered variants such as image2 for image.
+	 * Names are matched case-insensitively; whitespace before a number is also allowed.
+	 * Ranges can overlap when matching parameters occur inside other matching parameters.
+	 *
+	 * @param {string} wikicode
+	 * @param {string[]} parameterNames Unnumbered parameter names to find
+	 * @return {number[][]} Start and exclusive end offsets for each value
+	 */
+	findTemplateParameterRanges( wikicode, parameterNames ) {
+		const ranges = [];
+		if ( !parameterNames.length ) {
+			return ranges;
+		}
+		const parameterPattern = new RegExp(
+			'^\\|\\s*(?:' + parameterNames.map( ( name ) => this._escapeRegEx( name ) ).join( '|' ) + ')\\s*\\d*\\s*=',
+			'i'
+		);
+		const stack = [];
+		const tokens = /<!--[\s\S]*?(?:-->|$)|<nowiki\b[^>]*\/\s*>|<nowiki\b[^>]*>[\s\S]*?(?:<\/nowiki\s*>|$)|{{{|}}}|{{|}}|\[\[|\]\]|\|/gi;
+		let match;
+		while ( ( match = tokens.exec( wikicode ) ) ) {
+			let token = match[ 0 ];
+			const current = stack[ stack.length - 1 ];
+			if ( token === '}}}' && current && current.type !== 'argument' ) {
+				token = '}}';
+				tokens.lastIndex--;
+			}
+			if ( token === '{{' || token === '{{{' || token === '[[' ) {
+				let type = 'template';
+				if ( token === '[[' ) {
+					type = 'link';
+				} else if ( token === '{{{' ) {
+					type = 'argument';
+				}
+				stack.push( { type } );
+			} else if ( current && ( token === '|' || token === '}}' && current.type === 'template' ) ) {
+				if ( current.parameterStart !== undefined ) {
+					ranges.push( [ current.parameterStart, match.index ] );
+					delete current.parameterStart;
+				}
+				if ( token === '|' && current.type === 'template' ) {
+					const parameter = parameterPattern.exec( wikicode.slice( match.index ) );
+					if ( parameter ) {
+						current.parameterStart = match.index + parameter[ 0 ].length;
+					}
+				}
+				if ( token === '}}' ) {
+					stack.pop();
+				}
+			} else if ( current && ( token === ']]' && current.type === 'link' || token === '}}}' && current.type === 'argument' ) ) {
+				stack.pop();
+			}
+		}
+		for ( const frame of stack ) {
+			if ( frame.parameterStart !== undefined ) {
+				ranges.push( [ frame.parameterStart, wikicode.length ] );
+			}
+		}
+		return ranges;
 	}
 
 	// convert double spaces to single spaces

@@ -319,6 +319,61 @@ describe( 'convertSmartQuotesToRegularQuotes(wikicode)', () => {
 		const output = '[[File:The Wang’s hybrid EDL model and the “two-step” processes about its formation.jpg|thumb|Figure 1.]]';
 		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
 	} );
+
+	test( "Don't change apostrophes in infobox image filenames", () => {
+		const wikicode = '{{Infobox | image = Ra’Lasia_Wright.jpg}} Ra’Lasia_Wright is a dancer.';
+		const output = "{{Infobox | image = Ra’Lasia_Wright.jpg}} Ra'Lasia_Wright is a dancer.";
+		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Handle nested templates and other infobox parameters', () => {
+		const wikicode = '{{Infobox person\n| name = O’Neil\n| image = {{pick|O’Neil.jpg|Other.jpg}}\n| caption = O’Neil’s portrait\n| image2 = O’Neil2.jpg\n}} O’Neil';
+		const output = "{{Infobox person\n| name = O'Neil\n| image = {{pick|O’Neil.jpg|Other.jpg}}\n| caption = O'Neil's portrait\n| image2 = O’Neil2.jpg\n}} O'Neil";
+		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Protect image and file parameters in any template', () => {
+		const wikicode = '{{Other | image = O’Neil.jpg | FILE2 = O’Neil2.png | file = O’Neil.svg | image_caption = O’Neil | filename = O’Neil}} O’Neil';
+		const output = "{{Other | image = O’Neil.jpg | FILE2 = O’Neil2.png | file = O’Neil.svg | image_caption = O'Neil | filename = O'Neil}} O'Neil";
+		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Ignore delimiters inside links and comments in an image value', () => {
+		const wikicode = '{{Infobox | image = [[File:O’Neil.jpg|thumb]]<!-- | --> O’Neil.jpg | caption = O’Neil}}';
+		const output = "{{Infobox | image = [[File:O’Neil.jpg|thumb]]<!-- | --> O’Neil.jpg | caption = O'Neil}}";
+		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Handle template arguments and nowiki inside an image value', () => {
+		const wikicode = '{{infobox person | IMAGE = {{{photo|<nowiki>O’Neil|A.jpg</nowiki>}}} | name = O’Neil}}';
+		const output = "{{infobox person | IMAGE = {{{photo|<nowiki>O’Neil|A.jpg</nowiki>}}} | name = O'Neil}}";
+		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Leave other smart quotes and ellipses in image and file parameters alone', () => {
+		const wikicode = 'Before… {{Other | image = “O’Neil”.jpg | file = ‘O’Neil…’.png | caption = “O’Neil…”}} After…';
+		const output = 'Before... {{Other | image = “O’Neil”.jpg | file = ‘O’Neil…’.png | caption = "O\'Neil..."}} After...';
+		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Keep file links protected around nested template parameters', () => {
+		const wikicode = '[[File:O’Neil.jpg|{{Other|image=O’Neil.png}} O’Neil]] [[Page|image = O’Neil]]';
+		const output = "[[File:O’Neil.jpg|{{Other|image=O’Neil.png}} O’Neil]] [[Page|image = O'Neil]]";
+		expect( dc.convertSmartQuotesToRegularQuotes( wikicode ) ).toBe( output );
+	} );
+} );
+
+describe( 'findTemplateParameterRanges(wikicode, parameterNames)', () => {
+	test( 'Finds supplied names and numbered variants, treating names literally', () => {
+		const wikicode = '{{Example | caption = First | caption2 = {{Nested|x=Second}} | file = Third | a.b = Fourth | axb = Fifth}}';
+		const ranges = dc.findTemplateParameterRanges( wikicode, [ 'caption', 'a.b' ] );
+		expect( ranges.map( ( [ start, end ] ) => wikicode.slice( start, end ).trim() ) )
+			.toEqual( [ 'First', '{{Nested|x=Second}}', 'Fourth' ] );
+	} );
+
+	test( 'Returns no ranges for an empty list of names', () => {
+		expect( dc.findTemplateParameterRanges( '{{Example | caption = Text}}', [] ) ).toEqual( [] );
+	} );
 } );
 
 describe( 'convertVeryLongHeadingToParagraph(wikicode)', () => {
