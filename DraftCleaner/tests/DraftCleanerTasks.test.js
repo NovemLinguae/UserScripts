@@ -1679,4 +1679,4 @@ describe( 'fixPipedWikilinksWithIdenticalParameters(wikicode)', () => {
 
 // TODO: inlineExternalLinksToRefs() - false positive involving external links in bibliography sections
 // TODO: run DraftCleaner on big articles and FAs, write tests for false positives
-// TODO: create suggested functions and tests, see DraftCleanerTasks->cleanDraft() comments
+// TODO: create suggested functions and tests, see DraftCleanerController->cleanDraft() comments

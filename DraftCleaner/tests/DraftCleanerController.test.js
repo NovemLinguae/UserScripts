@@ -1,6 +1,5 @@
 /* global global */
 import { DraftCleanerController } from '../modules/DraftCleanerController.js';
-import { DraftCleanerTasks } from '../modules/DraftCleanerTasks.js';
 
 describe( 'DraftCleanerController', () => {
 	let controller;
@@ -61,7 +60,7 @@ describe( 'DraftCleanerController', () => {
 		[ 'unchanged', 'Original text', false ]
 	] )( 'handles %s draft text', async ( description, cleanedText, needsChanges ) => {
 		jest.spyOn( controller, 'getWikicode' ).mockResolvedValue( 'Original text' );
-		const clean = jest.spyOn( DraftCleanerTasks.prototype, 'cleanDraft' ).mockReturnValue( cleanedText );
+		const clean = jest.spyOn( controller, 'cleanDraft' ).mockReturnValue( cleanedText );
 		const showChanges = jest.spyOn( controller, 'goToShowChangesScreen' ).mockImplementation( () => {} );
 
 		await controller.runDraftCleaner( 'Draft:Example_page', 118 );
@@ -76,5 +75,10 @@ describe( 'DraftCleanerController', () => {
 			expect( showChanges ).not.toHaveBeenCalled();
 			expect( mw.notify ).toHaveBeenCalledWith( 'No changes needed!' );
 		}
+	} );
+
+	test( 'runs the cleanup pipeline on draft text', () => {
+		const result = controller.cleanDraft( 'Sample is a writer.', 118, 'Draft:Sample' );
+		expect( result ).toBe( "'''Sample''' is a writer.\n\n== References ==\n{{Reflist}}" );
 	} );
 } );
