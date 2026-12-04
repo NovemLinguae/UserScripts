@@ -13,7 +13,8 @@ describe( 'DraftCleanerController', () => {
 			[ 'wgAction', 'view' ],
 			[ 'wgDiffNewId', null ],
 			[ 'wgNamespaceNumber', 118 ],
-			[ 'wgPageName', 'Draft:Example_page' ]
+			[ 'wgPageName', 'Draft:Example_page' ],
+			[ 'wgIsProbablyEditable', true ]
 		] );
 		on = jest.fn();
 		global.mw = {
@@ -35,7 +36,8 @@ describe( 'DraftCleanerController', () => {
 	test.each( [
 		[ 'wgAction', 'edit' ],
 		[ 'wgDiffNewId', 123 ],
-		[ 'wgNamespaceNumber', -1 ]
+		[ 'wgNamespaceNumber', -1 ],
+		[ 'wgIsProbablyEditable', false ]
 	] )( 'does not add a link when %s is %s', ( key, value ) => {
 		config.set( key, value );
 		controller.execute();

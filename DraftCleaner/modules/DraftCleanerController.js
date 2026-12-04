@@ -22,6 +22,12 @@ export class DraftCleanerController {
 			return;
 		}
 
+		// Don't run if we can't edit the page due to page protection + insufficient user rights.
+		const isProtected = mw.config.get( 'wgIsProbablyEditable' ) === false;
+		if ( isProtected ) {
+			return;
+		}
+
 		let menuID = 'p-navigation';
 		if ( window.draftCleanerPutInToolsMenu ) {
 			menuID = 'p-tb';
