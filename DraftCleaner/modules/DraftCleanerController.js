@@ -53,7 +53,7 @@ export class DraftCleanerController {
 	}
 
 	async runDraftCleaner( titleWithNamespaceAndUnderscores, namespaceNumber ) {
-		mw.notify( 'Parsing page content...' );
+		mw.notify( 'DraftCleaner: Parsing page content...' );
 
 		// get page wikicode
 		const titleWithNamespaceAndSpaces = titleWithNamespaceAndUnderscores.replace( /_/g, ' ' );
