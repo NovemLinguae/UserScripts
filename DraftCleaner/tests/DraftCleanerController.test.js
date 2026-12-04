@@ -77,8 +77,20 @@ describe( 'DraftCleanerController', () => {
 		}
 	} );
 
-	test( 'runs the cleanup pipeline on draft text', () => {
-		const result = controller.cleanDraft( 'Sample is a writer.', 118, 'Draft:Sample' );
-		expect( result ).toBe( "'''Sample''' is a writer.\n\n== References ==\n{{Reflist}}" );
+	test.each( Object.entries( {
+		'adds references and bolds the title': {
+			inputWikitext: 'Sample is a writer.',
+			namespace: 118,
+			title: 'Draft:Sample',
+			expectedWikitext: "'''Sample''' is a writer.\n\n== References ==\n{{Reflist}}"
+		},
+		'preserves footer placement and disables categories': {
+			inputWikitext: 'Sample is a writer.<ref>Source</ref>\n\n{{Authority control}}\n[[Category:Example]]',
+			namespace: 118,
+			title: 'Draft:Sample',
+			expectedWikitext: "'''Sample''' is a writer.<ref>Source</ref>\n\n== References ==\n{{Reflist}}\n\n{{Authority control}}\n[[:Category:Example]]"
+		}
+	} ) )( 'runs the cleanup pipeline (multiple tasks): %s', ( description, { inputWikitext, namespace, title, expectedWikitext } ) => {
+		expect( controller.cleanDraft( inputWikitext, namespace, title ) ).toBe( expectedWikitext );
 	} );
 } );

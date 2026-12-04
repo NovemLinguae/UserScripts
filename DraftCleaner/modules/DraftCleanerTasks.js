@@ -109,6 +109,28 @@ export class DraftCleanerTasks {
 		}
 		// Be pretty strict, to avoid adding ''' to image paths and infoboxes, which messes up the image. Also, only replace first match.
 		const regEx = new RegExp( '^(The )?(' + titleToLookFor + ')([ <,])', 'mi' );
+		// Only bold a title in the first prose paragraph, ignoring preceding templates, comments, and horizontal rules.
+		const match = regEx.exec( wikicode );
+		if ( !match ) {
+			return wikicode;
+		}
+		const preamble = wikicode.slice( 0, match.index ).replace( /<!--[\s\S]*?(?:-->|$)/g, '' );
+		const tokens = preamble.match( /{{|}}|[^{}]+|[{}]/g ) || [];
+		let templateDepth = 0;
+		let outsideTemplates = '';
+		for ( const token of tokens ) {
+			if ( token === '{{' ) {
+				templateDepth++;
+			} else if ( token === '}}' && templateDepth > 0 ) {
+				templateDepth--;
+			} else if ( templateDepth === 0 ) {
+				outsideTemplates += token;
+			}
+		}
+		if ( templateDepth || outsideTemplates.replace( /^[ \t]*-{4,}[ \t]*$/gm, '' ).trim() ) {
+			return wikicode;
+		}
+
 		wikicode = wikicode.replace( regEx, "$1'''$2'''$3" );
 		return wikicode;
 	}
@@ -138,14 +160,12 @@ export class DraftCleanerTasks {
 
 	// TOOL - swap ref period with period ref
 	swapRefPeriodWithPeriodRef( wikicode ) {
-		wikicode = wikicode.replace( /((?:<ref[^>]*?>[^>]*?<\/ref>){1,})\s*\. /gm, '.$1 ' );
-		wikicode = wikicode.replace( /((?:<ref[^>]*?>[^>]*?<\/ref>){1,})\s*\.\n/gm, '.$1\n' );
+		wikicode = wikicode.replace( /((?:<ref\b[^>]*?\/\s*>|<ref\b[^>]*>(?:(?!<\/?ref\b)[\s\S])*?<\/ref>)+)\s*\.([ \n])/gm, '.$1$2' );
 		return wikicode;
 	}
 
 	swapRefCommaWithCommaRef( wikicode ) {
-		wikicode = wikicode.replace( /((?:<ref[^>]*?>[^>]*?<\/ref>){1,})\s*, /gm, ',$1 ' );
-		wikicode = wikicode.replace( /((?:<ref[^>]*?>[^>]*?<\/ref>){1,})\s*,\n/gm, ',$1\n' );
+		wikicode = wikicode.replace( /((?:<ref\b[^>]*?\/\s*>|<ref\b[^>]*>(?:(?!<\/?ref\b)[\s\S])*?<\/ref>)+)\s*,([ \n])/gm, ',$1$2' );
 		return wikicode;
 	}
 
@@ -174,7 +194,21 @@ export class DraftCleanerTasks {
 	addReferencesSectionIfMissing( wikicode ) {
 		const hasRefSection = wikicode.match( /^== ?References ?==$/mi );
 		const hasReflist = wikicode.match( /(?:{{Reflist|<references)/mi );
+		const referencesTagMatch = wikicode.match( /^[ \t]*<references\b[^>\n]*\/\s*>[ \t]*(?:\r?\n[ \t]*)*$(?![\s\S])/im );
+		if ( !hasRefSection && referencesTagMatch ) {
+			const preceding = wikicode.slice( 0, referencesTagMatch.index );
+			const inComment = preceding.lastIndexOf( '<!--' ) > preceding.lastIndexOf( '-->' );
+			if ( preceding.trim() && !inComment && !/^={2,}[^=\n].*={2,}[ \t]*$/m.test( preceding ) ) {
+				return preceding + '== Reflist ==\n' + referencesTagMatch[ 0 ].trimEnd();
+			}
+		}
 		if ( !hasRefSection && !hasReflist ) {
+			const footerStart = this.utils.findFooterStart( wikicode );
+			if ( footerStart !== -1 ) {
+				const preceding = wikicode.slice( 0, footerStart ).trimEnd();
+				const separator = preceding ? '\n\n' : '';
+				return preceding + separator + '== References ==\n{{Reflist}}\n\n' + wikicode.slice( footerStart );
+			}
 			const hasBottomAFCTemplate = wikicode.match( /(\n{{AfC submission[^}]*}}\s*)$/ );
 			if ( hasBottomAFCTemplate ) {
 				wikicode = wikicode.replace( /(\n{{AfC submission[^}]*}}\s*)$/, '\n\n== References ==\n{{Reflist}}$1' );
@@ -469,6 +503,15 @@ export class DraftCleanerTasks {
 	}
 
 	deleteEmptySections( wikicode ) {
+		const footerStart = this.utils.findFooterStart( wikicode );
+		const hasFooter = footerStart !== -1;
+		if ( hasFooter ) {
+			const preceding = wikicode.slice( 0, footerStart );
+			const withoutHeading = preceding.replace( /\n*== ?(?:See also|External links) ?==[ \t]*\n*[ \t]*$/i, '' );
+			if ( withoutHeading !== preceding ) {
+				return withoutHeading + ( withoutHeading ? '\n\n' : '' ) + wikicode.slice( footerStart );
+			}
+		}
 		return wikicode.replace( /\n*== ?(?:See also|External links) ?==\n*$/, '' );
 	}
 

@@ -41,7 +41,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
-	test.skip( '{{Drafts moved from mainspace}} should be at bottom of page', () => {
+	test( '{{Drafts moved from mainspace}} should be at bottom of page', () => {
 		const wikicode =
 `Text
 
@@ -56,7 +56,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
-	test.skip( '{{Uncategorized}} should be at bottom of page', () => {
+	test( '{{Uncategorized}} should be at bottom of page', () => {
 		const wikicode =
 `Text
 
@@ -71,7 +71,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
-	test.skip( '<references/> with no == References ==', () => {
+	test( '<references/> with no == References ==', () => {
 		const wikicode =
 `Siblings with 46X,Y [[gonadal dysgenesis]], a disorder of [[sex development]], had a deletion of 8 of the 9 c2orf80 [[Exon|exons]], and an interstitial duplication of the [[SUPT3H]] gene.<ref name=":10" /> Both mutations were inherited from the healthy mother.<ref name=":10" /> There is no known interaction between these two genes as of now.<ref name=":10" />
 
@@ -85,7 +85,7 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
 	} );
 
-	test.skip( 'Place above {{stub}} tag', () => {
+	test( 'Place above {{stub}} tag', () => {
 		const wikicode =
 `'''Calderwood''' is a suburb of [[East Calder]], [[Livingston]], in [[West Lothian]].
 
@@ -102,6 +102,22 @@ describe( 'addReferencesSectionIfMissing(wikicode)', () => {
 [[Category:Populated places in West Lothian]]
 [[Category:Livingston, West Lothian]]`;
 		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Places references before a mixed footer, not a template in article content', () => {
+		const wikicode = 'Text\n\n{{Uncategorized}}\nMore text\n\n{{Authority control}}\n{{DEFAULTSORT:Example}}\n[[Category:Examples]]';
+		const output = 'Text\n\n{{Uncategorized}}\nMore text\n\n== References ==\n{{Reflist}}\n\n{{Authority control}}\n{{DEFAULTSORT:Example}}\n[[Category:Examples]]';
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Does not add a heading when references already have another heading', () => {
+		const wikicode = 'Text\n\n== Notes ==\n<references />\n';
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( wikicode );
+	} );
+
+	test( 'Does not add a heading inside an unfinished comment', () => {
+		const wikicode = 'Text\n<!--\n<references />';
+		expect( tasks.addReferencesSectionIfMissing( wikicode ) ).toBe( wikicode );
 	} );
 } );
 
@@ -712,7 +728,7 @@ Hello`;
 } );
 
 describe( 'deleteEmptySections(wikicode)', () => {
-	test.skip( 'Big footer', () => {
+	test( 'Last heading has no content in it, only templates and categories', () => {
 		const wikicode =
 `Test
 
@@ -762,6 +778,11 @@ describe( 'deleteEmptySections(wikicode)', () => {
 `;
 		const output = 'Test';
 		expect( tasks.deleteEmptySections( wikicode ) ).toBe( output );
+	} );
+
+	test( 'Keeps a section containing a link template before the footer', () => {
+		const wikicode = 'Text\n\n== External links ==\n{{Official website}}\n\n{{Authority control}}';
+		expect( tasks.deleteEmptySections( wikicode ) ).toBe( wikicode );
 	} );
 } );
 
@@ -1081,7 +1102,7 @@ Kenichi Nagai was born in 1942. While attending university, he picked up the hob
 		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
 	} );
 
-	test.skip( 'Only bold titles located in first paragraph', () => {
+	test( 'Only bold titles located in first paragraph', () => {
 		const titleWithNamespaceAndSpaces = 'Draft:Matthew Beachy';
 		const wikicode =
 `Blah blah.
@@ -1092,6 +1113,11 @@ Matthew Beachy considers`;
 
 Matthew Beachy considers`;
 		expect( tasks.boldArticleTitle( wikicode, titleWithNamespaceAndSpaces ) ).toBe( output );
+	} );
+
+	test( 'Does not bold titles within templates before the lead', () => {
+		const wikicode = '{{Infobox person\n| name =\nMatthew Beachy is a value\n}}\n\nOther lead text.';
+		expect( tasks.boldArticleTitle( wikicode, 'Draft:Matthew Beachy' ) ).toBe( wikicode );
 	} );
 } );
 
@@ -1417,7 +1443,7 @@ describe( 'swapRefPeriodWithPeriodRef(wikicode2)', () => {
 		expect( tasks.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
 	} );
 
-	test.skip( '<ref name="test" /> style refs', () => {
+	test( '<ref name="test" /> style refs', () => {
 		const wikicode2 = '[[WMO]]<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>.\n';
 		const output = '[[WMO]].<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>\n';
 		expect( tasks.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
@@ -1427,6 +1453,12 @@ describe( 'swapRefPeriodWithPeriodRef(wikicode2)', () => {
 		const wikicode2 = '[[WMO]]<ref>Test</ref><ref>Test2</ref> .\n';
 		const output = '[[WMO]].<ref>Test</ref><ref>Test2</ref>\n';
 		expect( tasks.swapRefPeriodWithPeriodRef( wikicode2 ) ).toBe( output );
+	} );
+
+	test( 'Moves punctuation before multiple self-closing refs with a nested HTML tag', () => {
+		const wikicode = 'Text<ref name="a"/><ref name="b" /><ref><span>Details</span></ref>. Next';
+		const output = 'Text.<ref name="a"/><ref name="b" /><ref><span>Details</span></ref> Next';
+		expect( tasks.swapRefPeriodWithPeriodRef( wikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1443,7 +1475,7 @@ describe( 'swapRefCommaWithCommaRef(wikicode2)', () => {
 		expect( tasks.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
 	} );
 
-	test.skip( '<ref name="test" /> style refs', () => {
+	test( '<ref name="test" /> style refs', () => {
 		const wikicode2 = '[[WMO]]<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>,\n';
 		const output = '[[WMO]],<ref name=":0" /><ref>{{Cite web |date=2018-06-06 |title=Public-Private Engagement (PPE) |url=https://public.wmo.int/en/our-mandate/how-we-do-it/public-private-engagement-ppe |access-date=2022-03-29 |website=public.wmo.int |language=en}}</ref>\n';
 		expect( tasks.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
@@ -1453,6 +1485,10 @@ describe( 'swapRefCommaWithCommaRef(wikicode2)', () => {
 		const wikicode2 = '[[WMO]]<ref>Test</ref><ref>Test2</ref> ,\n';
 		const output = '[[WMO]],<ref>Test</ref><ref>Test2</ref>\n';
 		expect( tasks.swapRefCommaWithCommaRef( wikicode2 ) ).toBe( output );
+	} );
+
+	test( 'Moves a comma before a standalone self-closing ref', () => {
+		expect( tasks.swapRefCommaWithCommaRef( 'Text<ref name="a"/>, next' ) ).toBe( 'Text,<ref name="a"/> next' );
 	} );
 } );
 

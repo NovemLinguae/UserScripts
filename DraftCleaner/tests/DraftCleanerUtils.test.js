@@ -2,6 +2,17 @@ import { DraftCleanerUtils } from '../modules/DraftCleanerUtils.js';
 
 const utils = new DraftCleanerUtils();
 
+describe( 'findFooterStart(wikicode)', () => {
+	test( 'finds the start of the final footer after ordinary text', () => {
+		const wikicode = 'Text\n{{Uncategorized}}\nMore text\n\n{{Authority control}}\n[[Category:Examples]]\n';
+		expect( utils.findFooterStart( wikicode ) ).toBe( wikicode.indexOf( '{{Authority control}}' ) );
+	} );
+
+	test( 'returns -1 when no footer ends the text', () => {
+		expect( utils.findFooterStart( '{{Uncategorized}}\nMore text' ) ).toBe( -1 );
+	} );
+} );
+
 describe( 'splitStringUsingMultiplePatterns(string, patterns)', () => {
 	test( 'Blank string', () => {
 		const string = '';

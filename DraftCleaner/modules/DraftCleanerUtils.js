@@ -76,6 +76,41 @@ export class DraftCleanerUtils {
 		return result;
 	}
 
+	findFooterStart( wikicode ) {
+		const lines = wikicode.split( '\n' );
+		const wikilinks = [
+			/\[\[:?Category:[^\]]*\]\]/
+		];
+		const templates = [
+			/AfC[ _]+submission/,
+			/Drafts[ _]+moved[ _]+from[ _]+mainspace/,
+			/Uncategorized/,
+			/Authority[ _]+control/,
+			/DEFAULTSORT\s*:[^{}|]*/,
+			/(?:[^{}|]*[-_ ])?stub/
+		];
+		const footerLine = new RegExp(
+			'^(?:\\{\\{(?:' + templates.map( ( template ) => template.source ).join( '|' ) +
+			')\\s*(?:\\|[^{}]*)?\\}\\}|' + wikilinks.map( ( wikilink ) => wikilink.source ).join( '|' ) +
+			')(?:\\s*<!--.*?-->)*$',
+			'i'
+		);
+		let offset = wikicode.length;
+		let footerStart = -1;
+		for ( let i = lines.length - 1; i >= 0; i-- ) {
+			const line = lines[ i ];
+			const start = offset - line.length;
+			if ( line.trim() ) {
+				if ( !footerLine.test( line.trim() ) ) {
+					break;
+				}
+				footerStart = start;
+			}
+			offset = start - 1;
+		}
+		return footerStart;
+	}
+
 	/**
 	 * Find template parameter value ranges, including numbered variants such as image2 for image.
 	 * Names are matched case-insensitively; whitespace before a number is also allowed.
