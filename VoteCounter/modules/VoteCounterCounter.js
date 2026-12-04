@@ -98,7 +98,7 @@ export class VoteCounterCounter {
 		// remove bold and italic
 		lineOfWikicode = lineOfWikicode.replace( /'{2,5}/g, '' );
 		// remove HTML tags
-		lineOfWikicode = lineOfWikicode.replace( /<[^>]+>/g, '' );
+		lineOfWikicode = lineOfWikicode.replace( /<(?:[^>"']|"[^"]*"|'[^']*')+>/g, '' );
 		lineOfWikicode = lineOfWikicode.trim();
 		// handle {{t}} and {{tlx}}
 		lineOfWikicode = lineOfWikicode.replace( /\{\{t\|/gi, '{{' );

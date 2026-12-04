@@ -91,4 +91,15 @@ describe( '_convertWikicodeHeadingToHTMLSectionID(lineOfWikicode)', () => {
 		const output = 'Survey_(mover_protection)';
 		expect( vcc._convertWikicodeHeadingToHTMLSectionID( lineOfWikicode ) ).toEqual( output );
 	} );
+
+	it( 'Should handle nowiki tags inside a quoted anchor attribute', () => {
+		const lineOfWikicode = '==== <span class="anchor" id="Final <nowiki>{{AfD/dated}}</nowiki> rewrite"></span> First <nowiki>{{AfD/dated}}</nowiki> rewrite====';
+		const counter = new VoteCounterCounter( lineOfWikicode, [] );
+		expect( counter.getHeadingForJQuery() ).toEqual( '[id="First_{{AfD/dated}}_rewrite"]' );
+	} );
+
+	it( 'Should handle greater-than signs inside single-quoted attributes', () => {
+		const lineOfWikicode = "== <span title='A > B'></span> Heading ==";
+		expect( vcc._convertWikicodeHeadingToHTMLSectionID( lineOfWikicode ) ).toEqual( 'Heading' );
+	} );
 } );
