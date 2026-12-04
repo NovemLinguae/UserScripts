@@ -181,13 +181,32 @@ export class DraftCleanerController {
 		return response.parse.wikitext;
 	}
 
-	goToShowChangesScreen( titleWithNamespaceAndUnderscores, wikicode, editSummary ) {
+	async isWatched( title ) {
+		const api = new mw.Api();
+		const response = await api.get( {
+			action: 'query',
+			titles: title,
+			prop: 'info',
+			inprop: 'watched',
+			formatversion: '2',
+			format: 'json'
+		} );
+		return response.query.pages[ 0 ].watched === true;
+	}
+
+	async goToShowChangesScreen( titleWithNamespaceAndUnderscores, wikicode, editSummary ) {
 		const titleEncoded = encodeURIComponent( titleWithNamespaceAndUnderscores );
 		const wgServer = mw.config.get( 'wgServer' );
 		const wgScriptPath = mw.config.get( 'wgScriptPath' );
 		const baseURL = wgServer + wgScriptPath + '/';
+		// The edit form unwatches the page if wpWatchthis is missing, so preserve the current watch status.
+		const isWatched = await this.isWatched( titleWithNamespaceAndUnderscores );
 		// @copyright devside, CC BY-SA 4.0, https://stackoverflow.com/a/12464290/3480193
-		$( `<form action="${ baseURL }index.php?title=${ titleEncoded }&action=submit" method="POST"/>` )
+		const $form = $( `<form action="${ baseURL }index.php?title=${ titleEncoded }&action=submit" method="POST"/>` );
+		if ( isWatched ) {
+			$form.append( $( '<input type="hidden" name="wpWatchthis">' ).val( '1' ) );
+		}
+		$form
 			.append( $( '<input type="hidden" name="wpTextbox1">' ).val( wikicode ) )
 			.append( $( '<input type="hidden" name="wpSummary">' ).val( editSummary ) )
 			.append( $( '<input type="hidden" name="mode">' ).val( 'preview' ) )
