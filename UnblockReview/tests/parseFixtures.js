@@ -11,7 +11,10 @@ const cases = [
 	[ 'link', 'Please read [[Help:Contents|the guide]].' ],
 	[ 'ping', '{{ping|Example}} Please reconsider.' ],
 	[ 'template-link', 'Please review {{tl|request edit}}.' ],
-	[ 'paragraph', '<small>Please reconsider.</small>{{pb}}\nI will follow the rules.' ]
+	[ 'paragraph', '<small>Please reconsider.</small>{{pb}}\nI will follow the rules.' ],
+	[ 'request-basic', '<small>Sample form note.</small>{{pb}}\n\'\'\'\'\'Question one?\'\'\'\'\'{{pb}}\nI reverted an edit I believed was vandalism.{{pb}}\n\'\'\'\'\'Question two?\'\'\'\'\'{{pb}}\nI will check sources before reverting again.' ],
+	[ 'request-nested-markup', '\'\'Sample request\'\' with a [[Help:Contents|guide link]].{{pb}}\n* First point\n* Second point {{ping|Example}}' ],
+	[ 'request-username-parameter', '{{u|Example}} I used a second account by mistake and have stopped.' ]
 ];
 
 function requestFor( text ) {

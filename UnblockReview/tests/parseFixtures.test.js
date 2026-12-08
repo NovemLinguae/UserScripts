@@ -8,7 +8,16 @@ describe( 'getRecordedParseResponse', () => {
 		[ 'Please read [[Help:Contents|the guide]].', 'Please read the guide.' ],
 		[ '{{ping|Example}} Please reconsider.', '@Example: Please reconsider.' ],
 		[ 'Please review {{tl|request edit}}.', 'Please review {{request edit}}.' ],
-		[ '<small>Please reconsider.</small>{{pb}}\nI will follow the rules.', 'Please reconsider.\nI will follow the rules.' ]
+		[ '<small>Please reconsider.</small>{{pb}}\nI will follow the rules.', 'Please reconsider.\nI will follow the rules.' ],
+		[
+			'<small>Sample form note.</small>{{pb}}\n\'\'\'\'\'Question one?\'\'\'\'\'{{pb}}\nI reverted an edit I believed was vandalism.{{pb}}\n\'\'\'\'\'Question two?\'\'\'\'\'{{pb}}\nI will check sources before reverting again.',
+			'Sample form note.\nQuestion one?\nI reverted an edit I believed was vandalism.\nQuestion two?\nI will check sources before reverting again.'
+		],
+		[
+			'\'\'Sample request\'\' with a [[Help:Contents|guide link]].{{pb}}\n* First point\n* Second point {{ping|Example}}',
+			'Sample request with a guide link.\nFirst point\nSecond point @Example:'
+		],
+		[ '{{u|Example}} I used a second account by mistake and have stopped.', 'Example I used a second account by mistake and have stopped.' ]
 	] )( 'Replays MediaWiki HTML for %s', async ( text, expected ) => {
 		const response = await getRecordedParseResponse( requestFor( text ) );
 		const document = new DOMParser().parseFromString( response.parse.text, 'text/html' );

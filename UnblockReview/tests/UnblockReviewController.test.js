@@ -2,6 +2,7 @@
 /* eslint-disable quotes */
 
 import { UnblockReviewWikitext } from '../modules/UnblockReviewWikitext.js';
+import { getRecordedParseResponse, requestFor } from './parseFixtures.js';
 import { readFileSync } from 'fs';
 
 /**
@@ -11,7 +12,7 @@ import { readFileSync } from 'fs';
  * @param {string} html Rendered unblock-request HTML, before main.js adds UnblockReview HTML.
  * @param {string} [action='decline'] The review action to simulate. The registered handler is called directly; no click event is dispatched.
  * @param {Object} [options={}] Overrides for the relevant user, API, and prompt.
- * @return {Object} Mocks for assertions: mw (including notifications and API methods), postWithToken (the edit API spy), and windowMock (including the reload spy).
+ * @return {Object} Mocks for assertions: mw (including notifications and API methods), postWithToken (the edit API spy), windowMock (including the reload spy), and parseGet (the replayed action=parse spy).
  */
 async function clickReviewButton( wikitext, html, action = 'decline', options = {} ) {
 	document.body.innerHTML = html;
@@ -52,6 +53,7 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 	const postWithToken = options.postWithToken || jest.fn().mockResolvedValue( { edit: { result: 'Success', newrevid: 2 } } );
 	const get = options.get || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { '*': wikitext } ] } } } } );
 	const revisionGet = options.revisionGet || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { revid: 1 } ] } } } } );
+	const parseGet = options.parseGet || jest.fn( getRecordedParseResponse );
 	const mw = {
 		config: { get: ( key ) => ( {
 			wgNamespaceNumber: 3,
@@ -62,7 +64,16 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 		loader: { using: () => Promise.resolve() },
 		util: { addCSS: jest.fn() },
 		Api: function () {
-			this.get = ( params ) => params.rvprop === 'ids' ? revisionGet( params ) : get( params );
+			this.get = ( params ) => {
+				if ( params.rvprop === 'ids' ) {
+					return revisionGet( params );
+				}
+				// Parse requests replay recorded MediaWiki responses; unknown requests reject without network access.
+				if ( params.action === 'parse' ) {
+					return parseGet( params );
+				}
+				return get( params );
+			};
 			this.postWithToken = postWithToken;
 		},
 		notify: jest.fn()
@@ -128,7 +139,7 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 			);
 		}
 	}
-	return { mw, postWithToken, windowMock, revisionGet };
+	return { mw, postWithToken, windowMock, revisionGet, parseGet };
 }
 
 describe( 'UnblockReviewController', () => {
@@ -294,6 +305,16 @@ describe( 'UnblockReviewController', () => {
 		const { postWithToken } = await clickReviewButton( '', html, 'select-template' );
 		expect( document.querySelector( '.unblock-review-reason' ).value ).toBe( '{{subst:2nd chance}}' );
 		expect( postWithToken ).not.toHaveBeenCalled();
+	} );
+
+	test( 'Replays recorded complete-request parse responses through the harness', async () => {
+		const { mw, parseGet } = await clickReviewButton( '', '<div></div>', 'none' );
+		const api = new mw.Api();
+		const request = requestFor( '{{u|Example}} I used a second account by mistake and have stopped.' );
+		const response = await api.get( request );
+		expect( parseGet ).toHaveBeenCalledWith( request );
+		expect( response.parse.text ).toContain( 'I used a second account by mistake and have stopped.' );
+		await expect( api.get( requestFor( 'Not recorded.' ) ) ).rejects.toThrow( 'found 0' );
 	} );
 
 	test( 'Clicking decline reads all rendered reason text and saves the reviewed request', async () => {

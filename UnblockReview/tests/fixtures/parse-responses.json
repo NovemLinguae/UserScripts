@@ -98,5 +98,65 @@
 				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\"><small id=\"mwAw\">Please reconsider.</small></p><div class=\"paragraphbreak\" style=\"margin-top:0.5em\" about=\"#mwt1\" typeof=\"mw:Transclusion\" id=\"mwBA\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"pb\",\"href\":\"./Template:Pb\"},\"params\":{},\"i\":0}}]}'></div>\n<p id=\"mwBQ\">I will follow the rules.</p></section></div>"
 			}
 		}
+	},
+	{
+		"name": "request-basic",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "<small>Sample form note.</small>{{pb}}\n'''''Question one?'''''{{pb}}\nI reverted an edit I believed was vandalism.{{pb}}\n'''''Question two?'''''{{pb}}\nI will check sources before reverting again."
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\"><small id=\"mwAw\">Sample form note.</small></p><div class=\"paragraphbreak\" style=\"margin-top:0.5em\" about=\"#mwt1\" typeof=\"mw:Transclusion\" id=\"mwBA\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"pb\",\"href\":\"./Template:Pb\"},\"params\":{},\"i\":0}}]}'></div>\n<p id=\"mwBQ\"><i id=\"mwBg\"><b id=\"mwBw\">Question one?</b></i></p><div class=\"paragraphbreak\" style=\"margin-top:0.5em\" about=\"#mwt2\" typeof=\"mw:Transclusion\" id=\"mwCA\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"pb\",\"href\":\"./Template:Pb\"},\"params\":{},\"i\":0}}]}'></div><p id=\"mwCQ\">\nI reverted an edit I believed was vandalism.</p><div class=\"paragraphbreak\" style=\"margin-top:0.5em\" about=\"#mwt3\" typeof=\"mw:Transclusion\" id=\"mwCg\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"pb\",\"href\":\"./Template:Pb\"},\"params\":{},\"i\":0}}]}'></div>\n<p id=\"mwCw\"><i id=\"mwDA\"><b id=\"mwDQ\">Question two?</b></i></p><div class=\"paragraphbreak\" style=\"margin-top:0.5em\" about=\"#mwt4\" typeof=\"mw:Transclusion\" id=\"mwDg\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"pb\",\"href\":\"./Template:Pb\"},\"params\":{},\"i\":0}}]}'></div>\n<p id=\"mwDw\">I will check sources before reverting again.</p></section></div>"
+			}
+		}
+	},
+	{
+		"name": "request-nested-markup",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "''Sample request'' with a [[Help:Contents|guide link]].{{pb}}\n* First point\n* Second point {{ping|Example}}"
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\"><i id=\"mwAw\">Sample request</i> with a <a rel=\"mw:WikiLink\" href=\"https://en.wikipedia.org/wiki/Help:Contents\" title=\"Help:Contents\" id=\"mwBA\">guide link</a>.</p><div class=\"paragraphbreak\" style=\"margin-top:0.5em\" about=\"#mwt1\" typeof=\"mw:Transclusion\" id=\"mwBQ\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"pb\",\"href\":\"./Template:Pb\"},\"params\":{},\"i\":0}}]}'></div>\n<ul id=\"mwBg\"><li id=\"mwBw\">First point</li>\n<li id=\"mwCA\">Second point <span class=\"template-ping\" about=\"#mwt2\" typeof=\"mw:Transclusion\" id=\"mwCQ\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"ping\",\"href\":\"./Template:Ping\"},\"params\":{\"1\":{\"wt\":\"Example\"}},\"i\":0}}]}'>@<a rel=\"mw:WikiLink\" href=\"https://en.wikipedia.org/wiki/User:Example\" title=\"User:Example\">Example</a>:</span></li></ul></section></div>"
+			}
+		}
+	},
+	{
+		"name": "request-username-parameter",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "{{u|Example}} I used a second account by mistake and have stopped."
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\"><a rel=\"mw:WikiLink\" href=\"https://en.wikipedia.org/wiki/User:Example\" title=\"User:Example\" about=\"#mwt1\" typeof=\"mw:Transclusion\" id=\"mwAw\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"u\",\"href\":\"./Template:U\"},\"params\":{\"1\":{\"wt\":\"Example\"}},\"i\":0}}]}'>Example</a> I used a second account by mistake and have stopped.</p></section></div>"
+			}
+		}
 	}
 ]
