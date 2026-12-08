@@ -14,7 +14,12 @@ const cases = [
 	[ 'paragraph', '<small>Please reconsider.</small>{{pb}}\nI will follow the rules.' ],
 	[ 'request-basic', '<small>Sample form note.</small>{{pb}}\n\'\'\'\'\'Question one?\'\'\'\'\'{{pb}}\nI reverted an edit I believed was vandalism.{{pb}}\n\'\'\'\'\'Question two?\'\'\'\'\'{{pb}}\nI will check sources before reverting again.' ],
 	[ 'request-nested-markup', '\'\'Sample request\'\' with a [[Help:Contents|guide link]].{{pb}}\n* First point\n* Second point {{ping|Example}}' ],
-	[ 'request-username-parameter', '{{u|Example}} I used a second account by mistake and have stopped.' ]
+	[ 'request-username-parameter', '{{u|Example}} I used a second account by mistake and have stopped.' ],
+	[ 'complete-basic', '{{unblock|reason=Please reconsider my block.}}' ],
+	[ 'complete-nested', '{{unblock|reason=Please see [[Help:Contents|the guide]] and {{ping|Example}}.}}' ],
+	[ 'complete-username', '{{unblock-un|1=ExampleNewName|reason=I will follow the rules.}}' ],
+	[ 'complete-on-hold', '{{Unblock on hold|1=ExampleAdmin|2=Please reconsider my block.|3=ExampleReviewer}}' ],
+	[ 'complete-paused', '{{unblock|reason=Please reconsider my block.|idletimestamp=20261119101555}}' ]
 ];
 
 function requestFor( text ) {
@@ -46,6 +51,11 @@ async function getRecordedParseResponse( request ) {
 async function recordParseFixtures( fetchImpl ) {
 	const fixtures = [];
 	for ( const [ name, text ] of cases ) {
+		if ( fixtures.length ) {
+			await new Promise( ( resolve ) => {
+				setTimeout( resolve, 10000 );
+			} );
+		}
 		const request = requestFor( text );
 		const response = await fetchImpl( endpoint, {
 			method: 'POST',

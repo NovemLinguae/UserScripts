@@ -38,6 +38,26 @@ describe( 'getRecordedParseResponse', () => {
 } );
 
 describe( 'recordParseFixtures', () => {
+	test( 'Records the requests represented in the snapshot file', async () => {
+		const fixtures = require( './fixtures/parse-responses.json' );
+		const fetch = jest.fn().mockResolvedValue( {
+			ok: true,
+			json: async () => ( { parse: { text: '<p>Rendered</p>' } } )
+		} );
+		const timer = jest.spyOn( window, 'setTimeout' ).mockImplementation( ( callback ) => {
+			callback();
+		} );
+		try {
+			const recorded = await recordParseFixtures( fetch );
+			expect( recorded.map( ( fixture ) => ( { name: fixture.name, request: fixture.request } ) ) )
+				.toEqual( fixtures.map( ( fixture ) => ( { name: fixture.name, request: fixture.request } ) ) );
+			expect( fetch ).toHaveBeenCalledTimes( fixtures.length );
+			expect( timer ).toHaveBeenCalledTimes( fixtures.length - 1 );
+		} finally {
+			timer.mockRestore();
+		}
+	} );
+
 	test( 'Reports HTTP and MediaWiki errors rather than recording them', async () => {
 		await expect( recordParseFixtures( async () => ( { ok: false, status: 503 } ) ) )
 			.rejects.toThrow( 'HTTP 503' );

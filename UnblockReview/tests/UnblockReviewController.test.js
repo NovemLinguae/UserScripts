@@ -55,9 +55,8 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 	const postWithToken = options.postWithToken || jest.fn().mockResolvedValue( { edit: { result: 'Success', newrevid: 2 } } );
 	const get = options.get || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { '*': wikitext } ] } } } } );
 	const revisionGet = options.revisionGet || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { revid: 1 } ] } } } } );
-	const parseGet = options.parseGet || jest.fn( getRecordedParseResponse );
 	// Legacy controller cases supply their own rendered HTML rather than recorded parse responses.
-	const parsePost = options.parsePost || jest.fn( async () => {
+	const parsePost = options.parsePost || ( options.recordedParse ? jest.fn( getRecordedParseResponse ) : jest.fn( async () => {
 		const control = options.buttonSelector ?
 			document.querySelector( options.buttonSelector ) : document.querySelector( '.unblock-review' );
 		const index = Array.from( document.querySelectorAll( 'div.user-block' ) ).indexOf( control.closest( 'div.user-block' ) );
@@ -66,7 +65,7 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 			element.textContent = element.getAttribute( 'title' );
 		} );
 		return { parse: { text: request.outerHTML } };
-	} );
+	} ) );
 	const mw = {
 		config: { get: ( key ) => ( {
 			wgNamespaceNumber: 3,
@@ -80,10 +79,6 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 			this.get = ( params ) => {
 				if ( params.rvprop === 'ids' ) {
 					return revisionGet( params );
-				}
-				// Parse requests replay recorded MediaWiki responses; unknown requests reject without network access.
-				if ( params.action === 'parse' ) {
-					return parseGet( params );
 				}
 				return get( params );
 			};
@@ -153,7 +148,7 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 			);
 		}
 	}
-	return { mw, postWithToken, windowMock, revisionGet, parseGet, parsePost };
+	return { mw, postWithToken, windowMock, revisionGet, parsePost };
 }
 
 describe( 'UnblockReviewController', () => {
@@ -321,14 +316,103 @@ describe( 'UnblockReviewController', () => {
 		expect( postWithToken ).not.toHaveBeenCalled();
 	} );
 
-	test( 'Replays a recorded reason parse response through the harness', async () => {
-		const { mw, parseGet } = await clickReviewButton( '', '<div></div>', 'none' );
-		const api = new mw.Api();
-		const request = requestFor( '{{u|Example}} I used a second account by mistake and have stopped.' );
-		const response = await api.get( request );
-		expect( parseGet ).toHaveBeenCalledWith( request );
-		expect( response.parse.text ).toContain( 'I used a second account by mistake and have stopped.' );
-		await expect( api.get( requestFor( 'Not recorded.' ) ) ).rejects.toThrow( 'found 0' );
+	test.each( [
+		[
+			'decline a basic request',
+			'{{unblock|reason=Please reconsider my block.}}', 'decline',
+			'{{unblock reviewed|decline=No. ~~~~|reason=Please reconsider my block.}}'
+		],
+		[
+			'accept a basic request',
+			'{{unblock|reason=Please reconsider my block.}}', 'accept',
+			'{{unblock reviewed|accept=No. ~~~~|reason=Please reconsider my block.}}'
+		],
+		[
+			'decline a request with nested markup',
+			'{{unblock|reason=Please see [[Help:Contents|the guide]] and {{ping|Example}}.}}', 'decline',
+			'{{unblock reviewed|decline=No. ~~~~|reason=Please see [[Help:Contents|the guide]] and {{ping|Example}}.}}'
+		],
+		[
+			'decline a username request',
+			'{{unblock-un|1=ExampleNewName|reason=I will follow the rules.}}', 'decline',
+			'{{unblock-un reviewed|decline=No. ~~~~|1=ExampleNewName|reason=I will follow the rules.}}'
+		],
+		[
+			'pause for the blocking administrator',
+			'{{unblock|reason=Please reconsider my block.}}', 'wait-admin',
+			'{{Unblock on hold|1=ExampleAdmin|2=Please reconsider my block.|3=~~~~}}'
+		],
+		[
+			'pause for the user',
+			'{{unblock|reason=Please reconsider my block.}}', 'wait',
+			'{{unblock|reason=Please reconsider my block.|idletimestamp={{subst:CURRENTTIMESTAMP}}}}'
+		],
+		[
+			'remove an administrator hold',
+			'{{Unblock on hold|1=ExampleAdmin|2=Please reconsider my block.|3=ExampleReviewer}}', 'unpause',
+			'{{Unblock|reason=Please reconsider my block.}}'
+		],
+		[
+			'unpause a request awaiting the user',
+			'{{unblock|reason=Please reconsider my block.|idletimestamp=20261119101555}}', 'unpause',
+			'{{unblock|reason=Please reconsider my block.}}'
+		]
+	] )( 'Uses a recorded complete Parsoid response to %s', async ( description, selected, action, expected ) => {
+		const response = await getRecordedParseResponse( requestFor( selected ) );
+		const { mw, postWithToken, parsePost } = await clickReviewButton( selected, response.parse.text, action, {
+			recordedParse: true,
+			reason: 'No.',
+			prompt: jest.fn().mockReturnValue( 'ExampleAdmin' )
+		} );
+		expect( parsePost ).toHaveBeenCalledWith( requestFor( selected ) );
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
+	} );
+
+	test( 'Uses the selected recorded response among multiple requests', async () => {
+		const first = '{{unblock|reason=Please reconsider my block.}}';
+		const selected = '{{unblock|reason=Please see [[Help:Contents|the guide]] and {{ping|Example}}.}}';
+		const firstResponse = await getRecordedParseResponse( requestFor( first ) );
+		const selectedResponse = await getRecordedParseResponse( requestFor( selected ) );
+		const html = '<section>' + firstResponse.parse.text + '</section><section id="target">' +
+			selectedResponse.parse.text + '</section>';
+		const { mw, postWithToken, parsePost } = await clickReviewButton( first + '\n' + selected, html, 'decline', {
+			recordedParse: true,
+			buttonSelector: '#target .unblock-review-decline',
+			reason: 'No.'
+		} );
+		expect( parsePost ).toHaveBeenCalledWith( requestFor( selected ) );
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+			text: first + '\n{{unblock reviewed|decline=No. ~~~~|reason=Please see [[Help:Contents|the guide]] and {{ping|Example}}.}}'
+		} ) );
+	} );
+
+	test( 'Refuses a clicked reason that differs from a recorded complete response', async () => {
+		const selected = '{{unblock|reason=Please reconsider my block.}}';
+		const response = await getRecordedParseResponse( requestFor( selected ) );
+		const html = document.createElement( 'template' );
+		html.innerHTML = response.parse.text;
+		const hr = html.content.querySelector( 'div.user-block.unblock hr' );
+		hr.nextElementSibling.nextElementSibling.textContent = 'A different request.';
+		const { mw, postWithToken, parsePost } = await clickReviewButton( selected, html.innerHTML, 'decline', {
+			recordedParse: true
+		} );
+		expect( parsePost ).toHaveBeenCalledWith( requestFor( selected ) );
+		expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'did not match' ), { type: 'error' } );
+		expect( postWithToken ).not.toHaveBeenCalled();
+	} );
+
+	test( 'Refuses a request whose complete parse response was not recorded', async () => {
+		const recorded = '{{unblock|reason=Please reconsider my block.}}';
+		const response = await getRecordedParseResponse( requestFor( recorded ) );
+		const selected = '{{unblock|reason=An unrecorded request.}}';
+		const { mw, postWithToken, parsePost } = await clickReviewButton( selected, response.parse.text, 'decline', {
+			recordedParse: true
+		} );
+		expect( parsePost ).toHaveBeenCalledWith( requestFor( selected ) );
+		expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'found 0' ), { type: 'error' } );
+		expect( postWithToken ).not.toHaveBeenCalled();
 	} );
 
 	test( 'Parses the selected complete request before declining it', async () => {
@@ -343,26 +427,6 @@ describe( 'UnblockReviewController', () => {
 			{ buttonSelector: '#target .unblock-review-decline', parsePost }
 		);
 		expect( parsePost ).toHaveBeenCalledWith( requestFor( selected ) );
-		expect( mw.notify ).not.toHaveBeenCalled();
-		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: expect.stringContaining( '{{unblock reviewed|decline=' )
-		} ) );
-	} );
-
-	test( 'Validates a decline using a recorded Parsoid reason in a mocked request', async () => {
-		const reason = 'Please reconsider my block.';
-		const selected = '{{unblock|reason=' + reason + '}}';
-		const parsePost = jest.fn( async ( request ) => {
-			expect( request ).toEqual( requestFor( selected ) );
-			const response = await getRecordedParseResponse( requestFor( reason ) );
-			return { parse: { text:
-				'<div class="user-block unblock"><div></div><hr><p>Reason</p><div>' +
-					response.parse.text + '</div></div>'
-			} };
-		} );
-		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Please reconsider my block.</div></div>';
-		const { mw, postWithToken } = await clickReviewButton( selected, html, 'decline', { parsePost } );
-		expect( parsePost ).toHaveBeenCalledTimes( 1 );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
 			text: expect.stringContaining( '{{unblock reviewed|decline=' )
