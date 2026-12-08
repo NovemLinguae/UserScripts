@@ -301,6 +301,9 @@ export class UnblockReviewController {
 		return undefined;
 	}
 
+	/**
+	 * More info about UnblockReview's algorithm: Fetches the page's wikitext with the query API, then figures out what nth request we're working on in the HTML, then figures out what nth request we're working on in the wikicode. Isolates that wikicode. Parses that template with Parsoid, then compares its rendered reason's textContent (and username, when present) with the browser HTML as a double check before saving the edit. This avoids an HTML-to-wikitext matching algorithm that we used to have, which couldn't scale to all the custom templates and syntaxes that can appear in a request.
+	 */
 	async validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter, onHold = false ) {
 		let response;
 		try {
