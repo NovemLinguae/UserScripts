@@ -1,0 +1,102 @@
+[
+	{
+		"name": "plain",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "Please reconsider my block."
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\">Please reconsider my block.</p></section></div>"
+			}
+		}
+	},
+	{
+		"name": "link",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "Please read [[Help:Contents|the guide]]."
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\">Please read <a rel=\"mw:WikiLink\" href=\"https://en.wikipedia.org/wiki/Help:Contents\" title=\"Help:Contents\" id=\"mwAw\">the guide</a>.</p></section></div>"
+			}
+		}
+	},
+	{
+		"name": "ping",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "{{ping|Example}} Please reconsider."
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\"><span class=\"template-ping\" about=\"#mwt1\" typeof=\"mw:Transclusion\" id=\"mwAw\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"ping\",\"href\":\"./Template:Ping\"},\"params\":{\"1\":{\"wt\":\"Example\"}},\"i\":0}}]}'>@<a rel=\"mw:WikiLink\" href=\"https://en.wikipedia.org/wiki/User:Example\" title=\"User:Example\">Example</a>:</span> Please reconsider.</p></section></div>"
+			}
+		}
+	},
+	{
+		"name": "template-link",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "Please review {{tl|request edit}}."
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\">Please review <span class=\"nowrap\" about=\"#mwt1\" typeof=\"mw:Transclusion\" id=\"mwAw\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"tl\",\"href\":\"./Template:Tl\"},\"params\":{\"1\":{\"wt\":\"request edit\"}},\"i\":0}}]}'><span typeof=\"mw:Entity\">{</span><span typeof=\"mw:Entity\">{</span></span><a rel=\"mw:WikiLink\" href=\"https://en.wikipedia.org/wiki/Template:Request_edit\" title=\"Template:Request edit\" about=\"#mwt1\" class=\"mw-redirect\">request edit</a><span class=\"nowrap\" about=\"#mwt1\" id=\"mwBA\"><span typeof=\"mw:Entity\">}</span><span typeof=\"mw:Entity\">}</span></span>.</p></section></div>"
+			}
+		}
+	},
+	{
+		"name": "paragraph",
+		"request": {
+			"action": "parse",
+			"format": "json",
+			"formatversion": 2,
+			"prop": "text",
+			"parser": "parsoid",
+			"title": "User talk:Example",
+			"disablelimitreport": 1,
+			"text": "<small>Please reconsider.</small>{{pb}}\nI will follow the rules."
+		},
+		"response": {
+			"parse": {
+				"title": "User talk:Example",
+				"pageid": 36757877,
+				"text": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\" data-mw-parsoid-version=\"0.25.0.0-alpha5\" data-mw-html-version=\"2.8.0\"><section data-mw-section-id=\"0\" id=\"mwAQ\"><p id=\"mwAg\"><small id=\"mwAw\">Please reconsider.</small></p><div class=\"paragraphbreak\" style=\"margin-top:0.5em\" about=\"#mwt1\" typeof=\"mw:Transclusion\" id=\"mwBA\" data-mw='{\"parts\":[{\"template\":{\"target\":{\"wt\":\"pb\",\"href\":\"./Template:Pb\"},\"params\":{},\"i\":0}}]}'></div>\n<p id=\"mwBQ\">I will follow the rules.</p></section></div>"
+			}
+		}
+	}
+]

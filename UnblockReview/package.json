@@ -6,6 +6,7 @@
 	},
 	"scripts": {
 		"deploy": "node deploy.js",
+		"record-parse-fixtures": "node tests/parseFixtures.js --record",
 		"test": "jest"
 	}
 }
