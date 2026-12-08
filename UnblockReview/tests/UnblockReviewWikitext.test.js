@@ -23,13 +23,13 @@ describe( 'processWaitForBlockingAdmin', () => {
 		[ '{{unblock|Please reconsider|category=}}', 'Please reconsider' ],
 		[ '{{unblock|reason=Please reconsider <nowiki>a|b=c</nowiki>}}', 'Please reconsider <nowiki>a|b=c</nowiki>' ]
 	] )( 'Preserves the original reason from %s', ( template, reason ) => {
-		const result = unblockReview.processWaitForBlockingAdmin( template, 'Please reconsider', 'Admin' );
+		const result = unblockReview.processWaitForBlockingAdmin( template, 'Please reconsider', 'Admin', false, { index: 0, count: 1 } );
 		expect( result ).toBe( `{{Unblock on hold|1=Admin|2=${ reason }|3=~~~~}}` );
 	} );
 
 	test( 'Allows a blank administrator and an unblock request without a reason', () => {
 		expect( unblockReview.processWaitForBlockingAdmin(
-			'{{Unblock}}', 'Please provide a reason as to why you should be unblocked', ''
+			'{{Unblock}}', 'Please provide a reason as to why you should be unblocked', '', false, { index: 0, count: 1 }
 		) ).toBe( '{{Unblock on hold|1=|2=|3=~~~~}}' );
 	} );
 
@@ -40,16 +40,35 @@ describe( 'processWaitForBlockingAdmin', () => {
 			.toThrow( 'Invalid blocking administrator' );
 	} );
 
-	test( 'Does not replace an ambiguous request', () => {
+	test( 'Selects the clicked request among identical requests', () => {
+		expect( unblockReview.processWaitForBlockingAdmin(
+			'{{unblock|reason=Please reconsider}}\n{{unblock|reason=Please reconsider}}',
+			'Please reconsider', 'Admin', false, { index: 1, count: 2 }
+		) ).toBe( '{{unblock|reason=Please reconsider}}\n{{Unblock on hold|1=Admin|2=Please reconsider|3=~~~~}}' );
+	} );
+
+	test( 'Requires a clicked request position', () => {
 		expect( () => unblockReview.processWaitForBlockingAdmin(
-			'{{unblock|reason=Please reconsider}}\n{{unblock|reason=Please reconsider}}', 'Please reconsider', 'Admin'
-		) ).toThrow( 'Too many matching unblock templates found' );
+			'{{unblock|reason=Please reconsider}}', 'Please reconsider', 'Admin'
+		) ).toThrow( 'Unable to identify the clicked open unblock request' );
 	} );
 
 	test( 'Does not consume a later template when a comment contains opening braces', () => {
-		expect( () => unblockReview.processWaitForBlockingAdmin(
-			'{{unblock|reason=Please reconsider <!-- {{ -->}}\n{{other}} }}', 'Please reconsider', 'Admin'
-		) ).toThrow( 'Unable to parse the unblock reason' );
+		expect( unblockReview.processWaitForBlockingAdmin(
+			'{{unblock|reason=Please reconsider <!-- {{ -->}}\n{{other}} }}',
+			'Please reconsider', 'Admin', false, { index: 0, count: 1 }
+		) ).toBe( '{{Unblock on hold|1=Admin|2=Please reconsider <!-- {{ -->|3=~~~~}}\n{{other}} }}' );
+	} );
+} );
+
+describe( 'request positions for pausing', () => {
+	test( 'Requires a clicked request position for pausing and unpausing', () => {
+		expect( () => unblockReview.processWaitForUserResponse(
+			'{{unblock|reason=Please reconsider}}', 'Please reconsider', false
+		) ).toThrow( 'Unable to identify the clicked open unblock request' );
+		expect( () => unblockReview.processUnpause(
+			'{{unblock|reason=Please reconsider|idletimestamp=20261119104225}}', 'Please reconsider', false
+		) ).toThrow( 'Unable to identify the clicked open unblock request' );
 	} );
 } );
 
@@ -86,6 +105,15 @@ describe( 'processRemoveHold', () => {
 } );
 
 describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline )', () => {
+	test( 'Requires a valid clicked request position', () => {
+		for ( const position of [ undefined, null ] ) {
+			expect( () => unblockReview.processAcceptOrDecline(
+				'{{unblock|reason=Please reconsider.}}', 'Please reconsider.', 'No.', DEFAULT_DECLINE_REASON, 'decline',
+				false, position
+			) ).toThrow( 'Unable to identify the clicked open unblock request' );
+		}
+	} );
+
 	test( 'Declines a long selected request and validates its entire reason', () => {
 		const text = 'Please reconsider this request. '.repeat( 600 );
 		const reason = '<small>Introduction.</small>{{pb}}\n' + text + '[[User:Example|Example]]';
@@ -190,9 +218,6 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		expect( unblockReview.processAcceptOrDecline(
 			original, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 0, count: 1 }
 		) ).toBe( reviewed );
-		expect( unblockReview.processAcceptOrDecline(
-			original, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline'
-		) ).toBe( reviewed );
 	} );
 
 	test( 'Selects the request with the matching external-link label', () => {
@@ -202,9 +227,9 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock|reason=See [https://example.org/other other].}}\n{{unblock reviewed|decline=Insufficient. ~~~~|1=See [https://example.org/path?x=1&y=2 the discussion].}}`;
-		const expectedError = 'Searching for target text failed';
-		expect( unblockReview.processAcceptOrDecline( wikitext, appealReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
-		expect( () => unblockReview.processAcceptOrDecline( wikitext, differentAppealReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toThrow( expectedError );
+		const expectedError = 'clicked request reason did not match its wikitext';
+		expect( unblockReview.processAcceptOrDecline( wikitext, appealReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 1, count: 2 } ) ).toBe( expected );
+		expect( () => unblockReview.processAcceptOrDecline( wikitext, differentAppealReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 1, count: 2 } ) ).toThrow( expectedError );
 	} );
 
 	test( 'Declines a request with numeric entities in its signature', () => {
@@ -229,15 +254,15 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		}
 	);
 
-	test( 'Matches encoded ampersands without an ordinal and refuses ambiguous matches', () => {
+	test( 'Matches encoded ampersands in the selected request', () => {
 		const original = '{{unblock|reason=H&#38;M}}';
 		const reviewed = '{{unblock reviewed|decline=No ~~~~|1=H&#38;M}}';
 		expect( unblockReview.processAcceptOrDecline(
-			original, 'H&M', 'No', DEFAULT_DECLINE_REASON, 'decline'
+			original, 'H&M', 'No', DEFAULT_DECLINE_REASON, 'decline', false, { index: 0, count: 1 }
 		) ).toBe( reviewed );
-		expect( () => unblockReview.processAcceptOrDecline(
-			original + '\n' + original, 'H&M', 'No', DEFAULT_DECLINE_REASON, 'decline'
-		) ).toThrow( 'Too many matching unblock templates found' );
+		expect( unblockReview.processAcceptOrDecline(
+			original + '\n' + original, 'H&M', 'No', DEFAULT_DECLINE_REASON, 'decline', false, { index: 1, count: 2 }
+		) ).toBe( original + '\n' + reviewed );
 	} );
 
 	test( 'Matches template links without accepting a different displayed template name', () => {
@@ -252,31 +277,31 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		) ).toThrow( 'clicked request reason did not match its wikitext' );
 	} );
 
-	test( 'Matches template links when selecting by wikitext and when pausing', () => {
+	test( 'Matches template links when declining and when pausing', () => {
 		const original = '{{unblock|reason=See {{tl|request edit}} and {{tl|another}}}}';
 		const reason = 'See {{request edit}} and {{another}}';
 		expect( unblockReview.processAcceptOrDecline(
-			original, reason, 'No', DEFAULT_DECLINE_REASON, 'decline'
+			original, reason, 'No', DEFAULT_DECLINE_REASON, 'decline', false, { index: 0, count: 1 }
 		) ).toBe( '{{unblock reviewed|decline=No ~~~~|1=See {{tl|request edit}} and {{tl|another}}}}' );
 		expect( unblockReview.processWaitForUserResponse(
 			original, reason, false, { index: 0, count: 1 }
 		) ).toBe( '{{unblock|reason=See {{tl|request edit}} and {{tl|another}}|idletimestamp={{subst:CURRENTTIMESTAMP}}}}' );
 	} );
 
-	test( 'Matches rendered non-breaking spaces without ignoring other differences or ambiguity', () => {
+	test( 'Matches rendered non-breaking spaces in the selected request', () => {
 		const appealReason = 'Blocked\u00a0:(';
 		const original = '{{unblock|reason=Blocked :(}}';
 		const other = '{{unblock|reason=Blocked :)}}';
 		const reviewed = '{{unblock reviewed|decline=Insufficient. ~~~~|1=Blocked :(}}';
 		expect( unblockReview.processAcceptOrDecline(
-			other + '\n' + original, appealReason, 'Insufficient.', DEFAULT_DECLINE_REASON, 'decline'
+			other + '\n' + original, appealReason, 'Insufficient.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 1, count: 2 }
 		) ).toBe( other + '\n' + reviewed );
+		expect( unblockReview.processAcceptOrDecline(
+			original + '\n' + original, appealReason, 'Insufficient.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 1, count: 2 }
+		) ).toBe( original + '\n' + reviewed );
 		expect( () => unblockReview.processAcceptOrDecline(
-			original + '\n' + original, appealReason, 'Insufficient.', DEFAULT_DECLINE_REASON, 'decline'
-		) ).toThrow( 'Too many matching unblock templates found' );
-		expect( () => unblockReview.processAcceptOrDecline(
-			other, appealReason, 'Insufficient.', DEFAULT_DECLINE_REASON, 'decline'
-		) ).toThrow( 'Searching for target text failed' );
+			other, appealReason, 'Insufficient.', DEFAULT_DECLINE_REASON, 'decline', false, { index: 0, count: 1 }
+		) ).toThrow( 'clicked request reason did not match its wikitext' );
 	} );
 
 	test( 'Declines a request with colon-prefixed wikilinks', () => {
@@ -285,7 +310,7 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=See [[:fr:Example]] and [[:Category:Example|the category]].}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, appealReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, appealReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Normal', () => {
@@ -294,7 +319,7 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		const acceptDeclineReason = `Insufficient. ~~~~`;
 		const acceptOrDecline = `decline`;
 		const expected = `Test {{unblock reviewed|decline=Insufficient. ~~~~|1=Your reason here [[User:Filipe46|Filipe46]] ([[User talk:Filipe46#top|talk]]) 21:54, 25 November 2021 (UTC)}} Test`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Colon in front of {{Unblock}}', () => {
@@ -303,7 +328,7 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		const acceptDeclineReason = `Insufficient. ~~~~`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=Your reason here [[User:Filipe46|Filipe46]] ([[User talk:Filipe46#top|talk]]) 21:54, 25 November 2021 (UTC)}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Colons in front of 2 {{Unblock}}', () => {
@@ -316,7 +341,7 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		const expected =
 `{{unblock|reason=Test1}}
 {{unblock reviewed|decline=Insufficient. ~~~~|1=Test2}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 1, count: 2 } ) ).toBe( expected );
 	} );
 
 	test( 'Bulleted list and colon in front of {{Unblock}}', () => {
@@ -325,7 +350,7 @@ describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReaso
 		const acceptDeclineReason = `Insufficient. ~~~~`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=Your reason here [[User:Filipe46|Filipe46]] ([[User talk:Filipe46#top|talk]]) 21:54, 25 November 2021 (UTC)}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'paramsAndReason contains a line break', () => {
@@ -348,7 +373,7 @@ I would somewhat disagree with you there sir. `;
 
 I would somewhat disagree with you there sir. [[User:Jean Zboncak|Jean Zboncak]] ([[User talk:Jean Zboncak#top|talk]]) 22:54, 30 October 2024 (UTC)}}
 Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Skip <nowiki>{{unblock}}', () => {
@@ -365,7 +390,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 
 {{unblock reviewed|decline=Insufficient. ~~~~|1=Your reason here [[User:Rathoremohanrathore|Rathoremohanrathore]] ([[User talk:Rathoremohanrathore#top|talk]]) 12:12, 30 October 2024 (UTC)}}
 `;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Skip {{unblock reviewed}}', () => {
@@ -382,7 +407,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 
 {{unblock reviewed|decline=Insufficient. ~~~~|1=Your reason here [[User:Rathoremohanrathore|Rathoremohanrathore]] ([[User talk:Rathoremohanrathore#top|talk]]) 12:12, 30 October 2024 (UTC)}}
 `;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Handle {{Unblock}} with no parameters', () => {
@@ -395,7 +420,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const expected =
 `{{unblock reviewed|decline=Insufficient. ~~~~|1=}} why
 `;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Handle {{Unblock-spamun}} without changing it to {{Unblock}}, and without erasing its NewUsername parameter', () => {
@@ -408,7 +433,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const expected =
 `{{unblock-spamun reviewed|accept=I accept. ~~~~|AlexWhisker|2=Test}}
 `;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Preserve a space after the spam-unblock username', () => {
@@ -418,7 +443,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
 		const expected = `{{unblock-spamun reviewed|decline=Insufficient. ~~~~|Alex|2= Test}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Preserve a newline and tab after the spam-unblock username', () => {
@@ -428,18 +453,18 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
 		const expected = `{{unblock-spamun reviewed|decline=Insufficient. ~~~~|Alex|2=\r\n\tTest}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
-	test( 'Reject multiple matching spam-unblock requests with different whitespace', () => {
+	test( 'Selects a matching spam-unblock request with different whitespace', () => {
 		const wikitext = `{{unblock-spamun|Alex|Test}}\n{{unblock-spamun|Alex|\nTest}}`;
 		const paramsAndReason = `Alex|Test`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
-		const expected = 'Too many matching unblock templates found';
-		expect( () => unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) )
-			.toThrow( expected );
+		const expected = '{{unblock-spamun|Alex|Test}}\n{{unblock-spamun reviewed|decline=Insufficient. ~~~~|Alex|2=\nTest}}';
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 1, count: 2 } ) )
+			.toBe( expected );
 	} );
 
 	test( 'Preserve explicitly numbered parameters in an unblock-un request', () => {
@@ -449,7 +474,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
 		const expected = `{{Unblock-un reviewed|decline=Insufficient. ~~~~|1=AleahP|2=Test}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Matches the named username without accepting a different username or reason', () => {
@@ -479,18 +504,18 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
 		const expected = `<nowiki>{{unblock-un|1=AleahP|reason=Test}}</nowiki>\n{{Unblock-un reviewed|decline=Insufficient. ~~~~|1 = AleahP | reason = Test}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
-	test( 'Reject matching username requests across both template types', () => {
+	test( 'Selects a matching username request across both template types', () => {
 		const wikitext = `{{unblock-un|1=AleahP|reason=Test}}\n{{unblock-spamun|AleahP|Test}}`;
 		const paramsAndReason = `AleahP|Test`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
-		const expected = 'Too many matching unblock templates found';
-		expect( () => unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) )
-			.toThrow( expected );
+		const expected = '{{unblock-un|1=AleahP|reason=Test}}\n{{unblock-spamun reviewed|decline=Insufficient. ~~~~|AleahP|2=Test}}';
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 1, count: 2 } ) )
+			.toBe( expected );
 	} );
 
 	test( 'Preserve a decline reason containing a template parameter', () => {
@@ -500,7 +525,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
 		const expected = `{{unblock-un reviewed|decline={{subst:Decline reason|1=Example}} ~~~~|1=AleahP|reason=Test}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Escape unbalanced template-closing braces in the reviewer reason by adding <nowiki/>', () => {
@@ -508,7 +533,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const paramsAndReason = `I do not understand what instruction I am not following.`;
 		const acceptDeclineReason = `Does it say to use {<nowiki/>{unblock'''-auto'''}} instead of {<nowiki/>{unblock}} (please note carefully the emphasis)?`;
 		const expected = `{{unblock reviewed|decline=Does it say to use {<nowiki/>{unblock'''-auto'''}<nowiki/>} instead of {<nowiki/>{unblock}<nowiki/>} (please note carefully the emphasis)? ~~~~|1=I do not understand what instruction I am not following.}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, `decline` ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, `decline`, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Do not match text beyond the end of a username request', () => {
@@ -517,8 +542,8 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const hasUsernameParameter = true;
-		const expected = 'Replacing text with unblock message failed';
-		expect( () => unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter ) )
+		const expected = 'clicked request reason did not match its wikitext';
+		expect( () => unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, { index: 0, count: 1 } ) )
 			.toThrow( expected );
 	} );
 
@@ -530,7 +555,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `decline`;
 		const expected =
 `{{unblock reviewed|decline=Please use your other account. ~~~~|1=I was blocked a few days ago for... <span style="font-family:'Courier New', monospace;">[[User:Test]]</span>}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Add {{subst:Decline reason here}} when declining with a blank reason', () => {
@@ -541,7 +566,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `decline`;
 		const expected =
 `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=I was blocked a few days ago for... <span style="font-family:'Courier New', monospace;">[[User:Test]]</span>}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( `Don't add {{subst:Decline reason here}} when accepting with a blank reason`, () => {
@@ -552,20 +577,20 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptOrDecline = `accept`;
 		const expected =
 `{{unblock reviewed|accept=~~~~|1=I was blocked a few days ago for... <span style="font-family:'Courier New', monospace;">[[User:Test]]</span>}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Preserve <tags> and piped links in the reviewed reason', () => {
 		const wikitext = `{{unblock|reason=<small>The [[Wikipedia:Unblock wizard|unblock wizard]].</small>}}`;
 		const appealReason = `The unblock wizard.`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=<small>The [[Wikipedia:Unblock wizard|unblock wizard]].</small>}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, appealReason, `Insufficient.`, DEFAULT_DECLINE_REASON, `decline` ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, appealReason, `Insufficient.`, DEFAULT_DECLINE_REASON, `decline`, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Preserve <tags> in the reviewed reason, and handle > and < characters by themselves', () => {
 		const wikitext = `{{unblock|reason=<span title="1 > 0">Please <b>review</b> my appeal</span>}}`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=<span title="1 > 0">Please <b>review</b> my appeal</span>}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, `Please review my appeal`, `Insufficient.`, DEFAULT_DECLINE_REASON, `decline` ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, `Please review my appeal`, `Insufficient.`, DEFAULT_DECLINE_REASON, `decline`, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( '<nowiki> in front of {{Unblock}}', () => {
@@ -578,7 +603,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const expected =
 `<nowiki>{{unblock|reason=Test1}}</nowiki>
 {{unblock reviewed|decline=Insufficient. ~~~~|1=Test1}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( '<nowiki>: in front of {{Unblock}}', () => {
@@ -591,7 +616,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const expected =
 `<nowiki>:{{unblock|reason=Test1}}</nowiki>
 {{unblock reviewed|decline=Insufficient. ~~~~|1=Test1}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Preserve indentation inside multiline nowiki while reviewing a request', () => {
@@ -600,7 +625,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `<nowiki>\n:{{unblock|reason=Test1}}</nowiki>\n{{unblock reviewed|decline=Insufficient. ~~~~|1=Test1}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Match nowiki text within a real unblock reason', () => {
@@ -609,7 +634,7 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=<nowiki>Test1</nowiki>}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Skip nowiki examples when the real request has no reason', () => {
@@ -618,15 +643,16 @@ Seem’st thou thrive if he did banish thee, arm against thy quarrel.`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `<nowiki>:{{UNBLOCK}}</nowiki>\n{{Unblock reviewed|decline=Insufficient. ~~~~|1=}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
-	test( 'Reject multiple real requests despite a nowiki example', () => {
+	test( 'Selects among multiple real requests despite a nowiki example', () => {
 		const wikitext = `<nowiki>:{{unblock|reason=Test1}}</nowiki>\n{{unblock|reason=Test1}}\n{{unblock|reason=Test1}}`;
 		const paramsAndReason = `Test1`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
-		expect( () => unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toThrow( 'Too many matching unblock templates found' );
+		const expected = '<nowiki>:{{unblock|reason=Test1}}</nowiki>\n{{unblock|reason=Test1}}\n{{unblock reviewed|decline=Insufficient. ~~~~|1=Test1}}';
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 1, count: 2 } ) ).toBe( expected );
 	} );
 
 	test( `Handle reason starting with '''`, () => {
@@ -641,7 +667,7 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 `{{unblock reviewed|decline=Please use your other account. ~~~~|1='''Hello, Wikipedia'''.
 <br>
 I was blocked a few days ago for... [[User:Test]]}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Preserve emphasis and literal apostrophes inside the reason', () => {
@@ -650,7 +676,7 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=I can't ''edit'' and '''need''' help}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Full workflow: accept with {{u|user}} link in reason', () => {
@@ -659,7 +685,7 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const acceptDeclineReason = `Looks good. ~~~~`;
 		const acceptOrDecline = `accept`;
 		const expected = '{{unblock reviewed|accept=Looks good. ~~~~|1=331dot I am requesting a reconsideration of this block.}}';
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Full workflow: decline with {{u|user}} link in reason', () => {
@@ -668,7 +694,7 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const acceptDeclineReason = DEFAULT_DECLINE_REASON;
 		const acceptOrDecline = `decline`;
 		const expected = '{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=331dot I am requesting a reconsideration of this block.}}';
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'A user link at the end of the matched text keeps the remainder of the reason', () => {
@@ -677,7 +703,7 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=331dot and more text.}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Declines a positional reason beginning with a user link', () => {
@@ -686,7 +712,7 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=331dot Please reconsider.}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Preserve a user template in the middle of an appeal reason', () => {
@@ -695,7 +721,7 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
 		const expected = `{{unblock reviewed|decline=Insufficient. ~~~~|1=Please {{u|331dot}} reconsider.}}`;
-		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toBe( expected );
+		expect( unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
 
 	test( 'Does not assume another template renders its argument as a user link', () => {
@@ -703,8 +729,8 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const paramsAndReason = `331dot I am requesting reconsideration.`;
 		const acceptDeclineReason = `Insufficient.`;
 		const acceptOrDecline = `decline`;
-		const expectedError = 'Unable to safely match the nested template in the unblock reason';
-		expect( () => unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline ) ).toThrow( expectedError );
+		const expectedError = 'clicked request reason did not match its wikitext';
+		expect( () => unblockReview.processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, false, { index: 0, count: 1 } ) ).toThrow( expectedError );
 	} );
 } );
 

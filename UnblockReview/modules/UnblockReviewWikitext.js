@@ -1,11 +1,9 @@
 import { UnblockReviewTemplates } from './UnblockReviewTemplates.js';
-import { UnblockReviewWikitextLeftHalf } from './UnblockReviewWikitextLeftHalf.js';
 
 export class UnblockReviewWikitext {
 	constructor() {
 		this.SIGNATURE = '~~~~';
 		this.templatesThatHaveUsernameParameters = [ 'unblock-un', 'unblock-spamun' ];
-		this.leftHalfFinder = new UnblockReviewWikitextLeftHalf( this );
 	}
 
 	/**
@@ -18,7 +16,9 @@ export class UnblockReviewWikitext {
 	 * @param {string} DEFAULT_DECLINE_REASON - The default reason for declining the unblock request.
 	 * @param {string} acceptOrDecline - Either "accept" or "decline".
 	 * @param {boolean} hasUsernameParameter - Whether the request includes a separate username parameter.
-	 * @param {{index: number, count: number}} [targetRequestPosition] - The clicked request's zero-based position among open requests.
+	 * @param {{index: number, count: number}} targetRequestPosition - The clicked request's position in the rendered page.
+	 *   index is its zero-based position among open requests; count is the total number of open requests in the HTML,
+	 *   checked against the number in the wikitext before editing.
 	 * @return {string} wikitext
 	 */
 	processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, hasUsernameParameter, targetRequestPosition ) {
@@ -48,26 +48,15 @@ export class UnblockReviewWikitext {
 	}
 
 	/**
-	 * Prepare the wikitext search inputs, using the ordinal when available and a wikitext fallback otherwise.
+	 * Prepare the wikitext search inputs for the clicked request.
 	 */
 	getAcceptDeclineSearchInputs( wikitext, paramsAndReason, hasUsernameParameter, targetRequestPosition ) {
-		const fullParamsAndReason = paramsAndReason;
 		const firstLineParamsAndReason = paramsAndReason.split( '\n' )[ 0 ];
-		const targetRequestRange = targetRequestPosition === undefined ?
-			undefined : this.getPositionedOpenRequestRange( wikitext, targetRequestPosition );
-		paramsAndReason = targetRequestRange ? fullParamsAndReason : firstLineParamsAndReason;
+		const targetRequestRange = this.getPositionedOpenRequestRange( wikitext, targetRequestPosition );
 		const reasonIsProvided = !firstLineParamsAndReason.startsWith( 'Please provide a reason as to why you should be unblocked' );
-		let initialText = '';
-		if ( targetRequestRange ) {
-			// The clicked request's nth open-request position is authoritative.
-			initialText = this.findUnblockTemplateViaNthPosition(
-				wikitext, fullParamsAndReason, targetRequestRange, reasonIsProvided, hasUsernameParameter
-			);
-		} else if ( !reasonIsProvided || !hasUsernameParameter ) {
-			( { initialText, paramsAndReason } = this.findUnblockTemplateViaWikitextFallback(
-				wikitext, fullParamsAndReason, firstLineParamsAndReason, reasonIsProvided
-			) );
-		}
+		const initialText = this.findUnblockTemplateViaNthPosition(
+			wikitext, paramsAndReason, targetRequestRange, reasonIsProvided, hasUsernameParameter
+		);
 		if ( !reasonIsProvided ) {
 			paramsAndReason = '';
 		}
@@ -145,40 +134,6 @@ export class UnblockReviewWikitext {
 		return wikitext.slice( 0, offset );
 	}
 
-	/**
-	 * Find a request by pure wikitext when no ordinal position is available.
-	 */
-	findUnblockTemplateViaWikitextFallback( wikitext, fullParamsAndReason, firstLineParamsAndReason, reasonIsProvided ) {
-		if ( !reasonIsProvided ) {
-			const nowikiRanges = this.getNowikiRanges( wikitext );
-			const match = [ ...wikitext.matchAll( /(\{\{Unblock)\}\}/gi ) ].find(
-				( candidate ) => !this.isInsideNowiki( candidate.index, nowikiRanges )
-			);
-			if ( !match ) {
-				throw new Error( 'Searching for target text failed' );
-			}
-			return { initialText: match[ 1 ], paramsAndReason: '' };
-		}
-
-		const reasonCandidates = fullParamsAndReason === firstLineParamsAndReason ?
-			[ fullParamsAndReason ] : [ fullParamsAndReason, firstLineParamsAndReason ];
-		let searchError;
-		for ( const reasonCandidate of reasonCandidates ) {
-			try {
-				return {
-					initialText: this.leftHalfFinder.getLeftHalfOfUnblockTemplate( wikitext, reasonCandidate ),
-					paramsAndReason: reasonCandidate
-				};
-			} catch ( e ) {
-				if ( e.message !== 'Searching for target text failed' ) {
-					throw e;
-				}
-				searchError = e;
-			}
-		}
-		throw searchError;
-	}
-
 	replaceMatchedAcceptDeclineRequest( wikitext, paramsAndReason, acceptDeclineReason, acceptOrDecline, hasUsernameParameter, targetRequestRange, initialText ) {
 		const match = this.findAcceptDeclineWikitextMatch(
 			wikitext, paramsAndReason, hasUsernameParameter, targetRequestRange, initialText
@@ -235,44 +190,27 @@ export class UnblockReviewWikitext {
 	}
 
 	/**
-	 * Find and validate the wikitext match, restricting it to the ordinal range when supplied.
+	 * Find and validate the wikitext match within the clicked request's range.
 	 */
 	findAcceptDeclineWikitextMatch( wikitext, paramsAndReason, hasUsernameParameter, targetRequestRange, initialText ) {
 		let matches;
 		if ( hasUsernameParameter ) {
-			matches = this.getUsernameRequestMatches( wikitext, paramsAndReason, Boolean( targetRequestRange ) );
-			if ( targetRequestRange ) {
-				matches = matches.filter( ( match ) => match.index >= targetRequestRange.start &&
-					match.index < targetRequestRange.end
-				);
-			}
-		} else if ( targetRequestRange ) {
+			matches = this.getUsernameRequestMatches( wikitext, paramsAndReason, true );
+			matches = matches.filter( ( match ) => match.index >= targetRequestRange.start &&
+				match.index < targetRequestRange.end
+			);
+		} else {
 			const searchText = wikitext.slice( targetRequestRange.start, targetRequestRange.end );
 			const matchedReason = this.matchPositionedAppealReason( searchText.slice( initialText.length ), paramsAndReason );
 			matches = matchedReason === null ? [] : [
 				Object.assign( [ initialText + matchedReason, matchedReason ], { index: targetRequestRange.start } )
 			];
-		} else {
-			const regEx = new RegExp(
-				this.escapeRegExp( initialText ) + '(' +
-					this.getAppealReasonPattern( paramsAndReason ) + ')',
-				'g'
-			);
-			const nowikiRanges = this.getNowikiRanges( wikitext );
-			matches = [ ...wikitext.matchAll( regEx ) ].filter(
-				( match ) => !this.isInsideNowiki( match.index, nowikiRanges )
-			);
 		}
-		if ( targetRequestRange ) {
-			if ( matches.length === 0 ) {
-				throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
-			}
+		if ( matches.length === 0 ) {
+			throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
 		}
 		if ( matches.length > 1 ) {
 			throw new Error( 'Too many matching unblock templates found' );
-		}
-		if ( matches.length === 0 ) {
-			throw new Error( 'Replacing text with unblock message failed' );
 		}
 		return matches[ 0 ];
 	}
@@ -283,7 +221,7 @@ export class UnblockReviewWikitext {
 	 * @param {string} wikitext - The wikitext of the page.
 	 * @param {string} paramsAndReason - The username and reason, or reason, identifying the request.
 	 * @param {boolean} hasUsernameParameter - Whether the request includes a separate username parameter.
-	 * @param {{index: number, count: number}} [targetRequestPosition] - The clicked request's position among open requests.
+	 * @param {{index: number, count: number}} targetRequestPosition - The clicked request's position among open requests.
 	 * @return {string} Updated wikitext.
 	 */
 	processWaitForUserResponse( wikitext, paramsAndReason, hasUsernameParameter, targetRequestPosition ) {
@@ -303,7 +241,7 @@ export class UnblockReviewWikitext {
 	 * @param {string} paramsAndReason - Rendered reason identifying the request.
 	 * @param {string} blockingAdmin - The blocking administrator.
 	 * @param {boolean} hasUsernameParameter - Whether the request has a separate username parameter.
-	 * @param {{index: number, count: number}} [targetRequestPosition] - The clicked request's position among open requests.
+	 * @param {{index: number, count: number}} targetRequestPosition - The clicked request's position among open requests.
 	 * @return {string} Updated wikitext.
 	 */
 	processWaitForBlockingAdmin( wikitext, paramsAndReason, blockingAdmin, hasUsernameParameter, targetRequestPosition ) {
@@ -386,7 +324,7 @@ export class UnblockReviewWikitext {
 	 * @param {string} wikitext - The wikitext of the page.
 	 * @param {string} paramsAndReason - The username and reason, or reason, identifying the request.
 	 * @param {boolean} hasUsernameParameter - Whether the request includes a separate username parameter.
-	 * @param {{index: number, count: number}} [targetRequestPosition] - The clicked request's position among open requests.
+	 * @param {{index: number, count: number}} targetRequestPosition - The clicked request's position among open requests.
 	 * @return {string} Updated wikitext.
 	 */
 	processUnpause( wikitext, paramsAndReason, hasUsernameParameter, targetRequestPosition ) {
@@ -470,82 +408,37 @@ export class UnblockReviewWikitext {
 	 * @param {string} paramsAndReason - Rendered username and reason, or reason, identifying the request.
 	 * @param {boolean} hasUsernameParameter - Whether the request has a separate username parameter.
 	 * @param {boolean} unpausing - Whether the lookup is for removing an idletimestamp.
-	 * @param {{index: number, count: number}} [targetRequestPosition] - The clicked request's position among open requests.
+	 * @param {{index: number, count: number}} targetRequestPosition - The clicked request's position among open requests.
 	 * @return {{start: number, closePos: number}} The opening and closing positions of the template.
 	 */
 	getUnblockTemplateRange( wikitext, paramsAndReason, hasUsernameParameter, unpausing, targetRequestPosition ) {
-		const fullParamsAndReason = paramsAndReason;
-		paramsAndReason = paramsAndReason.split( '\n' )[ 0 ];
-		let matches;
-		if ( targetRequestPosition !== undefined ) {
-			const targetRange = this.getPositionedOpenRequestRange( wikitext, targetRequestPosition );
-			const targetText = wikitext.slice( targetRange.start, targetRange.end );
-			if ( unpausing && !/\|\s*idletimestamp\s*=\s*\d{14}/i.test( targetText ) ) {
-				throw new Error( 'The clicked request does not have an idletimestamp parameter. Refusing to edit.' );
+		const targetRange = this.getPositionedOpenRequestRange( wikitext, targetRequestPosition );
+		const targetText = wikitext.slice( targetRange.start, targetRange.end );
+		if ( unpausing && !/\|\s*idletimestamp\s*=\s*\d{14}/i.test( targetText ) ) {
+			throw new Error( 'The clicked request does not have an idletimestamp parameter. Refusing to edit.' );
+		}
+		if ( hasUsernameParameter ) {
+			const matches = unpausing ?
+				this.getUsernameUnpauseMatches( wikitext, paramsAndReason, true ) :
+				this.getUsernameRequestMatches( wikitext, paramsAndReason, true );
+			if ( !matches.some( ( match ) => match.index === targetRange.start ) ) {
+				throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
 			}
-			if ( hasUsernameParameter ) {
-				matches = unpausing ?
-					this.getUsernameUnpauseMatches( wikitext, fullParamsAndReason, true ) :
-					this.getUsernameRequestMatches( wikitext, fullParamsAndReason, true );
-				matches = matches.filter( ( match ) => match.index === targetRange.start );
-				if ( matches.length === 0 ) {
-					throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
-				}
-			} else if ( paramsAndReason.startsWith( 'Please provide a reason as to why you should be unblocked' ) ) {
-				const emptyReasonTemplate = unpausing ?
-					/^\{\{\s*unblock(?=\s*(?:\||\}\}))/i :
-					/^\{\{\s*unblock\s*\}\}/i;
-				if ( !emptyReasonTemplate.test( targetText ) ) {
-					throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
-				}
-			} else {
-				const reasonPrefix = targetText.match( /^\{\{\s*[^|}]+\|\s*(?:(?:reason|1|2)\s*=\s*)?/i );
-				if ( !reasonPrefix ||
-					this.matchPositionedAppealReason( targetText.slice( reasonPrefix[ 0 ].length ), fullParamsAndReason ) === null ) {
-					throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
-				}
+		} else if ( paramsAndReason.split( '\n' )[ 0 ].startsWith( 'Please provide a reason as to why you should be unblocked' ) ) {
+			const emptyReasonTemplate = unpausing ?
+				/^\{\{\s*unblock(?=\s*(?:\||\}\}))/i :
+				/^\{\{\s*unblock\s*\}\}/i;
+			if ( !emptyReasonTemplate.test( targetText ) ) {
+				throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
 			}
-			return { start: targetRange.start, closePos: targetRange.end - 2 };
-		} else if ( !hasUsernameParameter && paramsAndReason.startsWith( 'Please provide a reason as to why you should be unblocked' ) ) {
-			const nowikiRanges = this.getNowikiRanges( wikitext );
-			const pattern = unpausing ?
-				/\{\{\s*Unblock(?=\s*(?:\||\}\}))/gi :
-				/\{\{Unblock\}\}/gi;
-			matches = [ ...wikitext.matchAll( pattern ) ].filter(
-				( match ) => !this.isInsideNowiki( match.index, nowikiRanges )
-			);
-			if ( unpausing ) {
-				matches = matches.filter( ( match ) => {
-					const range = this.getTemplateRangeAt( wikitext, match.index, nowikiRanges );
-					return /\|\s*idletimestamp\s*=\s*\d{14}/i.test(
-						wikitext.slice( match.index, range.closePos + 2 )
-					);
-				} );
-			}
-		} else if ( hasUsernameParameter && unpausing ) {
-			matches = this.getUsernameUnpauseMatches( wikitext, paramsAndReason );
-		} else if ( hasUsernameParameter ) {
-			matches = this.getUsernameRequestMatches( wikitext, paramsAndReason );
 		} else {
-			const initialText = this.leftHalfFinder.getLeftHalfOfUnblockTemplate( wikitext, paramsAndReason );
-			const pattern = new RegExp(
-				this.escapeRegExp( initialText ) + '(' + this.getAppealReasonPattern( paramsAndReason ) + ')',
-				'g'
-			);
-			const nowikiRanges = this.getNowikiRanges( wikitext );
-			matches = [ ...wikitext.matchAll( pattern ) ].filter(
-				( match ) => !this.isInsideNowiki( match.index, nowikiRanges )
-			);
+			const reasonPrefix = targetText.match( /^\{\{\s*[^|}]+\|\s*(?:(?:reason|1|2)\s*=\s*)?/i );
+			if ( !reasonPrefix ||
+				this.matchPositionedAppealReason( targetText.slice( reasonPrefix[ 0 ].length ), paramsAndReason ) === null ) {
+				throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
+			}
 		}
-		if ( matches.length > 1 ) {
-			throw new Error( 'Too many matching unblock templates found' );
-		}
-		if ( matches.length === 0 ) {
-			throw new Error( 'Searching for target text failed' );
-		}
-
-		const nowikiRanges = this.getNowikiRanges( wikitext );
-		return this.getTemplateRangeAt( wikitext, matches[ 0 ].index, nowikiRanges );
+		return { start: targetRange.start, closePos: targetRange.end - 2 };
 	}
 
 	getPositionedOpenRequestRange( wikitext, targetRequestPosition ) {
