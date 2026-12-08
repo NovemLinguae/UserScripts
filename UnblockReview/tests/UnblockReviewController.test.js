@@ -285,7 +285,6 @@ describe( 'UnblockReviewController', () => {
 		}
 	} );
 
-
 	test( 'An unsuccessful edit response does not reload or discard the reason', async () => {
 		const html = `<div class="user-block unblock"><div></div><hr><p>Request reason</p><div>Request reason</div></div>`;
 		const postWithToken = jest.fn().mockResolvedValue( { edit: { result: 'Failure', code: 'spam' } } );
