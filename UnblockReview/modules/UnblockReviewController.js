@@ -225,14 +225,16 @@ export class UnblockReviewController {
 		return '';
 	}
 
-	getAppealText( element ) {
+	getAppealText( element, compensate = true ) {
 		const copy = element.cloneNode( true );
 		// Remove interface controls that are not part of the wikitext.
 		const controls = copy.querySelectorAll( '.ext-discussiontools-init-replylink-buttons, .ext-checkuser-tempaccount-reveal-ip-button, .ext-checkuser-tempaccount-reveal-ip' );
 		for ( let i = 0; i < controls.length; i++ ) {
 			controls[ i ].remove();
 		}
-		this.compensateForDisplayScripts( copy );
+		if ( compensate ) {
+			this.compensateForDisplayScripts( copy );
+		}
 		return copy.textContent.trim();
 	}
 
@@ -262,7 +264,7 @@ export class UnblockReviewController {
 		}
 	}
 
-	getAppealReason( hrEl, hasUsernameParameter ) {
+	getAppealReason( hrEl, hasUsernameParameter, compensate = true ) {
 		const reasonHeader = hrEl.nextElementSibling;
 		const reasonElement = reasonHeader && reasonHeader.nextElementSibling;
 		let appealReason;
@@ -274,29 +276,76 @@ export class UnblockReviewController {
 			if ( reasonElement.tagName === 'DIV' && usernameLink && usernameLink.tagName === 'A' &&
 				reasonLabel && reasonLabel.tagName === 'B' && usernameReason && usernameReason.tagName === 'DIV' ) {
 				const username = usernameLink.textContent.trim();
-				const reason = this.getAppealText( usernameReason );
+				const reason = this.getAppealText( usernameReason, compensate );
 				if ( username && reason ) {
 					appealReason = username + '|' + reason;
 				}
 			}
 		} else if ( !hasUsernameParameter && reasonElement ) {
-			appealReason = this.getAppealText( reasonElement );
+			appealReason = this.getAppealText( reasonElement, compensate );
 		}
 		return appealReason;
 	}
 
-	getOnHoldAppealReason( hrEl ) {
+	getOnHoldAppealReason( hrEl, compensate = true ) {
 		for ( let element = hrEl.nextElementSibling; element; element = element.nextElementSibling ) {
 			const label = element.tagName === 'P' && element.querySelector( 'b' );
 			if ( label && /^Request reason:?$/i.test( label.textContent.trim() ) ) {
 				const reason = element.nextElementSibling;
 				if ( reason && reason.tagName === 'DIV' ) {
-					return this.getAppealText( reason );
+					return this.getAppealText( reason, compensate );
 				}
 				return undefined;
 			}
 		}
 		return undefined;
+	}
+
+	async validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter, onHold = false ) {
+		let response;
+		try {
+			const range = new UnblockReviewWikitext().getPositionedOpenRequestRange( wikitext, requestPosition );
+			response = await ( new mw.Api() ).post( {
+				action: 'parse',
+				format: 'json',
+				formatversion: 2,
+				prop: 'text',
+				parser: 'parsoid',
+				title: mw.config.get( 'wgPageName' ).replace( /_/g, ' ' ),
+				disablelimitreport: 1,
+				text: wikitext.slice( range.start, range.end )
+			} );
+		} catch ( e ) {
+			mw.notify( 'UnblockReview error: unable to parse selected unblock request: ' + ( e && e.message || String( e ) ), { type: 'error' } );
+			return false;
+		}
+		if ( response && response.error ) {
+			mw.notify( 'UnblockReview error: unable to parse selected unblock request: ' +
+				( response.error.info || response.error.code || JSON.stringify( response.error ) ), { type: 'error' } );
+			return false;
+		}
+		if ( !response || !response.parse || typeof response.parse.text !== 'string' || !response.parse.text ) {
+			mw.notify( 'UnblockReview error: invalid parse response for selected unblock request.', { type: 'error' } );
+			return false;
+		}
+		const parsed = document.createElement( 'template' );
+		parsed.innerHTML = response.parse.text;
+		const requests = Array.from( parsed.content.querySelectorAll( 'div.user-block' ) )
+			.filter( ( element ) => this.isOpenUnblockRequest( element ) );
+		if ( requests.length !== 1 ||
+			requests[ 0 ].classList.contains( 'unblock-un' ) !== hasUsernameParameter ||
+			requests[ 0 ].classList.contains( 'unblock-on-hold' ) !== onHold ) {
+			mw.notify( 'UnblockReview error: parsed unblock request has an unexpected structure. Refusing to edit.', { type: 'error' } );
+			return false;
+		}
+		const hr = requests[ 0 ].querySelector( 'hr' );
+		const parsedReason = hr && ( onHold ? this.getOnHoldAppealReason( hr, false ) : this.getAppealReason( hr, hasUsernameParameter, false ) );
+		const normalize = ( text ) => text.replace( /\s+/g, ' ' ).trim();
+		if ( typeof parsedReason !== 'string' || normalize( parsedReason ) !== normalize( appealReason ) ) {
+			mw.notify( 'UnblockReview error: parsed unblock request reason did not match the page. Refusing to edit.', { type: 'error' } );
+			return false;
+		}
+		return true;
 	}
 
 	addListeners( container, hrEl, hasUsernameParameter, onHold = false ) {
@@ -343,6 +392,9 @@ export class UnblockReviewController {
 				const updatedWikitext = unblockReview.processWaitForBlockingAdmin(
 					wikitext, appealReason, selectedAdmin.trim(), hasUsernameParameter, requestPosition
 				);
+				if ( !await this.validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter ) ) {
+					return;
+				}
 				if ( await this.editPage( title, updatedWikitext, 'Putting unblock request on hold' + this.ADVERT ) ) {
 					window.location.reload( true );
 				}
@@ -368,6 +420,9 @@ export class UnblockReviewController {
 			const updatedWikitext = onHold ?
 				unblockReview.processRemoveHold( wikitext, appealReason, requestPosition ) :
 				unblockReview.processUnpause( wikitext, appealReason, hasUsernameParameter, requestPosition );
+			if ( !await this.validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter, onHold ) ) {
+				return;
+			}
 			if ( await this.editPage( title, updatedWikitext, ( onHold ? 'Taking unblock request off hold' : 'Unpausing unblock request' ) + this.ADVERT ) ) {
 				window.location.reload( true );
 			}
@@ -418,6 +473,9 @@ export class UnblockReviewController {
 				await this.logRequestSelectionError( e, 'wait-user', appealReason, container );
 				return;
 			}
+			if ( !await this.validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter ) ) {
+				return;
+			}
 			const result = await this.editPage( title, updatedWikitext, 'Pausing unblock request' + this.ADVERT );
 			if ( !result ) {
 				return;
@@ -462,6 +520,9 @@ export class UnblockReviewController {
 			return;
 		}
 
+		if ( !await this.validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter ) ) {
+			return;
+		}
 		const acceptingOrDeclining = ( acceptOrDecline === 'accept' ? 'Accepting' : 'Declining' );
 		const editSummary = acceptingOrDeclining + ' unblock request' + this.ADVERT;
 		if ( await this.editPage( title, wikitext2, editSummary ) ) {

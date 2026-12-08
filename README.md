@@ -16,7 +16,7 @@ User scripts in folders are more complex scripts usually spanning multiple files
 
 - Install unit tests by running `npm update` in applicable subdirectories. Then run the tests with `npm test`. Unit tests are run in CI and should always be passing before merging to the master branch.
 - To run the shared deploy script tests, install dependencies and run `npm test` in the `deploy-script` folder.
-- UnblockReview parse tests replay synthetic MediaWiki Parsoid responses offline, including complete self-written request fixtures wired into the controller harness. To refresh them, run `npm run record-parse-fixtures` in the `UnblockReview` folder (requires network access), then review the fixture diff. The fixtures use only self-written text, not copied unblock templates.
+- UnblockReview parse fixtures replay synthetic reason snippets from MediaWiki Parsoid offline; they do not contain complete rendered unblock templates. To refresh them, run `npm run record-parse-fixtures` in the `UnblockReview` folder (requires network access), then review the fixture diff. Controller tests use explicitly mocked complete-request HTML for parser validation.
 
 # Deploying
 

@@ -12,10 +12,12 @@ import { readFileSync } from 'fs';
  * @param {string} html Rendered unblock-request HTML, before main.js adds UnblockReview HTML.
  * @param {string} [action='decline'] The review action to simulate. The registered handler is called directly; no click event is dispatched.
  * @param {Object} [options={}] Overrides for the relevant user, API, and prompt.
- * @return {Object} Mocks for assertions: mw (including notifications and API methods), postWithToken (the edit API spy), windowMock (including the reload spy), and parseGet (the replayed action=parse spy).
+ * @return {Object} Mocks for assertions, including the edit and parse API spies.
  */
 async function clickReviewButton( wikitext, html, action = 'decline', options = {} ) {
 	document.body.innerHTML = html;
+	const originalHtml = document.createElement( 'template' );
+	originalHtml.innerHTML = html;
 	let ready;
 	const clickHandlers = new WeakMap();
 	const unpauseClickHandlers = new WeakMap();
@@ -54,6 +56,17 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 	const get = options.get || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { '*': wikitext } ] } } } } );
 	const revisionGet = options.revisionGet || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { revid: 1 } ] } } } } );
 	const parseGet = options.parseGet || jest.fn( getRecordedParseResponse );
+	// Legacy controller cases supply their own rendered HTML rather than recorded parse responses.
+	const parsePost = options.parsePost || jest.fn( async () => {
+		const control = options.buttonSelector ?
+			document.querySelector( options.buttonSelector ) : document.querySelector( '.unblock-review' );
+		const index = Array.from( document.querySelectorAll( 'div.user-block' ) ).indexOf( control.closest( 'div.user-block' ) );
+		const request = originalHtml.content.querySelectorAll( 'div.user-block' )[ index ].cloneNode( true );
+		Array.from( request.querySelectorAll( 'span.localcomments[title]' ) ).forEach( ( element ) => {
+			element.textContent = element.getAttribute( 'title' );
+		} );
+		return { parse: { text: request.outerHTML } };
+	} );
 	const mw = {
 		config: { get: ( key ) => ( {
 			wgNamespaceNumber: 3,
@@ -74,6 +87,7 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 				}
 				return get( params );
 			};
+			this.post = parsePost;
 			this.postWithToken = postWithToken;
 		},
 		notify: jest.fn()
@@ -139,7 +153,7 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 			);
 		}
 	}
-	return { mw, postWithToken, windowMock, revisionGet, parseGet };
+	return { mw, postWithToken, windowMock, revisionGet, parseGet, parsePost };
 }
 
 describe( 'UnblockReviewController', () => {
@@ -307,7 +321,7 @@ describe( 'UnblockReviewController', () => {
 		expect( postWithToken ).not.toHaveBeenCalled();
 	} );
 
-	test( 'Replays recorded complete-request parse responses through the harness', async () => {
+	test( 'Replays a recorded reason parse response through the harness', async () => {
 		const { mw, parseGet } = await clickReviewButton( '', '<div></div>', 'none' );
 		const api = new mw.Api();
 		const request = requestFor( '{{u|Example}} I used a second account by mistake and have stopped.' );
@@ -315,6 +329,106 @@ describe( 'UnblockReviewController', () => {
 		expect( parseGet ).toHaveBeenCalledWith( request );
 		expect( response.parse.text ).toContain( 'I used a second account by mistake and have stopped.' );
 		await expect( api.get( requestFor( 'Not recorded.' ) ) ).rejects.toThrow( 'found 0' );
+	} );
+
+	test( 'Parses the selected complete request before declining it', async () => {
+		const selected = '{{unblock|reason=Please reconsider.}}';
+		const html = `<div class="user-block unblock"><div></div><hr><p>Request reason</p><div>Other request</div></div>
+			<div id="target" class="user-block unblock"><div></div><hr><p>Request reason</p><div>Please reconsider.</div></div>`;
+		const parsePost = jest.fn().mockResolvedValue( { parse: { text:
+			'<div class="user-block unblock"><div></div><hr><p>Request reason</p><div>Please reconsider.</div></div>'
+		} } );
+		const { mw, postWithToken } = await clickReviewButton(
+			'{{unblock|reason=Other request}}\n' + selected, html, 'decline',
+			{ buttonSelector: '#target .unblock-review-decline', parsePost }
+		);
+		expect( parsePost ).toHaveBeenCalledWith( requestFor( selected ) );
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+			text: expect.stringContaining( '{{unblock reviewed|decline=' )
+		} ) );
+	} );
+
+	test( 'Validates a decline using a recorded Parsoid reason in a mocked request', async () => {
+		const reason = 'Please reconsider my block.';
+		const selected = '{{unblock|reason=' + reason + '}}';
+		const parsePost = jest.fn( async ( request ) => {
+			expect( request ).toEqual( requestFor( selected ) );
+			const response = await getRecordedParseResponse( requestFor( reason ) );
+			return { parse: { text:
+				'<div class="user-block unblock"><div></div><hr><p>Reason</p><div>' +
+					response.parse.text + '</div></div>'
+			} };
+		} );
+		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Please reconsider my block.</div></div>';
+		const { mw, postWithToken } = await clickReviewButton( selected, html, 'decline', { parsePost } );
+		expect( parsePost ).toHaveBeenCalledTimes( 1 );
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+			text: expect.stringContaining( '{{unblock reviewed|decline=' )
+		} ) );
+	} );
+
+	test.each( [ 'accept', 'decline', 'wait', 'wait-admin', 'unpause', 'unpause-on-hold' ] )(
+		'Refuses the %s action when parsing fails', async ( action ) => {
+			const onHold = action === 'unpause-on-hold';
+			const paused = action === 'unpause';
+			const html = `<div class="user-block unblock ${ onHold ? 'unblock-on-hold' : '' }"
+				${ paused ? `data-mw='{"parts":[{"template":{"target":{"wt":"unblock"},"params":{"idletimestamp":{"wt":"1"}}}}]}'` : '' }>
+				<div></div><hr><p><b>Request reason</b>:</p><div>Request reason</div></div>`;
+			const wikitext = onHold ? '{{Unblock on hold|1=Admin|2=Request reason|3=Reviewer}}' :
+				`{{unblock|reason=Request reason${ paused ? '|idletimestamp=20261119101555' : '' }}}}`;
+			const parsePost = jest.fn().mockRejectedValue( new Error( 'API unavailable' ) );
+			const { mw, postWithToken, windowMock } = await clickReviewButton(
+				wikitext, html, onHold ? 'unpause' : action,
+				{ parsePost, prompt: jest.fn().mockReturnValue( 'Admin' ) }
+			);
+			expect( parsePost ).toHaveBeenCalledTimes( 1 );
+			expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'API unavailable' ), { type: 'error' } );
+			expect( postWithToken ).not.toHaveBeenCalled();
+			expect( windowMock.location.reload ).not.toHaveBeenCalled();
+		}
+	);
+
+	test.each( [
+		[ 'different reason', { parse: { text: '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Different</div></div>' } } ],
+		[ 'missing reason', { parse: { text: '<div class="user-block unblock"><hr></div>' } } ],
+		[ 'multiple requests', { parse: { text: '<div class="user-block unblock"></div><div class="user-block unblock"></div>' } } ],
+		[ 'wrong request type', { parse: { text: '<div class="user-block unblock unblock-un"></div>' } } ],
+		[ 'API error', { error: { code: 'parse-error' } } ],
+		[ 'missing HTML', { parse: {} } ]
+	] )( 'Refuses a decline with %s in the parse response', async ( description, response ) => {
+		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Request reason</div></div>';
+		const parsePost = jest.fn().mockResolvedValue( response );
+		const { mw, postWithToken } = await clickReviewButton( '{{unblock|reason=Request reason}}', html, 'decline', { parsePost } );
+		expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'UnblockReview error:' ), { type: 'error' } );
+		expect( postWithToken ).not.toHaveBeenCalled();
+	} );
+
+	test( 'Refuses to unpause an on-hold request when its parsed reason differs', async () => {
+		const html = '<div class="user-block unblock unblock-on-hold"><div></div><hr><p><b>Request reason</b>:</p><div>Request reason</div></div>';
+		const parsePost = jest.fn().mockResolvedValue( { parse: { text:
+			'<div class="user-block unblock unblock-on-hold"><div></div><hr><p><b>Request reason</b>:</p><div>Different</div></div>'
+		} } );
+		const { mw, postWithToken } = await clickReviewButton(
+			'{{Unblock on hold|1=Admin|2=Request reason|3=Reviewer}}', html, 'unpause', { parsePost }
+		);
+		expect( parsePost ).toHaveBeenCalledTimes( 1 );
+		expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'did not match' ), { type: 'error' } );
+		expect( postWithToken ).not.toHaveBeenCalled();
+	} );
+
+	test( 'Refuses a username request when the parsed username differs', async () => {
+		const html = '<div class="user-block unblock unblock-un"><div></div><hr><p>Username</p><div><a>Alex</a></div><b>Reason</b><div>Request reason</div></div>';
+		const parsePost = jest.fn().mockResolvedValue( { parse: { text:
+			'<div class="user-block unblock unblock-un"><div></div><hr><p>Username</p><div><a>Other</a></div><b>Reason</b><div>Request reason</div></div>'
+		} } );
+		const { mw, postWithToken } = await clickReviewButton(
+			'{{unblock-un|Alex|Request reason}}', html, 'decline', { parsePost }
+		);
+		expect( parsePost ).toHaveBeenCalledTimes( 1 );
+		expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'did not match' ), { type: 'error' } );
+		expect( postWithToken ).not.toHaveBeenCalled();
 	} );
 
 	test( 'Clicking decline reads all rendered reason text and saves the reviewed request', async () => {
