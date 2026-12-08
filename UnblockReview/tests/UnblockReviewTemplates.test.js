@@ -1,5 +1,17 @@
 import { UnblockReviewTemplates } from '../modules/UnblockReviewTemplates.js';
 
+describe( 'isRenderedTemplatePart', () => {
+	test.each( [
+		[ '{{request edit}}', true ],
+		[ '@Example:', true ],
+		[ 'ordinary text', false ],
+		[ '{{request|edit}}', false ],
+		[ '@Example', false ]
+	] )( 'Recognizes rendered template parts: %s', ( part, expected ) => {
+		expect( UnblockReviewTemplates.isRenderedTemplatePart( part ) ).toBe( expected );
+	} );
+} );
+
 describe( 'getPingPattern', () => {
 	const escapeRegExp = ( text ) => text.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
 

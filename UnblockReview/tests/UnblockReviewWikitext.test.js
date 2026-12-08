@@ -86,6 +86,38 @@ describe( 'processRemoveHold', () => {
 } );
 
 describe( 'processAcceptOrDecline( wikitext, paramsAndReason, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline )', () => {
+	test( 'Declines a long selected request and validates its entire reason', () => {
+		const text = 'Please reconsider this request. '.repeat( 600 );
+		const reason = '<small>Introduction.</small>{{pb}}\n' + text + '[[User:Example|Example]]';
+		const rendered = 'Introduction.\n' + text + 'Example';
+		const wikitext = '{{unblock|reason=' + reason + '}}';
+		const position = { index: 0, count: 1 };
+		expect( unblockReview.processAcceptOrDecline(
+			wikitext, rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline', false, position
+		) ).toBe( '{{unblock reviewed|decline=No. ~~~~|1=' + reason + '}}' );
+		expect( () => unblockReview.processAcceptOrDecline(
+			wikitext, rendered.replace( /Example$/, 'Someone else' ), 'No.', DEFAULT_DECLINE_REASON, 'decline', false, position
+		) ).toThrow( 'clicked request reason did not match its wikitext' );
+	} );
+
+	test( 'Declines a long selected request without word characters', () => {
+		const reason = '!'.repeat( 18000 );
+		expect( unblockReview.processAcceptOrDecline(
+			'{{unblock|reason=' + reason + '}}', reason, 'No.', DEFAULT_DECLINE_REASON, 'decline',
+			false, { index: 0, count: 1 }
+		) ).toBe( '{{unblock reviewed|decline=No. ~~~~|1=' + reason + '}}' );
+	} );
+
+	test( 'Matches rendered templates and pings across long request chunks', () => {
+		const text = 'Please reconsider this request. '.repeat( 20 );
+		const reason = text + '{{ping|Example}} and {{tl|request edit}}.';
+		const rendered = text + '@Example: and {{request edit}}.';
+		expect( unblockReview.processAcceptOrDecline(
+			'{{unblock|reason=' + reason + '}}', rendered, 'No.', DEFAULT_DECLINE_REASON, 'decline',
+			false, { index: 0, count: 1 }
+		) ).toBe( '{{unblock reviewed|decline=No. ~~~~|1=' + reason + '}}' );
+	} );
+
 	test.each( [ 'syntaxhighlight', 'source' ] )(
 		'Ignores %s examples and preserves their indentation', ( tag ) => {
 			const example = `<${ tag } lang="wikitext">\n:{{unblock|reason=Please reconsider.}}\n</${ tag }>`;

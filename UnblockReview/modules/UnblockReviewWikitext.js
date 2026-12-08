@@ -99,13 +99,50 @@ export class UnblockReviewWikitext {
 			throw new Error( 'The clicked request does not contain a matching reason parameter. Refusing to edit.' );
 		}
 		const targetReason = targetText.slice( reasonPrefix[ 0 ].length );
-		const reasonPattern = new RegExp(
-			'^' + this.getAppealReasonPattern( paramsAndReason, false, true )
-		);
-		if ( !reasonPattern.test( targetReason ) ) {
+		if ( this.matchPositionedAppealReason( targetReason, paramsAndReason ) === null ) {
 			throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
 		}
 		return reasonPrefix[ 0 ];
+	}
+
+	/**
+	 * Match the complete rendered reason in bounded pieces to avoid oversized regexes.
+	 */
+	matchPositionedAppealReason( wikitext, appealReason ) {
+		const normalized = appealReason.replace( /\s+/g, ' ' );
+		const parts = this.splitRenderedReason( normalized );
+		const chunks = [];
+		let chunk = '';
+		for ( const part of parts ) {
+			if ( UnblockReviewTemplates.isRenderedTemplatePart( part ) ) {
+				chunk += part;
+				continue;
+			}
+			const characters = Array.from( part );
+			for ( let i = 0; i < characters.length; i++ ) {
+				chunk += characters[ i ];
+				// Prefer a boundary within a word, away from markup and special rendered tokens.
+				if ( i + 1 < characters.length && ( chunk.length >= 512 ||
+					( chunk.length >= 256 && /[\p{L}\p{N}]/u.test( characters[ i ] ) &&
+						/[\p{L}\p{N}]/u.test( characters[ i + 1 ] ) ) ) ) {
+					chunks.push( chunk );
+					chunk = '';
+				}
+			}
+		}
+		if ( chunk ) {
+			chunks.push( chunk );
+		}
+		let offset = 0;
+		for ( const piece of chunks ) {
+			const pattern = new RegExp( '^' + this.getAppealReasonPattern( piece, false, true ) );
+			const match = pattern.exec( wikitext.slice( offset ) );
+			if ( !match ) {
+				return null;
+			}
+			offset += match[ 0 ].length;
+		}
+		return wikitext.slice( 0, offset );
 	}
 
 	/**
@@ -209,24 +246,22 @@ export class UnblockReviewWikitext {
 					match.index < targetRequestRange.end
 				);
 			}
+		} else if ( targetRequestRange ) {
+			const searchText = wikitext.slice( targetRequestRange.start, targetRequestRange.end );
+			const matchedReason = this.matchPositionedAppealReason( searchText.slice( initialText.length ), paramsAndReason );
+			matches = matchedReason === null ? [] : [
+				Object.assign( [ initialText + matchedReason, matchedReason ], { index: targetRequestRange.start } )
+			];
 		} else {
 			const regEx = new RegExp(
 				this.escapeRegExp( initialText ) + '(' +
-					this.getAppealReasonPattern( paramsAndReason, false, Boolean( targetRequestRange ) ) + ')',
+					this.getAppealReasonPattern( paramsAndReason ) + ')',
 				'g'
 			);
-			const searchText = targetRequestRange ?
-				wikitext.slice( targetRequestRange.start, targetRequestRange.end ) :
-				wikitext;
-			const nowikiRanges = this.getNowikiRanges( searchText );
-			matches = [ ...searchText.matchAll( regEx ) ].filter(
+			const nowikiRanges = this.getNowikiRanges( wikitext );
+			matches = [ ...wikitext.matchAll( regEx ) ].filter(
 				( match ) => !this.isInsideNowiki( match.index, nowikiRanges )
 			);
-			if ( targetRequestRange ) {
-				matches.forEach( ( match ) => {
-					match.index += targetRequestRange.start;
-				} );
-			}
 		}
 		if ( targetRequestRange ) {
 			if ( matches.length === 0 ) {
@@ -465,10 +500,8 @@ export class UnblockReviewWikitext {
 				}
 			} else {
 				const reasonPrefix = targetText.match( /^\{\{\s*[^|}]+\|\s*(?:(?:reason|1|2)\s*=\s*)?/i );
-				const reasonPattern = new RegExp(
-					'^' + this.getAppealReasonPattern( fullParamsAndReason, false, true )
-				);
-				if ( !reasonPrefix || !reasonPattern.test( targetText.slice( reasonPrefix[ 0 ].length ) ) ) {
+				if ( !reasonPrefix ||
+					this.matchPositionedAppealReason( targetText.slice( reasonPrefix[ 0 ].length ), fullParamsAndReason ) === null ) {
 					throw new Error( 'The clicked request reason did not match its wikitext. Refusing to edit.' );
 				}
 			}

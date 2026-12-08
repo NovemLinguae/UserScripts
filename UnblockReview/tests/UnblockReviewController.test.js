@@ -449,6 +449,21 @@ I now understand that Wikipedia is an encyclopedia. This is my 5th time request 
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
 	} );
 
+	test( 'Declines a very long rendered unblock-wizard request', async () => {
+		const text = 'Please reconsider this request. '.repeat( 600 );
+		const reason = '<small>The unblock wizard.</small>{{pb}}\n' + text + '[[User:Example|Example]]';
+		const wikitext = '{{unblock|reason=' + reason + '}}';
+		const html = '<div class="user-block unblock"><div></div><hr><p>Request reason</p><div>' +
+			'<small>The unblock wizard.</small><div class="paragraphbreak"></div>\n' + text +
+			'<a>Example</a></div></div>';
+		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { reason: 'No.' } );
+
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+			text: '{{unblock reviewed|decline=No. ~~~~|1=' + reason + '}}'
+		} ) );
+	} );
+
 	test( 'Declines an unblock-wizard request containing an unlabeled external link', async () => {
 		const reason = `<small>The following request was written through the [[Wikipedia:Unblock wizard|unblock wizard]].</small>{{pb}}
 '''''Can you explain, in your own words, what you were blocked for?'''''{{pb}}

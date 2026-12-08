@@ -2,8 +2,24 @@
  * Detect specific templates in HTML and match them to wikitext.
  */
 export class UnblockReviewTemplates {
+	/**
+	 * Split rendered reason text around template links and {{ping}} output, retaining the matched parts.
+	 *
+	 * @param {string} reason - The rendered appeal reason.
+	 * @return {string[]} Plain text and rendered template parts, including empty strings.
+	 */
 	static splitRenderedReason( reason ) {
 		return reason.split( /(\{\{[^{}|\n]+\}\}|@[^@:\n{}[\]<>|]+:)/g );
+	}
+
+	/**
+	 * Check whether a part is a rendered template link or {{ping}} output.
+	 *
+	 * @param {string} part - A part of the rendered appeal reason.
+	 * @return {boolean} Whether the entire part matches a supported rendered template form.
+	 */
+	static isRenderedTemplatePart( part ) {
+		return /^\{\{[^{}|\n]+\}\}$|^@[^@:\n{}[\]<>|]+:$/.test( part );
 	}
 
 	static getTemplateOpeningPatterns() {
