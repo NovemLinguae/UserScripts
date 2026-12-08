@@ -55,6 +55,9 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 	const postWithToken = options.postWithToken || jest.fn().mockResolvedValue( { edit: { result: 'Success', newrevid: 2 } } );
 	const get = options.get || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { '*': wikitext } ] } } } } );
 	const revisionGet = options.revisionGet || jest.fn().mockResolvedValue( { query: { pages: { 1: { revisions: [ { revid: 1 } ] } } } } );
+	const errorLogGet = options.errorLogGet || jest.fn().mockResolvedValue( {
+		query: { pages: { 2: { revisions: [ { '*': '' } ] } } }
+	} );
 	// Legacy controller cases supply their own rendered HTML rather than recorded parse responses.
 	const parsePost = options.parsePost || ( options.recordedParse ? jest.fn( getRecordedParseResponse ) : jest.fn( async () => {
 		const control = options.buttonSelector ?
@@ -71,7 +74,9 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 			wgNamespaceNumber: 3,
 			wgPageName: 'User_talk:Example',
 			wgRelevantUserName: options.user,
-			wgCurRevisionId: options.revisionId === undefined ? 1 : options.revisionId
+			wgCurRevisionId: options.revisionId === undefined ? 1 : options.revisionId,
+			wgRevisionId: 123,
+			wgServer: 'https://en.wikipedia.org'
 		} )[ key ] },
 		loader: { using: () => Promise.resolve() },
 		util: { addCSS: jest.fn() },
@@ -79,6 +84,9 @@ async function clickReviewButton( wikitext, html, action = 'decline', options = 
 			this.get = ( params ) => {
 				if ( params.rvprop === 'ids' ) {
 					return revisionGet( params );
+				}
+				if ( params.titles === 'User:Novem Linguae/Scripts/UnblockReview/ErrorLog' ) {
+					return errorLogGet( params );
 				}
 				return get( params );
 			};
@@ -239,6 +247,59 @@ describe( 'UnblockReviewController', () => {
 		const errorLogCall = postWithToken.mock.calls.find( ( call ) => call[ 1 ].appendtext );
 
 		expect( errorLogCall[ 1 ].appendtext ).toContain( '* Error occurred in the 3rd open unblock request.' );
+	} );
+
+	test.each( [
+		[
+			'an existing report for the same revision',
+			{ query: { pages: { 2: { revisions: [ {
+				'*': '* Wikitext: [https://en.wikipedia.org/w/index.php?oldid=123&action=edit]'
+			} ] } } } }, false
+		],
+		[
+			'a report for a different revision',
+			{ query: { pages: { 2: { revisions: [ {
+				'*': '* Wikitext: [https://en.wikipedia.org/w/index.php?oldid=1234&action=edit]'
+			} ] } } } }, true
+		],
+		[ 'a missing error log page', { query: { pages: { '-1': { missing: '' } } } }, true ]
+	] )( 'Checks the error log before reporting when it has %s', async ( description, response, shouldAppend ) => {
+		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Test</div></div>';
+		const wikitext = '{{unblock|reason=Test}}\n{{unblock|reason=Test}}';
+		const errorLogGet = jest.fn().mockResolvedValue( response );
+		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { errorLogGet } );
+		expect( errorLogGet ).toHaveBeenCalledWith( {
+			format: 'json',
+			action: 'query',
+			prop: 'revisions',
+			rvprop: 'content',
+			titles: 'User:Novem Linguae/Scripts/UnblockReview/ErrorLog'
+		} );
+		expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'Open unblock request count mismatch' ), { type: 'error' } );
+		if ( shouldAppend ) {
+			expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+				appendtext: expect.stringContaining( '[https://en.wikipedia.org/w/index.php?oldid=123&action=edit]' )
+			} ) );
+		} else {
+			expect( postWithToken ).not.toHaveBeenCalled();
+		}
+	} );
+
+	test.each( [
+		[ 'API failure', jest.fn().mockRejectedValue( new Error( 'API failed' ) ) ],
+		[ 'missing wikitext', jest.fn().mockResolvedValue( { query: { pages: { 2: { revisions: [] } } } } ) ]
+	] )( 'Does not append a report when checking the error log fails: %s', async ( description, errorLogGet ) => {
+		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Test</div></div>';
+		const wikitext = '{{unblock|reason=Test}}\n{{unblock|reason=Test}}';
+		const consoleError = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		try {
+			const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { errorLogGet } );
+			expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'Open unblock request count mismatch' ), { type: 'error' } );
+			expect( consoleError ).toHaveBeenCalledWith( 'Failed to check the UnblockReview error log:', expect.any( Error ) );
+			expect( postWithToken ).not.toHaveBeenCalled();
+		} finally {
+			consoleError.mockRestore();
+		}
 	} );
 
 	test( 'An unsuccessful edit response does not reload or discard the reason', async () => {

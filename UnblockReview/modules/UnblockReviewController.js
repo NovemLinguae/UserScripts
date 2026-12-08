@@ -533,10 +533,18 @@ export class UnblockReviewController {
 
 	async logErrorToWiki( acceptDeclineReason, acceptOrDecline, errorMessage, container ) {
 		const errorLogTitle = 'User:Novem Linguae/Scripts/UnblockReview/ErrorLog';
-		const currentUser = mw.config.get( 'wgUserName' );
-		const pageTitle = mw.config.get( 'wgPageName' ).replace( /_/g, ' ' );
 		const revisionId = mw.config.get( 'wgRevisionId' );
 		const oldidLink = `${ mw.config.get( 'wgServer' ) }/w/index.php?oldid=${ revisionId }&action=edit`;
+
+		const errorLogWikitext = await this.getWikitextFromTitle( errorLogTitle );
+		const errorAlreadyLogged = errorLogWikitext.includes( '[' + oldidLink );
+		if ( errorAlreadyLogged ) {
+			return;
+		}
+
+		const currentUser = mw.config.get( 'wgUserName' );
+		const pageTitle = mw.config.get( 'wgPageName' ).replace( /_/g, ' ' );
+
 		const openUnblockRequestOrdinal = this.getOpenUnblockRequestOrdinal( container );
 		const requestDescription = openUnblockRequestOrdinal ?
 			`the ${ openUnblockRequestOrdinal } open unblock request` :
@@ -624,6 +632,20 @@ ${ acceptDeclineReason }
 		} );
 		const pageId = Object.keys( data.query.pages )[ 0 ];
 		const wikitext = data.query.pages[ pageId ].revisions[ 0 ][ '*' ];
+		return wikitext;
+	}
+
+	async getWikitextFromTitle( title ) {
+		const data = await ( new mw.Api() ).get( {
+			format: 'json',
+			action: 'query',
+			prop: 'revisions',
+			rvprop: 'content',
+			titles: title
+		} );
+		const pageId = Object.keys( data.query.pages )[ 0 ];
+		const page = data.query.pages[ pageId ];
+		const wikitext = Object.prototype.hasOwnProperty.call( page, 'missing' ) ? '' : page.revisions[ 0 ][ '*' ];
 		return wikitext;
 	}
 
