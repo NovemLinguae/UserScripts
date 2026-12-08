@@ -234,6 +234,49 @@ describe( 'UnblockReviewController', () => {
 		expect( document.querySelector( '.unblock-review-reason' ).value ).toBe( 'Text to preserve' );
 	} );
 
+	test.each( [ 1000 - 'UnblockReview error: '.length, 1000, 1001 ] )(
+		'Limits notifications and logged error messages for a %i-character error',
+		async ( length ) => {
+			const errorMessage = 'x'.repeat( length );
+			const source = '{{unblock|reason=Request reason}}';
+			const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Request reason</div></div>';
+			const processRequest = jest.spyOn( UnblockReviewWikitext.prototype, 'processAcceptOrDecline' )
+				.mockImplementation( () => {
+					throw new Error( errorMessage );
+				} );
+			try {
+				const { mw, postWithToken } = await clickReviewButton( source, html, 'decline', { reason: 'No.' } );
+				const notification = 'UnblockReview error: ' + errorMessage;
+				expect( mw.notify ).toHaveBeenCalledWith(
+					notification.length > 1000 ? notification.slice( 0, 997 ) + '...' : notification,
+					{ type: 'error' }
+				);
+				const logEntry = postWithToken.mock.calls[ 0 ][ 1 ].appendtext;
+				const loggedError = logEntry.split( 'errorMessage:\n```\n' )[ 1 ].split( '\n```' )[ 0 ];
+				expect( loggedError ).toBe( length > 1000 ? errorMessage.slice( 0, 997 ) + '...' : errorMessage );
+				expect( logEntry ).toContain( 'acceptDeclineReason:\n```\nNo.\n```' );
+			} finally {
+				processRequest.mockRestore();
+			}
+		}
+	);
+
+	test( 'Does not split an emoji when truncating a logged error message', async () => {
+		const errorMessage = 'x'.repeat( 996 ) + '😀' + 'x'.repeat( 10 );
+		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Request reason</div></div>';
+		const processRequest = jest.spyOn( UnblockReviewWikitext.prototype, 'processAcceptOrDecline' )
+			.mockImplementation( () => {
+				throw new Error( errorMessage );
+			} );
+		try {
+			const { postWithToken } = await clickReviewButton( '{{unblock|reason=Request reason}}', html );
+			const logEntry = postWithToken.mock.calls[ 0 ][ 1 ].appendtext;
+			expect( logEntry ).toContain( 'errorMessage:\n```\n' + 'x'.repeat( 996 ) + '...\n```' );
+		} finally {
+			processRequest.mockRestore();
+		}
+	} );
+
 	test( 'Error logs identify the ordinal of the clicked open unblock request', async () => {
 		const html = `<div id="first" class="user-block unblock"><div></div><hr><p>Request reason</p><div>First reason</div></div>
 			<div id="second" class="user-block unblock unblock-on-hold"><div></div><hr><p><b>Request reason</b>:</p><div>Second reason</div></div>

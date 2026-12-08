@@ -23,6 +23,18 @@ export class UnblockReviewController {
 		this.revisionId = mw.config.get( 'wgCurRevisionId' );
 	}
 
+	truncate( text ) {
+		text = String( text );
+		if ( text.length <= 1000 ) {
+			return text;
+		}
+		return text.slice( 0, 997 ).replace( /[\uD800-\uDBFF]$/, '' ) + '...';
+	}
+
+	notify( message, options ) {
+		mw.notify( this.truncate( message ), options );
+	}
+
 	async execute() {
 		const userTalkNamespace = 3;
 		if ( mw.config.get( 'wgNamespaceNumber' ) !== userTalkNamespace ) {
@@ -135,7 +147,7 @@ export class UnblockReviewController {
 		try {
 			parsedDataMw = JSON.parse( dataMw );
 		} catch ( e ) {
-			mw.notify( 'UnblockReview error: unable to parse data-mw for unblock request.', { type: 'error' } );
+			this.notify( 'UnblockReview error: unable to parse data-mw for unblock request.', { type: 'error' } );
 			return false;
 		}
 		return Array.isArray( parsedDataMw.parts ) && parsedDataMw.parts.some( ( part ) => {
@@ -319,16 +331,16 @@ export class UnblockReviewController {
 				text: wikitext.slice( range.start, range.end )
 			} );
 		} catch ( e ) {
-			mw.notify( 'UnblockReview error: unable to parse selected unblock request: ' + ( e && e.message || String( e ) ), { type: 'error' } );
+			this.notify( 'UnblockReview error: unable to parse selected unblock request: ' + ( e && e.message || String( e ) ), { type: 'error' } );
 			return false;
 		}
 		if ( response && response.error ) {
-			mw.notify( 'UnblockReview error: unable to parse selected unblock request: ' +
+			this.notify( 'UnblockReview error: unable to parse selected unblock request: ' +
 				( response.error.info || response.error.code || JSON.stringify( response.error ) ), { type: 'error' } );
 			return false;
 		}
 		if ( !response || !response.parse || typeof response.parse.text !== 'string' || !response.parse.text ) {
-			mw.notify( 'UnblockReview error: invalid parse response for selected unblock request.', { type: 'error' } );
+			this.notify( 'UnblockReview error: invalid parse response for selected unblock request.', { type: 'error' } );
 			return false;
 		}
 		const parsed = document.createElement( 'template' );
@@ -338,14 +350,14 @@ export class UnblockReviewController {
 		if ( requests.length !== 1 ||
 			requests[ 0 ].classList.contains( 'unblock-un' ) !== hasUsernameParameter ||
 			requests[ 0 ].classList.contains( 'unblock-on-hold' ) !== onHold ) {
-			mw.notify( 'UnblockReview error: parsed unblock request has an unexpected structure. Refusing to edit.', { type: 'error' } );
+			this.notify( 'UnblockReview error: parsed unblock request has an unexpected structure. Refusing to edit.', { type: 'error' } );
 			return false;
 		}
 		const hr = requests[ 0 ].querySelector( 'hr' );
 		const parsedReason = hr && ( onHold ? this.getOnHoldAppealReason( hr, false ) : this.getAppealReason( hr, hasUsernameParameter, false ) );
 		const normalize = ( text ) => text.replace( /\s+/g, ' ' ).trim();
 		if ( typeof parsedReason !== 'string' || normalize( parsedReason ) !== normalize( appealReason ) ) {
-			mw.notify( 'UnblockReview error: parsed unblock request reason did not match the page. Refusing to edit.', { type: 'error' } );
+			this.notify( 'UnblockReview error: parsed unblock request reason did not match the page. Refusing to edit.', { type: 'error' } );
 			return false;
 		}
 		return true;
@@ -385,7 +397,7 @@ export class UnblockReviewController {
 		if ( selectedAdmin !== null ) {
 			const appealReason = this.getAppealReason( hrEl, hasUsernameParameter );
 			if ( !appealReason ) {
-				mw.notify( 'UnblockReview error: unable to find request reason by scanning HTML', { type: 'error' } );
+				this.notify( 'UnblockReview error: unable to find request reason by scanning HTML', { type: 'error' } );
 				return;
 			}
 			try {
@@ -402,7 +414,7 @@ export class UnblockReviewController {
 					window.location.reload( true );
 				}
 			} catch ( e ) {
-				mw.notify( 'UnblockReview error: unable to put request on hold: ' + ( e.message || e ), { type: 'error' } );
+				this.notify( 'UnblockReview error: unable to put request on hold: ' + ( e.message || e ), { type: 'error' } );
 				await this.logRequestSelectionError( e, 'wait-admin', appealReason, container );
 			}
 		}
@@ -413,7 +425,7 @@ export class UnblockReviewController {
 		const requestPosition = this.getOpenUnblockRequestPosition( container );
 		const appealReason = onHold ? this.getOnHoldAppealReason( hrEl ) : this.getAppealReason( hrEl, hasUsernameParameter );
 		if ( appealReason === undefined || ( !onHold && !appealReason ) ) {
-			mw.notify( 'UnblockReview error: unable to find request reason by scanning HTML', { type: 'error' } );
+			this.notify( 'UnblockReview error: unable to find request reason by scanning HTML', { type: 'error' } );
 			return;
 		}
 		try {
@@ -430,7 +442,7 @@ export class UnblockReviewController {
 				window.location.reload( true );
 			}
 		} catch ( e ) {
-			mw.notify( 'UnblockReview error: ' + ( e.message || e ), { type: 'error' } );
+			this.notify( 'UnblockReview error: ' + ( e.message || e ), { type: 'error' } );
 			await this.logRequestSelectionError(
 				e, onHold ? 'unpause-on-hold' : 'unpause', appealReason, container
 			);
@@ -450,7 +462,7 @@ export class UnblockReviewController {
 		const acceptOrDecline = button.classList.contains( 'unblock-review-wait-user' ) ? 'wait-user' : $( button ).text().toLowerCase();
 		const appealReason = this.getAppealReason( hrEl, hasUsernameParameter );
 		if ( !appealReason ) {
-			mw.notify( 'UnblockReview error: unable to find decline reason by scanning HTML', { type: 'error' } );
+			this.notify( 'UnblockReview error: unable to find decline reason by scanning HTML', { type: 'error' } );
 			return;
 		}
 		const requestPosition = this.getOpenUnblockRequestPosition( container );
@@ -462,7 +474,7 @@ export class UnblockReviewController {
 		try {
 			wikitext = await this.getWikitextFromRevisionId( this.revisionId );
 		} catch ( e ) {
-			mw.notify( 'UnblockReview error: unable to load page revision: ' + ( e.message || e ), { type: 'error' } );
+			this.notify( 'UnblockReview error: unable to load page revision: ' + ( e.message || e ), { type: 'error' } );
 			return;
 		}
 		if ( acceptOrDecline === 'wait-user' ) {
@@ -472,7 +484,7 @@ export class UnblockReviewController {
 					wikitext, requestPosition
 				);
 			} catch ( e ) {
-				mw.notify( 'UnblockReview error: ' + e.message, { type: 'error' } );
+				this.notify( 'UnblockReview error: ' + e.message, { type: 'error' } );
 				await this.logRequestSelectionError( e, 'wait-user', appealReason, container );
 				return;
 			}
@@ -485,7 +497,7 @@ export class UnblockReviewController {
 			}
 			const hasInvalidNewRevisionId = !result.edit || !Number.isInteger( result.edit.newrevid ) || result.edit.newrevid <= 0;
 			if ( hasInvalidNewRevisionId ) {
-				mw.notify( 'UnblockReview error: the edit response did not contain a new revision ID. Refresh the page before continuing.', { type: 'error', autoHide: false } );
+				this.notify( 'UnblockReview error: the edit response did not contain a new revision ID. Refresh the page before continuing.', { type: 'error', autoHide: false } );
 				return;
 			}
 			this.revisionId = result.edit.newrevid;
@@ -504,7 +516,7 @@ export class UnblockReviewController {
 				requestPosition
 			);
 		} catch ( e ) {
-			mw.notify( 'UnblockReview error: ' + e.message, { type: 'error' } );
+			this.notify( 'UnblockReview error: ' + e.message, { type: 'error' } );
 
 			await this.logErrorToWiki(
 				acceptDeclineReason,
@@ -517,7 +529,7 @@ export class UnblockReviewController {
 		}
 
 		if ( wikitext === wikitext2 ) {
-			mw.notify( 'UnblockReview error: unable to determine write location.', { type: 'error' } );
+			this.notify( 'UnblockReview error: unable to determine write location.', { type: 'error' } );
 			return;
 		}
 
@@ -574,7 +586,7 @@ export class UnblockReviewController {
 
 errorMessage:
 \`\`\`
-${ errorMessage }
+${ this.truncate( errorMessage ) }
 \`\`\`
 
 acceptDeclineReason:
@@ -653,7 +665,7 @@ ${ acceptDeclineReason }
 		// Edit conflict detection. Using baserevid or basetimestamp in the API query is pretty narrow edit conflict detection that only detects wikitext changes in the immediate neighborhood of the change. Saving a revision ID and they re-checking it right before the edit offers broader edit conflict detection, including moved page detection (e.g. user rename and then their user talk page gets moved).
 		const latestRevisionId = await this.getLatestRevisionId();
 		if ( latestRevisionId !== this.revisionId ) {
-			mw.notify( 'Edit conflict. Someone else has moved or edited the page. Copy whatever you typed into the reason box if you would like to save it, then refresh the page.', { type: 'error', autoHide: false } );
+			this.notify( 'Edit conflict. Someone else has moved or edited the page. Copy whatever you typed into the reason box if you would like to save it, then refresh the page.', { type: 'error', autoHide: false } );
 			return null;
 		}
 
@@ -669,7 +681,7 @@ ${ acceptDeclineReason }
 			}
 			return result;
 		} catch ( e ) {
-			mw.notify( 'UnblockReview error: unable to save page: ' + ( e.message || e ), { type: 'error' } );
+			this.notify( 'UnblockReview error: unable to save page: ' + ( e.message || e ), { type: 'error' } );
 			return null;
 		}
 	}
