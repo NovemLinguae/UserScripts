@@ -390,7 +390,7 @@ export class UnblockReviewController {
 				const title = mw.config.get( 'wgPageName' );
 				const wikitext = await this.getWikitextFromRevisionId( this.revisionId );
 				const updatedWikitext = unblockReview.processWaitForBlockingAdmin(
-					wikitext, appealReason, selectedAdmin.trim(), hasUsernameParameter, requestPosition
+					wikitext, selectedAdmin.trim(), hasUsernameParameter, requestPosition
 				);
 				if ( !await this.validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter ) ) {
 					return;
@@ -418,8 +418,8 @@ export class UnblockReviewController {
 			const title = mw.config.get( 'wgPageName' );
 			const wikitext = await this.getWikitextFromRevisionId( this.revisionId );
 			const updatedWikitext = onHold ?
-				unblockReview.processRemoveHold( wikitext, appealReason, requestPosition ) :
-				unblockReview.processUnpause( wikitext, appealReason, hasUsernameParameter, requestPosition );
+				unblockReview.processRemoveHold( wikitext, requestPosition ) :
+				unblockReview.processUnpause( wikitext, requestPosition );
 			if ( !await this.validateParsedRequest( wikitext, requestPosition, appealReason, hasUsernameParameter, onHold ) ) {
 				return;
 			}
@@ -466,7 +466,7 @@ export class UnblockReviewController {
 			let updatedWikitext;
 			try {
 				updatedWikitext = unblockReview.processWaitForUserResponse(
-					wikitext, appealReason, hasUsernameParameter, requestPosition
+					wikitext, requestPosition
 				);
 			} catch ( e ) {
 				mw.notify( 'UnblockReview error: ' + e.message, { type: 'error' } );
@@ -495,11 +495,9 @@ export class UnblockReviewController {
 		try {
 			wikitext2 = unblockReview.processAcceptOrDecline(
 				wikitext,
-				appealReason,
 				acceptDeclineReason,
 				this.DEFAULT_DECLINE_REASON,
 				acceptOrDecline,
-				hasUsernameParameter,
 				requestPosition
 			);
 		} catch ( e ) {

@@ -369,6 +369,20 @@ describe( 'UnblockReviewController', () => {
 		} ) );
 	} );
 
+	test( 'Declines a request whose nested template renders unrelated text', async () => {
+		const selected = '{{unblock|reason={{example|source=Original}}|category=}}';
+		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Completely different rendered text.</div></div>';
+		const parsePost = jest.fn().mockResolvedValue( { parse: { text:
+			'<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Completely different rendered text.</div></div>'
+		} } );
+		const { mw, postWithToken } = await clickReviewButton( selected, html, 'decline', { parsePost, reason: 'No.' } );
+		expect( parsePost ).toHaveBeenCalledWith( requestFor( selected ) );
+		expect( mw.notify ).not.toHaveBeenCalled();
+		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
+			text: '{{unblock reviewed|decline=No. ~~~~|reason={{example|source=Original}}|category=}}'
+		} ) );
+	} );
+
 	test.each( [ 'accept', 'decline', 'wait', 'wait-admin', 'unpause', 'unpause-on-hold' ] )(
 		'Refuses the %s action when parsing fails', async ( action ) => {
 			const onHold = action === 'unpause-on-hold';
@@ -385,6 +399,29 @@ describe( 'UnblockReviewController', () => {
 			);
 			expect( parsePost ).toHaveBeenCalledTimes( 1 );
 			expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'API unavailable' ), { type: 'error' } );
+			expect( postWithToken ).not.toHaveBeenCalled();
+			expect( windowMock.location.reload ).not.toHaveBeenCalled();
+		}
+	);
+
+	test.each( [ 'accept', 'decline', 'wait', 'wait-admin', 'unpause', 'unpause-on-hold' ] )(
+		'Refuses the %s action when the parsed reason differs', async ( action ) => {
+			const onHold = action === 'unpause-on-hold';
+			const paused = action === 'unpause';
+			const attributes = paused ? `data-mw='{"parts":[{"template":{"target":{"wt":"unblock"},"params":{"idletimestamp":{"wt":"1"}}}}]}'` : '';
+			const className = 'user-block unblock' + ( onHold ? ' unblock-on-hold' : '' );
+			const html = `<div class="${ className }" ${ attributes }><div></div><hr><p><b>Request reason</b>:</p><div>Request reason</div></div>`;
+			const wikitext = onHold ? '{{Unblock on hold|1=Admin|2=Request reason|3=Reviewer}}' :
+				`{{unblock|reason=Request reason${ paused ? '|idletimestamp=20261119101555' : '' }}}}`;
+			const parsePost = jest.fn().mockResolvedValue( { parse: { text:
+				`<div class="${ className }"><div></div><hr><p><b>Request reason</b>:</p><div>Different</div></div>`
+			} } );
+			const { mw, postWithToken, windowMock } = await clickReviewButton(
+				wikitext, html, onHold ? 'unpause' : action,
+				{ parsePost, prompt: jest.fn().mockReturnValue( 'Admin' ) }
+			);
+			expect( parsePost ).toHaveBeenCalledTimes( 1 );
+			expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'did not match' ), { type: 'error' } );
 			expect( postWithToken ).not.toHaveBeenCalled();
 			expect( windowMock.location.reload ).not.toHaveBeenCalled();
 		}
@@ -440,7 +477,7 @@ describe( 'UnblockReviewController', () => {
 
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=331dot I am requesting a reconsideration of this block.}}`
+			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason={{u|331dot}} I am requesting a reconsideration of this block.}}`
 		} ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
@@ -469,7 +506,7 @@ describe( 'UnblockReviewController', () => {
 		} );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{unblock reviewed|decline=Please read [[WP:GAB]]. ~~~~|1=${ reason }}}} Outside signature.`
+			text: `{{unblock reviewed|decline=Please read [[WP:GAB]]. ~~~~|reason=${ reason }}}} Outside signature.`
 		} ) );
 		if ( genderMarker ) {
 			expect( document.querySelector( 'a[href="/wiki/User:Example"]' ).nextSibling.textContent ).toBe( '☉' );
@@ -489,7 +526,7 @@ describe( 'UnblockReviewController', () => {
 		} );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}}`
+			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}}`
 		} ) );
 	} );
 
@@ -500,7 +537,7 @@ describe( 'UnblockReviewController', () => {
 			'{{unblock|reason=Please review. 18:59, 26 November 2026 (UTC)}}', html
 		);
 		expect( mw.notify ).toHaveBeenCalledWith(
-			expect.stringContaining( 'clicked request reason did not match its wikitext' ), { type: 'error' }
+			expect.stringContaining( 'parsed unblock request reason did not match' ), { type: 'error' }
 		);
 		expect( postWithToken ).not.toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expect.any( String ) } ) );
 	} );
@@ -516,7 +553,7 @@ describe( 'UnblockReviewController', () => {
 			}
 		} );
 		expect( mw.notify ).toHaveBeenCalledWith(
-			expect.stringContaining( 'clicked request reason did not match its wikitext' ), { type: 'error' }
+			expect.stringContaining( 'parsed unblock request reason did not match' ), { type: 'error' }
 		);
 		expect( postWithToken ).not.toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expect.any( String ) } ) );
 	} );
@@ -533,7 +570,7 @@ describe( 'UnblockReviewController', () => {
 
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: '{{unblock reviewed|decline={{subst:Decline-ai}} ~~~~|1=Test ({{tl|request edit}}) Test}}'
+			text: '{{unblock reviewed|decline={{subst:Decline-ai}} ~~~~|reason=Test ({{tl|request edit}}) Test}}'
 		} ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
@@ -549,7 +586,7 @@ describe( 'UnblockReviewController', () => {
 			<i><b>Can you explain, in your own words, what you were blocked for?</b></i>
 			I was edited many articles and the information which was not speculative.
 		</div></div>`;
-		const expected = `{{unblock reviewed|reason=${ reviewedReason }}}\n\n{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ openReason }}}`;
+		const expected = `{{unblock reviewed|reason=${ reviewedReason }}}\n\n{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ openReason }}}`;
 		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline' );
 
 		expect( mw.notify ).not.toHaveBeenCalled();
@@ -577,7 +614,7 @@ I now understand that Wikipedia is an encyclopedia. This is my 5th time request 
 			I now understand that Wikipedia is an encyclopedia. This is my 5th time request and I accepted my punishment. Kindly please unblock my account. 🙏🙏🙏<div class="paragraphbreak" style="margin-top:0.5em"></div>
 			<a>Vivekkrishna Ramkumar</a> (<a>talk</a>) <a>07:52, 17 November 2026 (UTC)</div>
 		</div>`;
-		const expected = `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}`;
+		const expected = `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}`;
 		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline' );
 
 		expect( mw.notify ).not.toHaveBeenCalled();
@@ -595,7 +632,7 @@ I now understand that Wikipedia is an encyclopedia. This is my 5th time request 
 
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: '{{unblock reviewed|decline=No. ~~~~|1=' + reason + '}}'
+			text: '{{unblock reviewed|decline=No. ~~~~|reason=' + reason + '}}'
 		} ) );
 	} );
 
@@ -618,7 +655,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 			<i><b>Is there anything else that may be helpful to your unblock request?</b></i><div class="paragraphbreak"></div>
 			If my English language poor (per my reasoning), I'll send a message to the Local Embassy<div class="paragraphbreak"></div>
 			<a>Multigammer</a> (<a>talk</a>) 08:41, 22 November 2026 (UTC)</div></div>`;
-		const expected = `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}`;
+		const expected = `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}`;
 		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline' );
 
 		expect( mw.notify ).not.toHaveBeenCalled();
@@ -629,7 +666,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		const html = `<div id="first" class="user-block unblock"><div></div><hr><p>Request reason</p><div>Test</div></div>
 			<div id="second" class="user-block unblock"><div></div><hr><p>Request reason</p><div>Test</div></div>`;
 		const wikitext = '{{Unblock|reason=Test}}\n{{Unblock|reason=Test}}';
-		const expected = '{{Unblock|reason=Test}}\n{{Unblock reviewed|decline=[DECLINE REASON] ~~~~|1=Test}}';
+		const expected = '{{Unblock|reason=Test}}\n{{Unblock reviewed|decline=[DECLINE REASON] ~~~~|reason=Test}}';
 		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', {
 			buttonSelector: '#second .unblock-review-decline',
 			reason: '[DECLINE REASON]'
@@ -647,7 +684,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 			<div class="user-block unblock user-unblock-request"><div></div><hr><p>Request reason</p><div>Please reconsider.</div></div>`;
 		const expected = '<syntaxhighlight lang="WikiText" copy>{{unblock|reason=Your reason here ~~~~}}</syntaxhighlight>\n' +
 			'{{unblock reviewed|1=Earlier request|decline=No. ~~~~}}\n' +
-			'{{unblock reviewed|decline=Please explain. ~~~~|1=Please reconsider.}}';
+			'{{unblock reviewed|decline=Please explain. ~~~~|reason=Please reconsider.}}';
 		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { reason: 'Please explain.' } );
 
 		expect( mw.notify ).not.toHaveBeenCalled();
@@ -664,7 +701,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 			<b>Request reason:</b><div>Test</div>
 		</div>`;
 		const wikitext = '{{unblock-spamun|Alex|Test}}\n{{unblock-spamun|Alex|Test}}';
-		const expected = '{{unblock-spamun|Alex|Test}}\n{{unblock-spamun reviewed|decline={{subst:Decline reason here}} ~~~~|Alex|2=Test}}';
+		const expected = '{{unblock-spamun|Alex|Test}}\n{{unblock-spamun reviewed|decline={{subst:Decline reason here}} ~~~~|Alex|Test}}';
 		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', {
 			buttonSelector: '#second .unblock-review-decline'
 		} );
@@ -687,17 +724,19 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		expect( errorLogCall[ 1 ].appendtext ).toContain( 'Open unblock request count mismatch' );
 	} );
 
-	test( 'Logs and refuses an edit when the clicked reason differs from its ordinal wikitext request', async () => {
+	test( 'Refuses an edit when the clicked reason differs from its parsed ordinal request', async () => {
 		const html = '<div class="user-block unblock"><div></div><hr><p>Request reason</p><div>Test</div></div>';
 		const wikitext = '{{Unblock|reason=Different}}';
-		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline' );
-		const errorLogCall = postWithToken.mock.calls.find( ( call ) => call[ 1 ].appendtext );
+		const parsePost = jest.fn().mockResolvedValue( { parse: { text:
+			'<div class="user-block unblock"><div></div><hr><p>Request reason</p><div>Different</div></div>'
+		} } );
+		const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { parsePost } );
 
 		expect( mw.notify ).toHaveBeenCalledWith(
-			expect.stringContaining( 'clicked request reason did not match its wikitext' ), { type: 'error' }
+			expect.stringContaining( 'parsed unblock request reason did not match' ), { type: 'error' }
 		);
-		expect( postWithToken ).not.toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expect.any( String ) } ) );
-		expect( errorLogCall[ 1 ].appendtext ).toContain( 'clicked request reason did not match its wikitext' );
+		expect( parsePost ).toHaveBeenCalledWith( expect.objectContaining( { text: wikitext } ) );
+		expect( postWithToken ).not.toHaveBeenCalled();
 	} );
 
 	test( 'Declines a request with paragraph breaks and a rendered non-breaking space', async () => {
@@ -710,7 +749,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledTimes( 1 );
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{Unblock reviewed|decline=${ declineReason } ~~~~|1=${ reason }}}`
+			text: `{{Unblock reviewed|decline=${ declineReason } ~~~~|reason=${ reason }}}`
 		} ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
@@ -722,7 +761,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		const { mw, postWithToken } = await clickReviewButton( wikitext, html );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=Overboard. [[Special:Contributions/~2026-11111-11|~2026-11111-11]] ([[User talk:~2026-11111-11|talk]]) 02:04, 28 November 2026 (UTC)}}`
+			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=Overboard. [[Special:Contributions/~2026-11111-11|~2026-11111-11]] ([[User talk:~2026-11111-11|talk]]) 02:04, 28 November 2026 (UTC)}}`
 		} ) );
 	} );
 
@@ -732,7 +771,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		const { mw, postWithToken } = await clickReviewButton( `{{Unblock|reason=${ reason }}}`, html );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}`
+			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}`
 		} ) );
 	} );
 
@@ -742,7 +781,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		const { mw, postWithToken } = await clickReviewButton( `{{Unblock|reason=${ reason }}}`, html );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}`
+			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}`
 		} ) );
 	} );
 
@@ -752,7 +791,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		const { mw, postWithToken } = await clickReviewButton( `{{Unblock|reason=${ reason }}}`, html );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}`
+			text: `{{Unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}`
 		} ) );
 	} );
 
@@ -762,7 +801,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 			<div></div><hr><p><b>Request reason</b>:</p>
 			<div>Nythar was mass reverting my edits and seriously griefing pages. A lot of work was put in to them pages. Nythar seems to want to go to war for some reason?<span data-mw-comment-sig="c-109.157.92.138-20230622102400"></span><a class="userlink">109.157.92.138</a> (<a class="userlink">talk</a>) <a class="ext-discussiontools-init-timestamplink">10:24, 22 June 2023 (UTC)</a><span class="ext-discussiontools-init-replylink-buttons" data-mw-thread-id="c-109.157.92.138-20230622102400"><a class="ext-discussiontools-init-replylink-reply">reply</a></span><span data-mw-comment-end="c-109.157.92.138-20230622102400"></span></div>
 		</div>`;
-		const expected = `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=Nythar was mass reverting my edits and seriously griefing pages. A lot of work was put in to them pages. Nythar seems to want to go to war for some reason?[[Special:Contributions/109.157.92.138|109.157.92.138]] ([[User talk:109.157.92.138#top|talk]]) 10:24, 22 June 2023 (UTC)}}`;
+		const expected = `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=Nythar was mass reverting my edits and seriously griefing pages. A lot of work was put in to them pages. Nythar seems to want to go to war for some reason?[[Special:Contributions/109.157.92.138|109.157.92.138]] ([[User talk:109.157.92.138#top|talk]]) 10:24, 22 June 2023 (UTC)}}`;
 		const { mw, postWithToken, windowMock } = await clickReviewButton( wikitext, html );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
@@ -780,7 +819,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		const { mw, postWithToken, windowMock } = await clickReviewButton( wikitext, html );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}}`
+			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}}`
 		} ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
@@ -797,7 +836,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		const { mw, postWithToken, windowMock } = await clickReviewButton( wikitext, html );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|1=${ reason }}}}`
+			text: `{{unblock reviewed|decline={{subst:Decline reason here}} ~~~~|reason=${ reason }}}}`
 		} ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 		expect( document.querySelectorAll( '.ext-checkuser-tempaccount-reveal-ip-button' ) ).toHaveLength( 2 );
@@ -810,7 +849,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 			<div><a class="userlink">Alex</a> (<a>talk</a>)</div><b>Request reason:</b>
 			<div>Please <a>reply</a><span class="ext-discussiontools-init-replylink-buttons"><a>reply</a></span> to <span>me.</span></div>
 		</div>`;
-		const expected = `{{unblock-spamun reviewed|accept=~~~~|Alex|2=Please [[Help:Reply|reply]] to me.}}`;
+		const expected = `{{unblock-spamun reviewed|accept=~~~~|Alex|Please [[Help:Reply|reply]] to me.}}`;
 		const { mw, postWithToken, windowMock } = await clickReviewButton( wikitext, html, 'accept' );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
@@ -882,7 +921,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 			<div><a class="userlink">AleahP</a> (<a>talk</a>)</div>
 			<b>Request reason:</b><div>Test</div>
 		</div>`;
-		const expected = `{{unblock-un reviewed|accept=~~~~|AleahP|2=\nTest}}`;
+		const expected = `{{unblock-un reviewed|accept=~~~~|AleahP|\nTest}}`;
 		const { mw, postWithToken, windowMock } = await clickReviewButton( wikitext, html, 'accept' );
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
@@ -903,7 +942,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		</div>`;
 		const { mw, postWithToken, windowMock } = await clickReviewButton( wikitext, html, action );
 		const response = action === 'decline' ? `{{subst:Decline reason here}} ~~~~` : `~~~~`;
-		const expected = `{{unblock-spamun reviewed|${ action }=${ response }|CALorenz|2=Test}}\n{{unblock-spamun|CALorenz|Other}}`;
+		const expected = `{{unblock-spamun reviewed|${ action }=${ response }|CALorenz|Test}}\n{{unblock-spamun|CALorenz|Other}}`;
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
@@ -928,7 +967,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 			buttonSelector: '#target .unblock-review-' + action
 		} );
 		const response = action === 'decline' ? `{{subst:Decline reason here}} ~~~~` : `~~~~`;
-		const expected = `{{unblock|AlexFlooringEditor|I now understand why my account was blocked.}}\n{{unblock-spamun|AlexFlooringEditor|Other}}\n{{unblock-spamun reviewed|${ action }=${ response }|AlexFlooringEditor|2=\nI now understand why my account was blocked.}}`;
+		const expected = `{{unblock|AlexFlooringEditor|I now understand why my account was blocked.}}\n{{unblock-spamun|AlexFlooringEditor|Other}}\n{{unblock-spamun reviewed|${ action }=${ response }|AlexFlooringEditor|\nI now understand why my account was blocked.}}`;
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { text: expected } ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
@@ -1088,7 +1127,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
 			summary: expect.stringContaining( 'Putting unblock request on hold' ),
-			text: '{{unblock|reason=Another request}}\n{{Unblock on hold|1=Another admin|2=[[Help:Appeal|Request reason]]|3=~~~~}}'
+			text: '{{unblock|reason=Another request}}\n{{Unblock on hold|1=Another admin|2=[[Help:Appeal|Request reason]]|3=~~~~|category=}}'
 		} ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
@@ -1359,7 +1398,7 @@ If my English language poor (per my reasoning), I'll send a message to the Local
 
 		expect( mw.notify ).not.toHaveBeenCalled();
 		expect( postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
-			text: `{{unblock-un|1=Omer EVREY|reason=Test}}`
+			text: `{{unblock-un|1=Omer EVREY  |reason=Test}}`
 		} ) );
 		expect( windowMock.location.reload ).toHaveBeenCalled();
 	} );
