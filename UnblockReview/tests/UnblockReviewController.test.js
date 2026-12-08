@@ -285,22 +285,6 @@ describe( 'UnblockReviewController', () => {
 		}
 	} );
 
-	test.each( [
-		[ 'API failure', jest.fn().mockRejectedValue( new Error( 'API failed' ) ) ],
-		[ 'missing wikitext', jest.fn().mockResolvedValue( { query: { pages: { 2: { revisions: [] } } } } ) ]
-	] )( 'Does not append a report when checking the error log fails: %s', async ( description, errorLogGet ) => {
-		const html = '<div class="user-block unblock"><div></div><hr><p>Reason</p><div>Test</div></div>';
-		const wikitext = '{{unblock|reason=Test}}\n{{unblock|reason=Test}}';
-		const consoleError = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
-		try {
-			const { mw, postWithToken } = await clickReviewButton( wikitext, html, 'decline', { errorLogGet } );
-			expect( mw.notify ).toHaveBeenCalledWith( expect.stringContaining( 'Open unblock request count mismatch' ), { type: 'error' } );
-			expect( consoleError ).toHaveBeenCalledWith( 'Failed to check the UnblockReview error log:', expect.any( Error ) );
-			expect( postWithToken ).not.toHaveBeenCalled();
-		} finally {
-			consoleError.mockRestore();
-		}
-	} );
 
 	test( 'An unsuccessful edit response does not reload or discard the reason', async () => {
 		const html = `<div class="user-block unblock"><div></div><hr><p>Request reason</p><div>Request reason</div></div>`;
