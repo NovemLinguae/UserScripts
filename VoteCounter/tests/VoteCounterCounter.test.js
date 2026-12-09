@@ -68,6 +68,14 @@ describe( 'convertWikicodeHeadingToHTMLSectionID(lineOfWikicode)', () => {
 		'Should handle greater-than signs inside single-quoted attributes': {
 			lineOfWikicode: "== <span title='A > B'></span> Heading ==",
 			expected: 'Heading'
+		},
+		'Should delete {{anchor}} templates': {
+			lineOfWikicode: '=== {{anchor|Google test}}Search test ===',
+			expected: 'Search_test'
+		},
+		'Should delete {{Anchor}} templates with spaces': {
+			lineOfWikicode: '=== {{Anchor|Google test}} Search test ===',
+			expected: 'Search_test'
 		}
 	} ) )( '%s', ( description, { lineOfWikicode, expected } ) => {
 		expect( vcc.convertWikicodeHeadingToHTMLSectionID( lineOfWikicode ) ).toEqual( expected );

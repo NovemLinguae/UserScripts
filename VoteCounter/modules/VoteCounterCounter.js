@@ -99,6 +99,8 @@ export class VoteCounterCounter {
 		lineOfWikicode = lineOfWikicode.replace( /'{2,5}/g, '' );
 		// remove HTML tags
 		lineOfWikicode = lineOfWikicode.replace( /<(?:[^>"']|"[^"]*"|'[^']*')+>/g, '' );
+		// remove {{anchor}} templates, which render as an invisible <span>
+		lineOfWikicode = lineOfWikicode.replace( /\{\{anchor\|[^}]*\}\}/gi, '' );
 		lineOfWikicode = lineOfWikicode.trim();
 		// handle {{t}} and {{tlx}}
 		lineOfWikicode = lineOfWikicode.replace( /\{\{t\|/gi, '{{' );
