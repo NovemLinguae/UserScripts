@@ -8,32 +8,30 @@
 
 class VisualEditorEverywhere {
 	execute() {
-		this.articleName = mw.config.get( 'wgPageName' );
-		// fix bug involving & not getting converted to &amp;
-		this.articleName = encodeURIComponent( this.articleName );
-		const pageIsUserScript = this.articleName.match( /(?:\.js|\.css)$/ );
+		// VE only edits wikitext. This also skips .js, .css, .json, Scribunto modules, etc.
+		if ( mw.config.get( 'wgPageContentModel' ) !== 'wikitext' ) {
+			return;
+		}
 
 		const veTabIsPresent = $( '#ca-ve-edit' ).length;
-		if ( !veTabIsPresent && !pageIsUserScript ) {
+		if ( !veTabIsPresent ) {
 			this.insertVETab();
 		}
 
-		// we also need to check if section links are present. if you save a VE edit, the VETab will already be present, but the VESectionLinks will not be present and need to be added back
-		const veSectionLinkIsPresent = $( '.mw-editsection-visualeditor, .visualeditoreverywhere-editsection' ).length;
-		if ( !veSectionLinkIsPresent && !pageIsUserScript ) {
-			this.insertVESectionLink();
-		}
+		// we also need to check section links, not just the tab. if you save a VE edit, the VETab will already be present, but the VESectionLinks will not be present and need to be added back. insertVESectionLink() checks each section individually, so calling it again is safe.
+		this.insertVESectionLink();
 	}
 
 	/** Insert Edit tab at top of page */
 	insertVETab() {
+		const veEditUrl = mw.html.escape( mw.util.getUrl( mw.config.get( 'wgPageName' ), { veaction: 'edit' } ) );
 		const skin = mw.config.get( 'skin' );
 		let htmlToInsert;
 		switch ( skin ) {
 			case 'timeless':
 				htmlToInsert =
 `<li id="ca-ve-edit" class="mw-list-item" style="display: inline-block">
-	<a href="/w/index.php?title=${ this.articleName }&amp;veaction=edit" title="Edit this page [alt-shift-v]" accesskey="v">
+	<a href="${ veEditUrl }" title="Edit this page [alt-shift-v]" accesskey="v">
 		<span>VEdit</span>
 	</a>
 </li>`;
@@ -41,25 +39,25 @@ class VisualEditorEverywhere {
 			case 'vector-2022':
 				htmlToInsert =
 `<li id="ca-ve-edit" class="vector-tab-noicon mw-list-item">
-	<a href="/w/index.php?title=${ this.articleName }&amp;veaction=edit" title="Edit this page [alt-shift-v]" accesskey="v">VEdit</a>
+	<a href="${ veEditUrl }" title="Edit this page [alt-shift-v]" accesskey="v">VEdit</a>
 </li>`;
 				break;
 			case 'modern':
 				htmlToInsert =
 `<li id="ca-ve-edit" class="collapsible" style="display: block;">
-	<a href="/w/index.php?title=${ this.articleName }&amp;veaction=edit" title="Edit this page [alt-shift-v]" accesskey="v">VEdit</a>
+	<a href="${ veEditUrl }" title="Edit this page [alt-shift-v]" accesskey="v">VEdit</a>
 </li>`;
 				break;
 			case 'minerva':
 				htmlToInsert =
-`<a id="ca-ve-edit" href="/w/index.php?title=${ this.articleName }&amp;veaction=edit" class="edit-page menu__item--page-actions-edit mw-ui-icon mw-ui-icon-element mw-ui-icon-wikimedia-edit-base20 mw-ui-icon-with-label-desktop mw-ui-button mw-ui-quiet userlink" data-mw="interface" data-event-name="menu.edit" role="button" title="Edit this page [alt-shift-v]">VEdit</a>`;
+`<a id="ca-ve-edit" href="${ veEditUrl }" class="edit-page menu__item--page-actions-edit userlink" data-mw="interface" data-event-name="menu.edit" role="button" title="Edit this page [alt-shift-v]">VEdit</a>`;
 				break;
 			case 'vector':
 			case 'monobook':
 			default:
 				htmlToInsert =
 `<li id="ca-ve-edit" class="collapsible">
-	<a href="/w/index.php?title=${ this.articleName }&amp;veaction=edit" title="Edit this page [alt-shift-v]" accesskey="v">VEdit</a>
+	<a href="${ veEditUrl }" title="Edit this page [alt-shift-v]" accesskey="v">VEdit</a>
 </li>`;
 				break;
 		}
@@ -74,47 +72,59 @@ class VisualEditorEverywhere {
 	 * We use our own class (visualeditoreverywhere-editsection) instead of mw-editsection-visualeditor. On pages where VE is not available, MediaWiki adds .ve-not-available to the page, and VisualEditor's CSS then hides .mw-editsection-visualeditor and adds an extra "[" before the link after it. Our own class avoids both. Modern MediaWiki CSS hides .mw-editsection-bracket and .mw-editsection-divider and draws the brackets and pipes with ::before and ::after, so the divider we insert is only seen on wikis with older CSS.
 	 */
 	insertVESectionLink() {
-		// Foreach edit button
+		const skin = mw.config.get( 'skin' );
+
 		$( '.mw-editsection' ).each( function () {
-			// Generate visual editor section link for this element
-			// Credit to Bartosz Dziewoński (WMF) for this fix
-			const veEditHref = $( this ).find( 'a' ).attr( 'href' ).replace( '&action=edit', '&veaction=edit' );
+			const $editSection = $( this );
 
-			// Generate HTML to insert
-			let htmlToInsert;
-
-			const skin = mw.config.get( 'skin' );
-			switch ( skin ) {
-				case 'minerva':
-					// Generate HTML to insert
-					htmlToInsert = '<a href="" class="visualeditoreverywhere-editsection" style="padding-left:1em; font-size:0.6em; font-family:sans-serif;">vedit</a>';
-
-					$( this ).prepend( htmlToInsert );
-					break;
-				default:
-					// Generate HTML to insert
-					// No whitespace outside the divider. Modern CSS hides the divider and adds " | " in an inline-block ::after, which doesn't collapse with the whitespace that follows it, so any whitespace here would render as a double space. The spaces inside the divider are for wikis with older CSS, which still show it.
-					htmlToInsert = '<a href="" class="visualeditoreverywhere-editsection">vedit</a><span class="mw-editsection-divider"> | </span>';
-
-					// Insert the HTML right after <span class="mw-editsection"><span class="mw-editsection-bracket">
-					// Inline tags such as <span> do not work with :nth-child, .before(), etc. Must use :first-of-type.
-					$( this ).children( 'span:first-of-type' ).after( htmlToInsert );
-					break;
+			// TODO: possible cause of the race condition at the top of this file. VisualEditor may render its own .mw-editsection-visualeditor links on the server, then hide them with .ve-not-available if it turns out VE isn't available. If so, this check finds those hidden links and skips the section, and the user sees no vedit link at all. A possible fix is to ignore .mw-editsection-visualeditor when <html> has the ve-not-available class. Needs testing on-wiki before patching.
+			if ( $editSection.find( '.mw-editsection-visualeditor, .visualeditoreverywhere-editsection' ).length ) {
+				return;
 			}
 
-			// Inject our generated URL for the edit button
-			$( this ).find( '.visualeditoreverywhere-editsection' ).attr( 'href', veEditHref );
+			// Generate visual editor section link from the source edit link
+			const $sourceEditLink = $editSection.find( 'a' ).first();
+			const sourceEditHref = $sourceEditLink.attr( 'href' );
+			if ( !sourceEditHref ) {
+				return;
+			}
+			const url = new URL( sourceEditHref, location.href );
+			if ( url.searchParams.get( 'action' ) !== 'edit' ) {
+				return;
+			}
+			url.searchParams.delete( 'action' );
+			url.searchParams.set( 'veaction', 'edit' );
+
+			const $veEditLink = $( '<a>' )
+				.addClass( 'visualeditoreverywhere-editsection' )
+				.attr( 'href', url.toString() )
+				.text( 'vedit' );
+
+			switch ( skin ) {
+				case 'minerva':
+					$veEditLink.attr( 'style', 'padding-left:1em; font-size:0.6em; font-family:sans-serif;' );
+					$editSection.prepend( $veEditLink );
+					break;
+				default: {
+					// No whitespace outside the divider. Modern CSS hides the divider and adds " | " in an inline-block ::after, which doesn't collapse with the whitespace that follows it, so any whitespace here would render as a double space. The spaces inside the divider are for wikis with older CSS, which still show it.
+					const $divider = $( '<span>' )
+						.addClass( 'mw-editsection-divider' )
+						.text( ' | ' );
+					$sourceEditLink.before( $veEditLink, $divider );
+					break;
+				}
+			}
 		} );
 	}
 }
 
-$( () => {
-	// TODO: this should in theory fix the race condition bug. instead, it breaks the whole script (displays nothing). why? debug.
-	// mw.hook( 've.activationComplete' ).add( function() {
-	( new VisualEditorEverywhere() ).execute();
-	// } );
+mw.loader.using( 'mediawiki.util' ).then( () => {
+	// Fires on page load, and again whenever page content is replaced (VE save, DiscussionTools reply, etc.). execute() is safe to call more than once.
+	mw.hook( 'wikipage.content' ).add( () => {
+		( new VisualEditorEverywhere() ).execute();
+	} );
 
-	// when VE saves, the veSectionLinks should be put back
+	// Backup for when VE closes without replacing the page content, for example when the user cancels an edit
 	mw.hook( 've.deactivationComplete' ).add( () => {
 		( new VisualEditorEverywhere() ).execute();
 	} );
