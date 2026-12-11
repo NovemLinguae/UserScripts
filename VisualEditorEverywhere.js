@@ -1,7 +1,5 @@
 // <nowiki>
 
-// TODO: add support for [edit] links in diffs
-
 class VisualEditorEverywhere {
 	execute() {
 		// VE only edits wikitext. This also skips .js, .css, .json, Scribunto modules, etc.
