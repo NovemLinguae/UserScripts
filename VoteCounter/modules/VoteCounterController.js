@@ -9,10 +9,11 @@ export class VoteCounterController {
 		this.isAfd = this.title.match( /^Wikipedia:Articles_for_deletion\//i );
 		this.isMfd = this.title.match( /^Wikipedia:Miscellany_for_deletion\//i );
 		const isGAR = this.title.match( /^Wikipedia:Good_article_reassessment\//i );
+		this.isCommonsDR = this.isCommonsDeletionRequest( this.title, mw.config.get( 'wgDBname' ) );
 
 		this.listOfValidVoteStrings = this.getListOfValidVoteStrings();
 
-		if ( this.isAfd || this.isMfd || isGAR ) {
+		if ( this.isAfd || this.isMfd || isGAR || this.isCommonsDR ) {
 			this.countVotesForEntirePage();
 		} else {
 			this.countVotesForEachHeading();
@@ -23,8 +24,13 @@ export class VoteCounterController {
 		// delete everything above the first heading, to prevent the closer's vote from being counted
 		this.wikicode = this.wikicode.replace( /^.*?(===.*)$/s, '$1' );
 
+		// Commons puts the closer's statement at the bottom instead of the top, so delete it separately
+		if ( this.isCommonsDR ) {
+			this.wikicode = this.removeCommonsClosingStatement( this.wikicode );
+		}
+
 		// add a delete vote. the nominator is assumed to be voting delete
-		if ( this.isAfd || this.isMfd ) {
+		if ( this.isAfd || this.isMfd || this.isCommonsDR ) {
 			this.wikicode += "'''delete'''";
 		}
 
@@ -35,7 +41,7 @@ export class VoteCounterController {
 		}
 
 		let percentsHTML = '';
-		if ( this.isAfd || this.isMfd ) {
+		if ( this.isAfd || this.isMfd || this.isCommonsDR ) {
 			percentsHTML = this.getAfdAndMfdPercentsHtml();
 		}
 
@@ -43,6 +49,25 @@ export class VoteCounterController {
 		const allHTML = `<div id="VoteCounter"><span style="font-weight: bold;">${ voteString }</span> <small>(approximately)</small>${ percentsHTML }</div>`;
 
 		this.insertHtmlAtTopOnly( allHTML );
+	}
+
+	/** Individual deletion requests such as Commons:Deletion_requests/File:Example.jpg. Not the daily log pages (Commons:Deletion_requests/2026/12/11), archives, or other subpages that transclude many deletion requests. */
+	isCommonsDeletionRequest( title, dbName ) {
+		if ( dbName !== 'commonswiki' ) {
+			return false;
+		}
+		if ( !/^Commons:Deletion_requests\//.test( title ) ) {
+			return false;
+		}
+		if ( /^Commons:Deletion_requests\/(?:\d{4}\/|Archive\/)/i.test( title ) ) {
+			return false;
+		}
+		return true;
+	}
+
+	/** When a Commons deletion request is closed, the closer writes something like '''Kept:''' or '''Deleted:''' at the bottom. Remove it so it isn't counted as a vote. */
+	removeCommonsClosingStatement( wikicode ) {
+		return wikicode.replace( /^'''(?:speedy |speedily )?(?:kept|deleted)\b.*$/gim, '' );
 	}
 
 	countVotesForEachHeading() {
@@ -152,7 +177,7 @@ export class VoteCounterController {
 		let deletePercent = _delete / total;
 		keepPercent = Math.round( keepPercent * 100 );
 		deletePercent = Math.round( deletePercent * 100 );
-		const percentsHTML = `<br /><span style="font-weight: bold;">${ keepPercent }% <abbr this.title="Keep, Stubify, TNT">Keep-ish</abbr>, ${ deletePercent }% <abbr this.title="Delete, Redirect, Merge, Draftify, Userfy">Delete-ish</abbr></span>`;
+		const percentsHTML = `<br /><span style="font-weight: bold;">${ keepPercent }% <abbr title="Keep, Stubify, TNT">Keep-ish</abbr>, ${ deletePercent }% <abbr title="Delete, Redirect, Merge, Draftify, Userfy">Delete-ish</abbr></span>`;
 		return percentsHTML;
 	}
 
@@ -231,7 +256,7 @@ export class VoteCounterController {
 			// GAR
 			'delist',
 			// RSN
-			'agree',
+			'(?<!dis)agree',
 			'disagree',
 			'status quo',
 			'(?<!un)reliable',
@@ -254,7 +279,9 @@ export class VoteCounterController {
 			'bad block',
 			'do not endorse',
 			// AN RFC challenge
-			'vacate'
+			'vacate',
+			// Commons undeletion requests
+			'restore'
 		];
 	}
 

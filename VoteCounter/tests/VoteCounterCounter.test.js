@@ -89,3 +89,124 @@ describe( 'getHeadingForJQuery()', () => {
 		expect( counter.getHeadingForJQuery() ).toEqual( '[id="First_{{AfD/dated}}_rewrite"]' );
 	} );
 } );
+
+describe( 'Vote templates', () => {
+	const { VoteCounterController } = require( '../modules/VoteCounterController.js' );
+	const votesToCount = new VoteCounterController().getListOfValidVoteStrings();
+
+	it.each( Object.entries( {
+		'Should count {{vd}} as delete': {
+			wikicode: '* {{vd}} per nom. ~~~~',
+			expected: { delete: 1 }
+		},
+		'Should count {{Vd}} with a capital letter as delete': {
+			wikicode: '* {{Vd}} per nom. ~~~~',
+			expected: { delete: 1 }
+		},
+		'Should count {{vd|Delete all}} with a parameter as delete': {
+			wikicode: '* {{vd|Delete all}} - All files. ~~~~',
+			expected: { delete: 1 }
+		},
+		'Should count {{Vote delete}} as delete': {
+			wikicode: '* {{Vote delete}}, and the alts too. ~~~~',
+			expected: { delete: 1 }
+		},
+		'Should count {{Vote_delete}} with an underscore as delete': {
+			wikicode: '* {{Vote_delete}} ~~~~',
+			expected: { delete: 1 }
+		},
+		'Should count {{Vote speedy}} and {{Weak delete}} as delete': {
+			wikicode: '* {{Vote speedy}} ~~~~\n* {{Weak delete}} ~~~~',
+			expected: { delete: 2 }
+		},
+		'Should count the same template 3 times in a row as 1 vote': {
+			wikicode: ':* {{Vote delete}} {{Vote delete}} {{Vote delete}}\n:This isn\'t educational. ~~~~',
+			expected: { delete: 1 }
+		},
+		'Should count a template followed by the same bold vote as 1 vote': {
+			wikicode: '* {{vd}} \'\'\'Delete\'\'\' per nom. ~~~~',
+			expected: { delete: 1 }
+		},
+		'Should count {{keep}}, {{vk}}, {{vsk}}, and {{Vote keep}} as keep': {
+			wikicode: '* {{keep}} ~~~~\n* {{vk}} ~~~~\n* {{vsk}} ~~~~\n* {{Vote keep}} ~~~~',
+			expected: { keep: 4 }
+		},
+		'Should count {{Vote speedykeep}}, {{Weak keep}}, {{Strong keep}}, and {{Vote keep category}} as keep': {
+			wikicode: '* {{Vote speedykeep}} ~~~~\n* {{Weak keep}} ~~~~\n* {{Strong keep}} ~~~~\n* {{Vote keep category|Category:A}} ~~~~',
+			expected: { keep: 4 }
+		},
+		'Should count support templates': {
+			wikicode: '* {{Support}} ~~~~\n* {{Strong support}} ~~~~\n* {{Weak support}} ~~~~\n* {{Agree}} ~~~~',
+			expected: { support: 3, '(?<!dis)agree': 1 }
+		},
+		'Should count oppose templates': {
+			wikicode: '* {{Oppose}} ~~~~\n* {{Strong oppose}} ~~~~\n* {{Weak oppose}} ~~~~\n* {{Disagree}} ~~~~',
+			expected: { oppose: 3, disagree: 1 }
+		},
+		'Should count {{Neutral}} and {{abstain|sitting this one out}} as neutral': {
+			wikicode: '* {{Neutral}} ~~~~\n* I am {{abstain|sitting this one out}} other than to {{comment|note}}: blah ~~~~',
+			expected: { neutral: 2 }
+		},
+		'Should count {{Vote wait}} and {{On hold}} as wait': {
+			wikicode: '* {{Vote wait}} ~~~~\n* {{On hold}} ~~~~',
+			expected: { wait: 2 }
+		},
+		'Should count move, merge, rename, redirect, and disambiguate templates': {
+			wikicode: '* {{Vote move}} ~~~~\n* {{Vote merge|Category:A|Category:B}} ~~~~\n* {{Vote rename category|Category:A|Category:B}} ~~~~\n* {{Vote redirect|Category:A|Category:B}} ~~~~\n* {{Vote disambiguate category|Category:A}} ~~~~',
+			expected: { merge: 1, redirect: 1, '(?<!re)move': 1, disambiguate: 1, rename: 1 }
+		},
+		'Should count {{Restore}} as restore': {
+			wikicode: '* {{Restore}} ~~~~',
+			expected: { restore: 1 }
+		},
+		'Should count {{Delist}} and {{Delistandreplace}} as delist': {
+			wikicode: '* {{Delist}} ~~~~\n* {{Delistandreplace}} ~~~~',
+			expected: { delist: 2 }
+		},
+		'Should count {{Withdraw}} as withdraw': {
+			wikicode: '* {{Withdraw}} ~~~~',
+			expected: { withdraw: 1 }
+		},
+		'Should not count templates that are not votes': {
+			wikicode: '* {{Comment}} blah ~~~~\n* {{Info}} blah ~~~~\n* {{Question}} blah ~~~~\n* {{Request}} ~~~~\n* {{No proposal}} ~~~~\n* {{Warning sign}} ~~~~\n* {{Unsupport}} ~~~~',
+			expected: {}
+		},
+		'Should not count {{Delete}}, which is a deletion tag, not a vote': {
+			wikicode: '{{Delete|reason=Out of scope}}',
+			expected: {}
+		},
+		'Should not count quote templates containing vote words': {
+			wikicode: ':: {{tq|I vote keep}} is not a vote. {{talkquote|delete it}} ~~~~',
+			expected: {}
+		},
+		'Should not count struck vote templates': {
+			wikicode: '* <s>{{vd}}</s> {{vk}} changed my mind. ~~~~',
+			expected: { keep: 1 }
+		},
+		'Should count templates and bold votes together': {
+			wikicode: '* \'\'\'Delete:\'\'\' blah ~~~~\n* {{vd}} per nom ~~~~\n* {{keep}} ~~~~\n* \'\'\'Speedy Delete\'\'\', blah ~~~~',
+			expected: { keep: 1, delete: 3 }
+		}
+	} ) )( '%s', ( description, { wikicode, expected } ) => {
+		const vcc = new VoteCounterCounter( wikicode, votesToCount );
+		expect( vcc.getVotes() ).toEqual( expected );
+	} );
+
+	it( 'Should generate a vote string', () => {
+		const wikicode = '* {{vd}} ~~~~\n* {{Vote delete}} ~~~~\n* {{vk}} ~~~~';
+		const vcc = new VoteCounterCounter( wikicode, votesToCount );
+		expect( vcc.getVoteString() ).toEqual( '1 Keep, 2 Delete' );
+		expect( vcc.getVoteSum() ).toEqual( 3 );
+	} );
+} );
+
+describe( 'Bold votes', () => {
+	const { VoteCounterController } = require( '../modules/VoteCounterController.js' );
+	const votesToCount = new VoteCounterController().getListOfValidVoteStrings();
+
+	it( 'Should not count disagree as agree', () => {
+		const wikicode = "* '''Disagree''' ~~~~\n* '''Agree''' ~~~~";
+		const vcc = new VoteCounterCounter( wikicode, votesToCount );
+		expect( vcc.getVoteString() ).toEqual( '1 Agree, 1 Disagree' );
+	} );
+} );
