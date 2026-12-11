@@ -89,7 +89,9 @@ class VisualEditorEverywhere {
 				return;
 			}
 			const url = new URL( sourceEditHref, location.href );
-			if ( url.searchParams.get( 'action' ) !== 'edit' ) {
+			// For users with the 2017 wikitext editor, VisualEditor's setupEditLinks() rewrites action=edit to veaction=editsource. Depending on load order, that may have already happened.
+			const isSourceEditLink = url.searchParams.get( 'action' ) === 'edit' || url.searchParams.get( 'veaction' ) === 'editsource';
+			if ( !isSourceEditLink ) {
 				return;
 			}
 			url.searchParams.delete( 'action' );
