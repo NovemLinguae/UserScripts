@@ -63,5 +63,15 @@ module.exports = defineConfig( [
 			eqeqeq: 'off',
 			'jsdoc/check-param-names': 'off'
 		}
+	},
+
+	// SingleFileScripts tests run in Node (Jest), not in the browser
+	{
+		files: [ 'SingleFileScripts/tests/**/*.js' ],
+		languageOptions: {
+			globals: {
+				...globals.node
+			}
+		}
 	}
 ] );

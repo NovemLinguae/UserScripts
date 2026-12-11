@@ -1,0 +1,26 @@
+{
+	"private": true,
+	"scripts": {
+		"test": "jest"
+	},
+	"devDependencies": {
+		"jest": "^30.5.2",
+		"jest-environment-jsdom": "^30.5.2",
+		"mock-mediawiki": "^1.5.1",
+		"oojs": "^7.1.0",
+		"oojs-ui": "^0.54.3"
+	},
+	"jest": {
+		"testEnvironment": "jsdom",
+		"testEnvironmentOptions": {
+			"url": "https://en.wikipedia.org/wiki/Main_Page"
+		},
+		"roots": [
+			"<rootDir>/tests"
+		],
+		"testPathIgnorePatterns": [
+			"/node_modules/",
+			"/tests/helpers/"
+		]
+	}
+}

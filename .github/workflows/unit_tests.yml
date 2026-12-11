@@ -39,6 +39,12 @@ jobs:
       run: npm test
       name: MarkFreeUseRationale unit tests
 
+    - working-directory: ./SingleFileScripts
+      run: npm install
+    - working-directory: ./SingleFileScripts
+      run: npm test
+      name: SingleFileScripts unit tests
+
     - working-directory: ./SpeciesHelper
       run: npm install
     - working-directory: ./SpeciesHelper
