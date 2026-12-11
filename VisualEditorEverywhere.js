@@ -2,6 +2,8 @@
 
 // TODO: fix the race condition. still present as of 04/19/24. got it when clicking from WT:NPPC to WP:NPPC. not consistently reproducible. use mw.hook( 've.activationComplete' )? list of VE hooks: https://codesearch.wmcloud.org/deployed/?q=mw%5C.hook.*%5C.fire&files=&excludeFiles=&repos=mediawiki%2Fextensions%2FVisualEditor.
 // 04/25/24. got the race condition when visiting https://en.wikipedia.org/wiki/Wikipedia:New_pages_patrol/Backlog_drives/May_2024#Signing_up
+// 12/11/26. AI thinks it might have fixed the race condition. The theory is .ve-not-available elements were added after the script runs, causing the VE section links to be hidden. If this bug isn't seen for a long time, we can consider it fixed and delete these comments.
+
 // TODO: add support for [edit] links in diffs
 
 class VisualEditorEverywhere {
@@ -17,7 +19,7 @@ class VisualEditorEverywhere {
 		}
 
 		// we also need to check if section links are present. if you save a VE edit, the VETab will already be present, but the VESectionLinks will not be present and need to be added back
-		const veSectionLinkIsPresent = $( '.mw-editsection-visualeditor' ).length;
+		const veSectionLinkIsPresent = $( '.mw-editsection-visualeditor, .visualeditoreverywhere-editsection' ).length;
 		if ( !veSectionLinkIsPresent && !pageIsUserScript ) {
 			this.insertVESectionLink();
 		}
@@ -66,7 +68,11 @@ class VisualEditorEverywhere {
 		$( '#ca-ve-edit' ).show();
 	}
 
-	/** Insert [ vedit ] by each section */
+	/**
+	 * Insert [ vedit ] by each section
+	 *
+	 * We use our own class (visualeditoreverywhere-editsection) instead of mw-editsection-visualeditor. On pages where VE is not available, MediaWiki adds .ve-not-available to the page, and VisualEditor's CSS then hides .mw-editsection-visualeditor and adds an extra "[" before the link after it. Our own class avoids both. Modern MediaWiki CSS hides .mw-editsection-bracket and .mw-editsection-divider and draws the brackets and pipes with ::before and ::after, so the divider we insert is only seen on wikis with older CSS.
+	 */
 	insertVESectionLink() {
 		// Foreach edit button
 		$( '.mw-editsection' ).each( function () {
@@ -81,15 +87,14 @@ class VisualEditorEverywhere {
 			switch ( skin ) {
 				case 'minerva':
 					// Generate HTML to insert
-					htmlToInsert = '<a href="" class="mw-editsection-visualeditor" style="padding-left:1em; font-size:0.6em; font-family:sans-serif;">vedit</a>';
+					htmlToInsert = '<a href="" class="visualeditoreverywhere-editsection" style="padding-left:1em; font-size:0.6em; font-family:sans-serif;">vedit</a>';
 
 					$( this ).prepend( htmlToInsert );
 					break;
 				default:
 					// Generate HTML to insert
-					htmlToInsert = `<a href="" class="mw-editsection-visualeditor">vedit</a>
-					<span class="mw-editsection-divider">|</span>
-					`; // line break here is intentional. needed to render a space after the pipe
+					// No whitespace outside the divider. Modern CSS hides the divider and adds " | " in an inline-block ::after, which doesn't collapse with the whitespace that follows it, so any whitespace here would render as a double space. The spaces inside the divider are for wikis with older CSS, which still show it.
+					htmlToInsert = '<a href="" class="visualeditoreverywhere-editsection">vedit</a><span class="mw-editsection-divider"> | </span>';
 
 					// Insert the HTML right after <span class="mw-editsection"><span class="mw-editsection-bracket">
 					// Inline tags such as <span> do not work with :nth-child, .before(), etc. Must use :first-of-type.
@@ -98,25 +103,8 @@ class VisualEditorEverywhere {
 			}
 
 			// Inject our generated URL for the edit button
-			$( this ).find( '.mw-editsection-visualeditor' ).attr( 'href', veEditHref );
+			$( this ).find( '.visualeditoreverywhere-editsection' ).attr( 'href', veEditHref );
 		} );
-
-		this.showVEEditLink();
-
-		// Doesn't work :(
-		// Good test case is https://en.wikipedia.org/wiki/User_talk:Onel5969?useskin=minerva. Ctrl-F5. 25-50% of the time it will not show the vedit section links.
-		/*
-		// Fixes a race condition. There's some code in core somewhere that hides visual editor links pretty late in the page load process. Sometimes this user script inserts its links before that code runs.
-		// TODO: switch from MutationObserver to mw.hook().add(). https://github.com/NovemLinguae/UserScripts/issues/167
-		new MutationObserver(() => {
-			showVEEditLink();
-			console.log('VisualEditorEverywhere: Mutation observer fired. Race condition prevented.');
-		}).observe($('.mw-editsection-visualeditor, .mw-editsection-divider')[0], {childList: true});
-		*/
-	}
-
-	showVEEditLink() {
-		$( '.mw-editsection-visualeditor, .mw-editsection-divider' ).show();
 	}
 }
 
