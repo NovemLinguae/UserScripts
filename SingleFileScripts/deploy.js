@@ -136,6 +136,49 @@ async function logIn( api, config ) {
 	return csrfToken;
 }
 
+/**
+ * MediaWiki changes CRLF to LF and trims trailing whitespace when it saves a text page (TextContent::normalizeLineEndings()), so do the same before comparing local files to onwiki pages.
+ *
+ * @param {string} text
+ * @return {string}
+ */
+function normalizeContent( text ) {
+	// These are the characters PHP's rtrim() removes. JavaScript's trimEnd() removes more, such as non-breaking spaces.
+	// eslint-disable-next-line no-control-regex
+	return text.replace( /\r\n?/g, '\n' ).replace( /[ \t\n\r\0\x0B]+$/, '' );
+}
+
+/**
+ * Get the current content of several pages. Pages that don't exist are left out of the result.
+ *
+ * @param {Function} api
+ * @param {string[]} titles
+ * @return {Promise<Map<string, string>>} Title to content
+ */
+async function getCurrentContents( api, titles ) {
+	const contents = new Map();
+	// The API allows 50 titles per query
+	for ( let i = 0; i < titles.length; i += 50 ) {
+		const result = await api( {
+			action: 'query',
+			prop: 'revisions',
+			rvprop: 'content',
+			rvslots: 'main',
+			formatversion: '2',
+			titles: titles.slice( i, i + 50 ).join( '|' )
+		} );
+		// The API may return a title in a different form than we asked for, such as with underscores changed to spaces
+		const requestedTitle = new Map( ( result.query?.normalized || [] ).map( ( { from, to } ) => [ to, from ] ) );
+		for ( const page of result.query?.pages || [] ) {
+			const content = page.revisions?.[ 0 ]?.slots?.main?.content;
+			if ( !page.missing && typeof content === 'string' ) {
+				contents.set( requestedTitle.get( page.title ) || page.title, content );
+			}
+		}
+	}
+	return contents;
+}
+
 async function deploy() {
 	const options = parseArgs( process.argv.slice( 2 ) );
 	const config = readConfig();
@@ -146,26 +189,42 @@ async function deploy() {
 	const api = makeApi( config.WIKIPEDIA_API_URL );
 	const csrfToken = await logIn( api, config );
 
-	// One edit at a time, per https://www.mediawiki.org/wiki/API:Etiquette. Wait between edits, because enwiki rate limits the number of edits per minute, and a 31 page deploy without a delay can hit it.
+	// Skip pages that already match. Saving them would be a null edit, and it's good to avoid null edits: each one counts against enwiki's linkpurge rate limit, which only allows 30 a minute (EditPage::internalAttemptSave() and UserRateLimitConstraint in MediaWiki core). A deploy of more than 30 unchanged pages would otherwise get rate limited.
+	const titleOf = ( fileName ) => config.PAGE_TITLE_PREFIX + fileName;
+	const currentContents = await getCurrentContents( api, fileNames.map( titleOf ) );
+	const filesToEdit = [];
+	for ( const fileName of fileNames ) {
+		const localContent = fs.readFileSync( path.join( sourceFolder, fileName ), 'utf8' );
+		const currentContent = currentContents.get( titleOf( fileName ) );
+		if ( currentContent !== undefined && normalizeContent( currentContent ) === normalizeContent( localContent ) ) {
+			console.log( `Unchanged  ${ titleOf( fileName ) }` );
+		} else {
+			filesToEdit.push( { fileName, localContent } );
+		}
+	}
+
+	// One edit at a time, with a short pause between edits, per https://www.mediawiki.org/wiki/API:Etiquette.
+	// If deploys ever get the "ratelimited" API error, one option is to give the bot password the noratelimit right: at Special:BotPasswords, tick the "High-volume (bot) access" grant. This works because the account is an admin, and admins have noratelimit on enwiki. A bot password only gets the rights that are in both the account's groups and the bot password's grants.
 	const failures = [];
-	for ( const [ index, fileName ] of fileNames.entries() ) {
+	for ( const [ index, { fileName, localContent } ] of filesToEdit.entries() ) {
 		if ( index > 0 ) {
 			await new Promise( ( resolve ) => {
 				setTimeout( resolve, DELAY_BETWEEN_EDITS_MS );
 			} );
 		}
-		const title = config.PAGE_TITLE_PREFIX + fileName;
+		const title = titleOf( fileName );
 		try {
 			const result = await api( {
 				action: 'edit',
 				title,
-				text: fs.readFileSync( path.join( sourceFolder, fileName ), 'utf8' ),
+				text: localContent,
 				summary,
 				token: csrfToken
 			} );
 			if ( result.edit?.result !== 'Success' ) {
 				throw new Error( `Edit failed: ${ JSON.stringify( result.edit ) }` );
 			}
+			// "No change" can still happen if MediaWiki transforms the text on save in a way normalizeContent() doesn't, such as replacing ~~~~ outside of <nowiki>
 			console.log( `${ result.edit.nochange !== undefined ? 'No change' : 'Updated  ' }  ${ title }` );
 		} catch ( error ) {
 			console.error( `Failed     ${ title }: ${ error.message }` );
@@ -173,10 +232,11 @@ async function deploy() {
 		}
 	}
 
+	const unchangedCount = fileNames.length - filesToEdit.length;
 	if ( failures.length ) {
-		throw new Error( `${ failures.length } of ${ fileNames.length } pages failed to deploy.` );
+		throw new Error( `${ failures.length } of ${ filesToEdit.length } edits failed. ${ unchangedCount } unchanged pages were skipped.` );
 	}
-	console.log( `Done. Deployed ${ fileNames.length } ${ fileNames.length === 1 ? 'script' : 'scripts' } with the edit summary "${ summary }".` );
+	console.log( `Done. Edited ${ filesToEdit.length } and skipped ${ unchangedCount } unchanged, out of ${ fileNames.length } ${ fileNames.length === 1 ? 'script' : 'scripts' }. Edit summary: "${ summary }"` );
 }
 
 if ( require.main === module ) {
@@ -186,4 +246,4 @@ if ( require.main === module ) {
 	} );
 }
 
-module.exports = { parseArgs, buildEditSummary, getFileNames };
+module.exports = { parseArgs, buildEditSummary, getFileNames, normalizeContent, getCurrentContents };
