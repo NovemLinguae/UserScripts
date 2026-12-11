@@ -51,7 +51,7 @@ class CopiedOrTranslated {
 			value: 'translated',
 			label: $( '<span><a href="https://en.wikipedia.org/w/index.php?title=Wikipedia:TFOLWP">translated</a>' )
 		} );
-		const $label = $( 'This content is ' )
+		const $label = $( '<span>' ).text( 'This content is ' )
 			.append( optionCopied.$element )
 			.append( ' or ' )
 			.append( optionTranslated.$element )

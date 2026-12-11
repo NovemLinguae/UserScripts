@@ -171,19 +171,19 @@ class TemplateTaxonomyCreator {
 			'taxonomy-creator-catalogue-of-life':
 				`{{Catalogue of Life |id=${ catalogueOfLifeId } |title=${ citeTitle } |access-date=${ date }}}`,
 			'taxonomy-creator-worms':
-				`{{Cite WoRMS |title=''${ citeTitle }'' |id=${ wormsId } |access-date=${ date }}}`,
+				`{{Cite WoRMS |title=${ citeTitle } |id=${ wormsId } |access-date=${ date }}}`,
 			'taxonomy-creator-ncbi':
-				`{{Cite web |access-date=${ date } |url=${ url } |title=''${ citeTitle }'' |website=[[NCBI]]}}`,
+				`{{Cite web |access-date=${ date } |url=${ url } |title=${ citeTitle } |website=[[NCBI]]}}`,
 			'taxonomy-creator-lpsn':
-				`{{Cite web |access-date=${ date } |url=${ url } |title=''${ citeTitle }'' |website=[[LPSN]]}}`,
+				`{{Cite web |access-date=${ date } |url=${ url } |title=${ citeTitle } |website=[[LPSN]]}}`,
 			'taxonomy-creator-mycobank':
-				`{{Cite web |access-date=${ date } |url=${ url } |title=''${ citeTitle }'' |website=[[MycoBank]]}}`,
+				`{{Cite web |access-date=${ date } |url=${ url } |title=${ citeTitle } |website=[[MycoBank]]}}`,
 			'taxonomy-creator-index-fungorum':
-				`{{Cite web |access-date=${ date } |url=${ url } |title=''${ citeTitle }'' |website=[[Index Fungorum]]}}`,
+				`{{Cite web |access-date=${ date } |url=${ url } |title=${ citeTitle } |website=[[Index Fungorum]]}}`,
 			'taxonomy-creator-mindat':
-				`{{Cite web |access-date=${ date } |url=${ url } |title=''${ citeTitle }'' |website=[[Mindat.org]]}}`,
+				`{{Cite web |access-date=${ date } |url=${ url } |title=${ citeTitle } |website=[[Mindat.org]]}}`,
 			'taxonomy-creator-other':
-				`{{Cite web |access-date=${ date } |url=${ url } |title=''${ citeTitle }'' |website=}}`
+				`{{Cite web |access-date=${ date } |url=${ url } |title=${ citeTitle } |website=}}`
 		};
 
 		wikicode += refs[ websiteId ];

@@ -1,9 +1,10 @@
 const { loadScript, flush } = require( './helpers/loadScript.js' );
 
+// Based on the HTML of a real diff. The user link is a sibling of .mw-usertoollinks, with no .history-user wrapper.
 const html = `
 	<div id="mw-content-text">
-		<span class="history-user" id="registered"><a class="mw-userlink"><bdi>Vandal</bdi></a> <span class="mw-usertoollinks">(<a>talk</a> | <a>contribs</a>)</span></span>
-		<span class="history-user" id="ip"><a class="mw-userlink mw-anonuserlink"><bdi>192.0.2.1</bdi></a> <span class="mw-usertoollinks">(<a>talk</a>)</span></span>
+		<div id="mw-diff-otitle2"><a href="/wiki/Special:Contributions/192.0.2.1" class="mw-userlink mw-anonuserlink"><bdi>192.0.2.1</bdi></a> <span class="mw-usertoollinks">(<a class="mw-usertoollinks-talk">talk</a> | <a class="mw-usertoollinks-block">block</a>)</span></div>
+		<div id="mw-diff-ntitle2"><a href="/wiki/User:Vandal" class="mw-userlink userlink"><bdi>Vandal</bdi></a> <span class="mw-usertoollinks">(<a class="mw-usertoollinks-talk">talk</a> | <a class="mw-usertoollinks-contribs">contribs</a> | <a class="mw-usertoollinks-block">block</a>)</span>&nbsp;&nbsp;&nbsp;<span class="mw-rollback-link"><a>rollback</a></span><div class="mw-diff-usermetadata"><div class="mw-diff-usereditcount"><span>12</span> edits</div></div></div>
 	</div>
 `;
 
@@ -18,20 +19,20 @@ async function load() {
 	return result;
 }
 
-function link( userId, text ) {
-	return $( `#${ userId } .mw-usertoollinks a` ).filter( ( i, a ) => $( a ).text() === text );
+function link( containerId, text ) {
+	return $( `#${ containerId } .mw-usertoollinks a` ).filter( ( i, a ) => $( a ).text() === text );
 }
 
 describe( 'QuickVandalBlock', () => {
 	test( 'adds "indef" to registered users and "31h" and "proxy" to IPs', async () => {
 		await load();
-		expect( $( '#registered .mw-usertoollinks' ).text() ).toBe( '(talk | contribs | indef)' );
-		expect( $( '#ip .mw-usertoollinks' ).text() ).toBe( '(talk | 31h | proxy)' );
+		expect( $( '#mw-diff-ntitle2 .mw-usertoollinks' ).text() ).toBe( '(talk | contribs | block | indef)' );
+		expect( $( '#mw-diff-otitle2 .mw-usertoollinks' ).text() ).toBe( '(talk | block | 31h | proxy)' );
 	} );
 
 	test( '"31h" asks first, then blocks the IP for 31 hours and leaves a uw-vblock message in a dated section', async () => {
 		const { api, mw } = await load();
-		link( 'ip', '31h' ).trigger( 'click' );
+		link( 'mw-diff-otitle2', '31h' ).trigger( 'click' );
 		await flush();
 		expect( window.confirm ).toHaveBeenCalledWith( 'Block 192.0.2.1?' );
 		expect( api.postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( {
@@ -50,10 +51,9 @@ describe( 'QuickVandalBlock', () => {
 		expect( mw.notify ).toHaveBeenCalledWith( 'Notification sent.' );
 	} );
 
-	// Possible bug: .prevAll() returns the a.mw-userlink itself, and .find() only looks inside it, so '.mw-userlink bdi' never matches. Check this against the HTML of a live diff before fixing.
-	test.failing( '"indef" finds the username of a registered user', async () => {
+	test( '"indef" finds the username of a registered user and blocks them indefinitely', async () => {
 		const { api } = await load();
-		link( 'registered', 'indef' ).trigger( 'click' );
+		link( 'mw-diff-ntitle2', 'indef' ).trigger( 'click' );
 		await flush();
 		expect( api.postWithToken ).toHaveBeenCalledWith( 'csrf', expect.objectContaining( { action: 'block', user: 'Vandal', expiry: 'never' } ) );
 	} );

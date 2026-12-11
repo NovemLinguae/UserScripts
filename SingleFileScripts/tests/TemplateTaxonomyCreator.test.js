@@ -61,8 +61,7 @@ describe( 'TemplateTaxonomyCreator', () => {
 		expect( $( '#TemplateTaxonomyCreator' ) ).toHaveLength( 0 );
 	} );
 
-	// Known bug: for genus and below, citeTitle is already wrapped in '' and the WoRMS, NCBI, LPSN, etc. citations wrap it in '' again, which gives ''''Homo''''.
-	test.failing( '"Cite WoRMS" italicizes the title once', async () => {
+	test( '"Cite WoRMS" italicizes the title once', async () => {
 		await load();
 		answerPrompts( 'genus', 'Hominina', 'https://www.marinespecies.org/aphia.php?p=taxdetails&id=12345' );
 		$( '#taxonomy-creator-worms' ).trigger( 'click' );

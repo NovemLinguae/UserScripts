@@ -304,7 +304,7 @@ class NPPLinks {
 		// TODO: this can probably be refactored to use this._buildURIComponent() to delete the underscores and disambiguators, then do the regex
 
 		// underscores to spaces
-		pageName = pageName.replace( '_', ' ' );
+		pageName = pageName.replace( /_/g, ' ' );
 
 		// delete disambiguators, e.g. Andrew Hill (pharmacologist) -> Andrew Hill
 		pageName = pageName.replace( / \([^)]+\)$/, '' );
@@ -322,7 +322,7 @@ class NPPLinks {
 		// TODO: this can probably be refactored to use this._buildURIComponent() to delete the underscores and disambiguators, then do the regex
 
 		// underscores to spaces
-		pageName = pageName.replace( '_', ' ' );
+		pageName = pageName.replace( /_/g, ' ' );
 
 		// delete disambiguators, e.g. Andrew Hill (pharmacologist) -> Andrew Hill
 		pageName = pageName.replace( / \([^)]+\)$/, '' );

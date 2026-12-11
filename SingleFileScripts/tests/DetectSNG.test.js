@@ -43,8 +43,7 @@ describe( 'DetectSNG', () => {
 		expect( keywords() ).toContain( 'Pulitzer Prize' );
 	} );
 
-	// Known bug: "National Academy of Sciences" and "Royal Society" have custom regexes that skip these journal titles, but they are also in the plain keyword list, which matches them anyway.
-	test.failing( 'does not match the journal "Proceedings of the National Academy of Sciences"', async () => {
+	test( 'does not match the journal "Proceedings of the National Academy of Sciences"', async () => {
 		await loadScript( 'DetectSNG', {
 			html: '<div id="contentSub"></div>',
 			config,

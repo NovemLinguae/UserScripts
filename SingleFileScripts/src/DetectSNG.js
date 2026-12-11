@@ -998,7 +998,8 @@ Swedish Academy of Sciences
 Nobel Prize, MacArthur Fellowship, Fields Medal, Bancroft Prize, Pulitzer Prize for History
 Guggenheim Fellowship, Linguapax Prize
 
-Institute of Electrical and Electronics Engineers, Geological Society of America, American Society for Neurochemistry, National Academy of Sciences, Royal Society
+Institute of Electrical and Electronics Engineers, Geological Society of America, American Society for Neurochemistry
+// National Academy of Sciences and Royal Society are added in execute(), with regexes that skip journal titles
 
 Fellow
 President, Chancellor, Provost

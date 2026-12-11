@@ -17,6 +17,21 @@ $.when( mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] ), $.ready ).then
 	const MONTHS = mw.config.get( 'wgMonthNames' ).slice( 1 ); // theirs starts with the empty string
 	const api = new mw.Api();
 
+	/**
+	 * In diffs and history pages, the user link (a.mw-userlink, which also has .mw-anonuserlink for IPs) is a sibling that comes before span.mw-usertoollinks.
+	 *
+	 * @param {HTMLElement} linkInToolLinks One of our links, inside span.mw-usertoollinks
+	 * @return {string} The username, or an empty string if it wasn't found
+	 */
+	function getUsername( linkInToolLinks ) {
+		return $( linkInToolLinks ).closest( 'span.mw-usertoollinks' )
+			.prevAll( '.mw-userlink' )
+			.first()
+			.find( 'bdi' )
+			.text()
+			.trim();
+	}
+
 	function addLinksAndListener( obj ) {
 		obj.find( 'span.mw-usertoollinks' ).each( function ( idx, element ) {
 			const isIp = $( this ).prevAll( '.mw-anonuserlink' ).length > 0;
@@ -27,11 +42,7 @@ $.when( mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] ), $.ready ).then
 					.attr( 'href', '#' )
 					.text( '31h' )
 					.on( 'click', function () {
-						const username = $( this ).closest( '.history-user' )
-							.find( '.mw-anonuserlink bdi' )
-							.first()
-							.text()
-							.trim();
+						const username = getUsername( this );
 						if ( username === '' ) {
 							mw.notify( 'Error: Could not find username to block.' );
 							throw new Error( 'Could not find username to block.' );
@@ -56,11 +67,7 @@ $.when( mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] ), $.ready ).then
 					.attr( 'href', '#' )
 					.text( 'proxy' )
 					.on( 'click', function () {
-						const username = $( this ).closest( '.history-user' )
-							.find( '.mw-anonuserlink bdi' )
-							.first()
-							.text()
-							.trim();
+						const username = getUsername( this );
 						if ( username === '' ) {
 							mw.notify( 'Error: Could not find username to block.' );
 							throw new Error( 'Could not find username to block.' );
@@ -82,12 +89,7 @@ $.when( mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] ), $.ready ).then
 					.attr( 'href', '#' )
 					.text( 'indef' )
 					.on( 'click', function () {
-						const username = $( this ).closest( 'span.mw-usertoollinks' )
-							.prevAll()
-							.find( '.mw-userlink bdi' )
-							.first()
-							.text()
-							.trim();
+						const username = getUsername( this );
 						if ( username === '' ) {
 							mw.notify( 'Error: Could not find username to block.' );
 							throw new Error( 'Could not find username to block.' );

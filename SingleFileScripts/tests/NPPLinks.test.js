@@ -37,8 +37,7 @@ describe( 'NPPLinks', () => {
 		expect( hrefs ).toHaveProperty( [ 'WP:BEFORE check foreign wikis' ] );
 	} );
 
-	// Known bug: _getFirstName() and _getLastName() use .replace( '_', ' ' ), which only replaces the first underscore, so the disambiguator isn't removed and ends up in the last name.
-	test.failing( 'the Scopus link searches for the first and last name, without the disambiguator', async () => {
+	test( 'the Scopus link searches for the first and last name, without the disambiguator', async () => {
 		await loadScript( 'NPPLinks', { html: articleHtml, config: articleConfig } );
 		expect( linkHrefs()[ 'Professor (Scopus)' ] ).toBe( 'https://www.scopus.com/results/authorNamesList.uri?st1=Hill&st2=Andrew' );
 	} );
