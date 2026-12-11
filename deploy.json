@@ -1,6 +1,7 @@
 {
 	"DraftCleaner": "cd DraftCleaner; npm run deploy",
 	"GANReviewTool": "cd GANReviewTool; npm run deploy",
+	"SingleFileScripts (all 31)": "cd SingleFileScripts; npm run deploy",
 	"SpeciesHelper": "cd SpeciesHelper; npm run deploy",
 	"UnblockReview": "cd UnblockReview; npm run deploy",
 	"UserHighlighterSimple": "cd UserHighlighterSimple; npm run deploy",
