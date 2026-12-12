@@ -1785,6 +1785,20 @@ __NOTOC__
 		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
 	} );
 
+	it( 'Should not disable a heading that has a blank line before {{#invoke', () => {
+		const topic = 'Warfare';
+		const wikicode =
+`===== Warship classes of the United States =====
+
+{{#invoke:Good Articles|subsection|
+`;
+		const output =
+`							<option value="Warfare">=====Warship classes of the United States=====</option>
+
+`;
+		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+	} );
+
 	it( 'Should convert === This === to ===This=== (should delete spaces)', () => {
 		const topic = 'Warfare';
 		const wikicode =
@@ -1810,5 +1824,64 @@ __NOTOC__
 
 `;
 		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+	} );
+} );
+
+describe( 'removeUnhelpfulTopicComboBoxOptions(html)', () => {
+	it( 'Should remove ==GA== and ===Back===, and keep blank lines', () => {
+		const html =
+`							<option value="Mathematics" disabled>==GA==</option>
+							<option value="Mathematics" disabled>==Mathematics==</option>
+							<option value="Mathematics">=====Algebra=====</option>
+							<option value="Mathematics" disabled>===Back===</option>
+
+							<option value="Music" disabled>==GA==</option>
+							<option value="Music" disabled>==Music==</option>
+							<option value="Music">=====2007 songs=====</option>
+							<option value="Music" disabled>===Back===</option>
+
+`;
+		const output =
+`							<option value="Mathematics" disabled>==Mathematics==</option>
+							<option value="Mathematics">=====Algebra=====</option>
+
+							<option value="Music" disabled>==Music==</option>
+							<option value="Music">=====2007 songs=====</option>
+
+`;
+		expect( hg.removeUnhelpfulTopicComboBoxOptions( html ) ).toEqual( output );
+	} );
+
+	it( 'Should not remove headings that merely contain GA or Back', () => {
+		const html =
+`							<option value="Video games">=====Video game miscellanea=====</option>
+							<option value="Sports and recreation">=====Back to basics=====</option>
+`;
+		expect( hg.removeUnhelpfulTopicComboBoxOptions( html ) ).toEqual( html );
+	} );
+} );
+
+describe( 'cleanUpTopicComboBoxOptionText(html)', () => {
+	it( 'Should replace {{endash}} with – and keep the original heading in data-heading', () => {
+		const html = '							<option value="Philosophy and religion">=====Religious figures: A{{endash}}L=====</option>\n';
+		const output = '							<option value="Philosophy and religion" data-heading="=====Religious figures: A{{endash}}L=====">=====Religious figures: A–L=====</option>\n';
+		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( output );
+	} );
+
+	it( 'Should remove italics and escape the data-heading attribute', () => {
+		const html = '							<option value="Media and drama">=====\'\'Law & Order\'\' series=====</option>\n';
+		const output = '							<option value="Media and drama" data-heading="=====&#039;&#039;Law &amp; Order&#039;&#039; series=====">=====Law & Order series=====</option>\n';
+		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( output );
+	} );
+
+	it( 'Should keep the disabled attribute', () => {
+		const html = '							<option value="Video games" disabled>======\'\'Final Fantasy\'\' characters======</option>\n';
+		const output = '							<option value="Video games" disabled data-heading="======&#039;&#039;Final Fantasy&#039;&#039; characters======">======Final Fantasy characters======</option>\n';
+		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( output );
+	} );
+
+	it( 'Should not change options that need no cleanup', () => {
+		const html = '							<option value="Music">=====2007 songs=====</option>\n';
+		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( html );
 	} );
 } );

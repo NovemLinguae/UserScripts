@@ -240,7 +240,47 @@ ${ gaTopicComboBoxOptionsHTML }
 			const wikicode = wikicodeOfGASubPages[ key ];
 			html += this.makeTopicComboBoxOptionGroup( wikicode, topic );
 		}
+		html = this.removeUnhelpfulTopicComboBoxOptions( html );
+		html = this.cleanUpTopicComboBoxOptionText( html );
 		return html;
+	}
+
+	/**
+	 * Remove options that just clutter the dropdown: the ==GA== and ===Back=== navigation headings that appear in every WP:GA subpage.
+	 *
+	 * @param {string} html
+	 * @return {string}
+	 */
+	removeUnhelpfulTopicComboBoxOptions( html ) {
+		const headingsToRemove = [ 'GA', 'Back' ];
+		return html
+			.split( '\n' )
+			.filter( ( line ) => {
+				const heading = line.match( />=+([^=<]+)=+<\/option>$/ );
+				return !( heading && headingsToRemove.includes( heading[ 1 ].trim() ) );
+			} )
+			.join( '\n' );
+	}
+
+	/**
+	 * Make the option text more readable by replacing {{endash}} with – and removing ''italics'' markup. The original heading wikicode is kept in a data-heading attribute, because GANReviewController needs the exact wikicode to find the heading on the WP:GA subpage.
+	 *
+	 * @param {string} html
+	 * @return {string}
+	 */
+	cleanUpTopicComboBoxOptionText( html ) {
+		return html.replace(
+			/<option([^>]*)>(=+[^<]*=+)<\/option>/g,
+			( match, attributes, heading ) => {
+				const displayText = heading
+					.replace( /\{\{\s*endash\s*\}\}/gi, '–' )
+					.replace( /'{2,}/g, '' );
+				if ( displayText === heading ) {
+					return match;
+				}
+				return `<option${ attributes } data-heading="${ this.escapeHtml( heading ) }">${ displayText }</option>`;
+			}
+		);
 	}
 
 	makeTopicComboBoxOptionGroup( wikicode, topic ) {
@@ -250,17 +290,17 @@ ${ gaTopicComboBoxOptionsHTML }
 		wikicode = wikicode.replace( /={2,}\s*Contents\s*={2,}\s*\n/gi, '' );
 		wikicode = wikicode.replace( /<!--[^>]+>\s*\n/gi, '' );
 
-		// search for `==Headings==\n` not followed by `{{#invoke`, and replace with a disabled <option>
+		// search for `==Headings==\n` not followed by `{{#invoke`, and replace with a disabled <option>. Blank lines between the heading and `{{#invoke` are allowed.
 		// 							<option value="Art and architecture" disabled>==Art and architecture==</option>
 		wikicode = wikicode.replace(
-			/(={2,}\s*[^=]+\s*={2,})\n(?!\{\{#invoke)/gi,
+			/(={2,}\s*[^=]+\s*={2,})\n(?!\s*\{\{#invoke)/gi,
 			`							<option value="${ topic }" disabled>$1</option>\n`
 		);
 
 		// search for `==Headings==\n{{#invoke`, and replace with a non-disabled <option>
 		// 							<option value="Art and architecture">==Art and architecture==</option>
 		wikicode = wikicode.replace(
-			/(={2,}\s*[^=]+\s*={2,})\n(?=\{\{#invoke)/gi,
+			/(={2,}\s*[^=]+\s*={2,})\n(?=\s*\{\{#invoke)/gi,
 			`							<option value="${ topic }">$1</option>\n`
 		);
 

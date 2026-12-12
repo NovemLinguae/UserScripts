@@ -231,7 +231,8 @@ export class GANReviewController {
 		this.needsATOP = $( '[name="GANReviewTool-ATOPYesNo"]' ).is( ':checked' );
 		this.detailedTopic = document.querySelector( '[name="GANReviewTool-Topic"]' ); // TODO: change this to jquery, so less dependencies, more unit testable
 		this.detailedTopic = this.detailedTopic.options[ this.detailedTopic.selectedIndex ];
-		this.detailedTopic = this.detailedTopic.text;
+		// data-heading holds the original heading wikicode, if the displayed text was cleaned up
+		this.detailedTopic = this.detailedTopic.dataset.heading || this.detailedTopic.text;
 	}
 
 	/**
@@ -480,6 +481,9 @@ export class GANReviewController {
 
 		// remove '' style formatting, this should not go in the anchor. #''Test'' should be #Test
 		detailedTopic = detailedTopic.replace( /'{2,}/g, '' );
+
+		// {{endash}} renders as –, so the anchor needs –
+		detailedTopic = detailedTopic.replace( /\{\{\s*endash\s*\}\}/gi, '–' );
 
 		// prepend /* heading */
 		editSummary = `/* ${ detailedTopic } */ ${ editSummary }`;

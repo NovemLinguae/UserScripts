@@ -130,6 +130,13 @@ describe( 'getGASubPageEditSummary(editSummary, detailedTopic)', () => {
 		const output = '/* Better Call Saul */ promote [[Rock and Hard Place]] to good article ([[User:Novem Linguae/Scripts/GANReviewTool|GANReviewTool]])';
 		expect( controller.getGASubPageEditSummary( editSummary, detailedTopic ) ).toBe( output );
 	} );
+
+	test( 'should replace {{endash}} with –', () => {
+		const editSummary = 'promote [[Test]] to good article';
+		const detailedTopic = '=====Religious figures: A{{endash}}L=====';
+		const output = '/* Religious figures: A–L */ promote [[Test]] to good article';
+		expect( controller.getGASubPageEditSummary( editSummary, detailedTopic ) ).toBe( output );
+	} );
 } );
 
 describe( 'simplifyQueryRevisionsObject(queryRevisionsObject)', () => {
