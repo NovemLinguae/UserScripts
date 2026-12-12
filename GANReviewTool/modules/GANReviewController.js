@@ -1,5 +1,6 @@
 import { GANReviewHTMLGenerator } from './GANReviewHTMLGenerator';
 import { GANReviewWikicodeGenerator } from './GANReviewWikicodeGenerator';
+import { GANReviewTopicLookup } from './GANReviewTopicLookup';
 
 export class GANReviewController {
 	/**
@@ -289,6 +290,11 @@ export class GANReviewController {
 
 		const html = this.hg.getHTML( this.gaTitle, wikicodeOfGASubPages );
 		$( '#mw-content-text' ).prepend( html );
+
+		await new GANReviewTopicLookup().mount(
+			document.querySelector( '[name="GANReviewTool-Topic"]' ),
+			document.querySelector( '#GANReviewTool-TopicLookup' )
+		);
 	}
 
 	async shouldRunOnThisPageSlowChecks() {

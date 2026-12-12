@@ -27,10 +27,15 @@ export class GANReviewHTMLGenerator {
 		/* font-family: monospace; */
 	}
 
-	#GANReviewTool input[type="text"] {
+	#GANReviewTool input[name="GANReviewTool-DisplayWikicode"] {
 		width: 50em;
 	}
 
+	#GANReviewTool-TopicLookup {
+		max-width: 50em;
+	}
+
+	#GANReviewTool .GANReviewTool-TopicContainer,
 	#GANReviewTool p {
 		margin-top: 1.5em;
 		margin-bottom: 1.5em;
@@ -90,14 +95,15 @@ export class GANReviewHTMLGenerator {
 
 				<!-- if pass -->
 				<div id="GANReviewTool-PassDiv">
-					<p>
+					<div class="GANReviewTool-TopicContainer">
 						<strong>Topic, subtopic, and sub-subtopic:</strong><br />
+						<div id="GANReviewTool-TopicLookup"></div>
 						<select name="GANReviewTool-Topic">
 							<option></option>
 
 ${ gaTopicComboBoxOptionsHTML }
 						</select>
-					</p>
+					</div>
 
 					<p>
 						<strong>Wikicode to display when adding this to the list of good articles at [[<a href="/wiki/Wikipedia:Good_articles">WP:GA</a>]]</strong><br />
