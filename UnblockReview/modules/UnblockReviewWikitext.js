@@ -278,7 +278,8 @@ export class UnblockReviewWikitext {
 				continue;
 			}
 			const normalizedName = opening[ 1 ].replace( /[_-]+/g, ' ' ).replace( /\s+/g, ' ' ).toLowerCase();
-			if ( normalizedName.split( ' ' ).includes( 'reviewed' ) ||
+			// {{Unblock link}} is a helper that builds an appeal URL (often used inside block notices), not a request.
+			if ( normalizedName.split( ' ' ).includes( 'reviewed' ) || normalizedName === 'unblock link' ||
 				normalizedName === 'unblock auto' || normalizedName.startsWith( 'unblock auto ' ) ) {
 				continue;
 			}

@@ -698,6 +698,12 @@ I was blocked a few days ago for... [[User:Test]]}}`;
 		const expected = '{{unblock reviewed|decline=Insufficient. ~~~~|reason={{other|331dot}} I am requesting reconsideration.}}';
 		expect( unblockReview.processAcceptOrDecline( wikitext, acceptDeclineReason, DEFAULT_DECLINE_REASON, acceptOrDecline, { index: 0, count: 1 } ) ).toBe( expected );
 	} );
+
+	test( 'Does not count {{Unblock link}} helper templates as open requests', () => {
+		const wikitext = `Appeal via [{{Unblock link|type=un|NEW NAME}} this] or [{{Unblock link}} that].\n{{unblock-un|1=NewName|reason=Bot in name.}}`;
+		const expected = `Appeal via [{{Unblock link|type=un|NEW NAME}} this] or [{{Unblock link}} that].\n{{unblock-un reviewed|accept=Account renamed ~~~~|1=NewName|reason=Bot in name.}}`;
+		expect( unblockReview.processAcceptOrDecline( wikitext, 'Account renamed', DEFAULT_DECLINE_REASON, 'accept', { index: 0, count: 1 } ) ).toBe( expected );
+	} );
 } );
 
 describe( 'hasSignature( text )', () => {
