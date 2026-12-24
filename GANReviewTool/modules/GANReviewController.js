@@ -1,4 +1,4 @@
-import { retryApiRequest, retryOnEditConflict } from './ControllerUtils';
+import { ControllerUtils } from './ControllerUtils';
 import { GANReviewHTMLGenerator } from './GANReviewHTMLGenerator';
 import { GANReviewWikicodeGenerator } from './GANReviewWikicodeGenerator';
 import { GANReviewTopicLookup } from './GANReviewTopicLookup';
@@ -73,19 +73,19 @@ export class GANReviewController {
 	async placeOnHold() {
 		this.editSummary = `placed [[${ this.gaTitle }]] GAN nomination on hold` + this.editSummarySuffix;
 
-		await retryOnEditConflict( () => this.processOnHoldForTalkPage() );
+		await ControllerUtils.retryOnEditConflict( () => this.processOnHoldForTalkPage() );
 	}
 
 	async askSecondOpinion() {
 		this.editSummary = `asked for a 2nd opinion regarding [[${ this.gaTitle }]] GAN nomination` + this.editSummarySuffix;
 
-		await retryOnEditConflict( () => this.processAskSecondOpinionForTalkPage() );
+		await ControllerUtils.retryOnEditConflict( () => this.processAskSecondOpinionForTalkPage() );
 	}
 
 	async answerSecondOpinion() {
 		this.editSummary = `answered 2nd opinion request regarding [[${ this.gaTitle }]] GAN nomination` + this.editSummarySuffix;
 
-		await retryOnEditConflict( () => this.processAnswerSecondOpinionForTalkPage() );
+		await ControllerUtils.retryOnEditConflict( () => this.processAnswerSecondOpinionForTalkPage() );
 	}
 
 	async processOnHoldForTalkPage() {
@@ -137,19 +137,19 @@ export class GANReviewController {
 		this.gaSubpageShortTitle = $( '[name="GANReviewTool-Topic"]' ).val();
 
 		if ( this.needsATOP ) {
-			await retryOnEditConflict( () => this.processPassForGANPage() );
+			await ControllerUtils.retryOnEditConflict( () => this.processPassForGANPage() );
 		}
-		await retryOnEditConflict( () => this.processPassForTalkPage() );
-		await retryOnEditConflict( () => this.processPassForGASubPage() );
+		await ControllerUtils.retryOnEditConflict( () => this.processPassForTalkPage() );
+		await ControllerUtils.retryOnEditConflict( () => this.processPassForGASubPage() );
 	}
 
 	async doFail() {
 		this.editSummary = `close [[${ this.gaTitle }]] good article nomination as unsuccessful` + this.editSummarySuffix;
 
 		if ( this.needsATOP ) {
-			await retryOnEditConflict( () => this.processFailForGANPage() );
+			await ControllerUtils.retryOnEditConflict( () => this.processFailForGANPage() );
 		}
-		await retryOnEditConflict( () => this.processFailForTalkPage() );
+		await ControllerUtils.retryOnEditConflict( () => this.processFailForTalkPage() );
 	}
 
 	async processFailForGANPage() {
@@ -223,7 +223,7 @@ export class GANReviewController {
 			rvlimit: '1',
 			rvdir: 'older'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await ControllerUtils.retryApiRequest( () => api.post( params ) );
 		const revisionID = result.query.pages[ 0 ].revisions[ 0 ].revid;
 		return revisionID;
 	}
@@ -332,7 +332,7 @@ export class GANReviewController {
 			prop: 'wikitext',
 			format: 'json'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await ControllerUtils.retryApiRequest( () => api.post( params ) );
 		if ( result.error ) {
 			return '';
 		}
@@ -354,7 +354,7 @@ export class GANReviewController {
 			formatversion: '2',
 			rvprop: 'content'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await ControllerUtils.retryApiRequest( () => api.post( params ) );
 		if ( result.error ) {
 			return '';
 		}
@@ -405,7 +405,7 @@ export class GANReviewController {
 			summary: editSummary
 		};
 		let attempts = 0;
-		const result = await retryApiRequest( () => {
+		const result = await ControllerUtils.retryApiRequest( () => {
 			attempts++;
 			return api.postWithToken( 'csrf', params );
 		} );

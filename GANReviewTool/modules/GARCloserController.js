@@ -1,4 +1,4 @@
-import { retryApiRequest, retryOnEditConflict } from './ControllerUtils';
+import { ControllerUtils } from './ControllerUtils';
 import { GARCloserHTMLGenerator } from './GARCloserHTMLGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 
@@ -52,10 +52,10 @@ export class GARCloserController {
 			this.editSummary = `close GAR [[${ this.garPageTitle }]] as keep` + this.editSummarySuffix;
 			this.deactivateBothButtons();
 			this.message = $( '#GARCloser-Message' ).val();
-			await retryOnEditConflict( () => this.processKeepForGARPage() );
-			await retryOnEditConflict( () => this.processKeepForTalkPage() );
+			await ControllerUtils.retryOnEditConflict( () => this.processKeepForGARPage() );
+			await ControllerUtils.retryOnEditConflict( () => this.processKeepForTalkPage() );
 			if ( this.isCommunityAssessment() ) {
-				await retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
+				await ControllerUtils.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
 				await this.makeSureCategoryPageHasWikitext();
 			}
 			// await this.makeScriptLogEntry( 'keep' );
@@ -78,12 +78,12 @@ export class GARCloserController {
 				this.message = $( '#GARCloser-Message' ).val();
 			}
 			await this.determineGAListTitle(); // do this before making any edits, so that a bad |topic= doesn't result in a half completed delisting
-			await retryOnEditConflict( () => this.processDelistForGARPage() );
-			await retryOnEditConflict( () => this.processDelistForTalkPage() );
-			await retryOnEditConflict( () => this.processDelistForArticle() );
-			await retryOnEditConflict( () => this.processDelistForGAList() );
+			await ControllerUtils.retryOnEditConflict( () => this.processDelistForGARPage() );
+			await ControllerUtils.retryOnEditConflict( () => this.processDelistForTalkPage() );
+			await ControllerUtils.retryOnEditConflict( () => this.processDelistForArticle() );
+			await ControllerUtils.retryOnEditConflict( () => this.processDelistForGAList() );
 			if ( this.isCommunityAssessment() ) {
-				await retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
+				await ControllerUtils.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
 				await this.makeSureCategoryPageHasWikitext();
 			}
 			// await this.makeScriptLogEntry( 'delist' );
@@ -133,7 +133,7 @@ export class GARCloserController {
 			rvlimit: '1',
 			rvdir: 'older'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await ControllerUtils.retryApiRequest( () => api.post( params ) );
 		if ( result.query.pages[ 0 ].missing ) {
 			throw new Error( 'getRevisionIDOfNewestRevision: Page appears to have zero revisions' );
 		}
@@ -330,7 +330,7 @@ export class GARCloserController {
 			format: 'json',
 			formatversion: '2'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await ControllerUtils.retryApiRequest( () => api.post( params ) );
 		const subpage = result.expandtemplates.wikitext.trim();
 		// {{GA/Topic}} returns an empty string if it doesn't recognize the topic. If the template or module is broken, it returns HTML or a wikilink instead of a subpage name.
 		if ( !subpage || /[<>[\]{}|]/.test( subpage ) ) {
@@ -425,7 +425,7 @@ export class GARCloserController {
 			prop: 'wikitext',
 			format: 'json'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await ControllerUtils.retryApiRequest( () => api.post( params ) );
 		const wikicode = result.parse.wikitext[ '*' ];
 		return wikicode;
 	}
@@ -455,7 +455,7 @@ export class GARCloserController {
 			summary: editSummary
 		};
 		let attempts = 0;
-		const result = await retryApiRequest( () => {
+		const result = await ControllerUtils.retryApiRequest( () => {
 			attempts++;
 			return api.postWithToken( 'csrf', params );
 		} );
@@ -510,7 +510,7 @@ export class GARCloserController {
 			aplimit: '1',
 			apdir: 'descending'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await ControllerUtils.retryApiRequest( () => api.post( params ) );
 		const title = result.query.allpages[ 0 ].title;
 		return title;
 	}

@@ -1,6 +1,6 @@
 /* global global */
 
-const { retryOnEditConflict } = require( '../modules/ControllerUtils.js' );
+const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
 const { GARCloserController } = require( '../modules/GARCloserController.js' );
 const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
 
@@ -160,7 +160,7 @@ describe( 'processDelistForGAList()', () => {
 			.mockResolvedValueOnce( '[[National Rally]]\n[[University of Miami]]\n[[Zebra]]\n' )
 			.mockResolvedValueOnce( '[[National Rally]]\n[[Zebra]]\n' );
 		controller.makeEdit = jest.fn().mockRejectedValueOnce( 'editconflict' ).mockResolvedValue( 123 );
-		await retryOnEditConflict( () => controller.processDelistForGAList() );
+		await ControllerUtils.retryOnEditConflict( () => controller.processDelistForGAList() );
 		expect( controller.makeEdit.mock.calls[ 1 ][ 2 ] ).toBe( '[[Zebra]]\n' );
 		expect( controller.gaListRevisionID ).toBe( 123 );
 	} );
