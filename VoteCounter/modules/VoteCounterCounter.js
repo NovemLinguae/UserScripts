@@ -212,8 +212,9 @@ export class VoteCounterCounter {
 		return str.replace( /(:|\.|\[|\]|,|=|@)/g, '\\$1' );
 	}
 
+	/** Escape text that goes inside a double quoted string in a CSS selector. Backslashes need to be escaped too, or else a heading containing \" would end the string early, and jQuery would throw a syntax error. */
 	doubleQuoteEscape( str ) {
-		return str.replace( /"/g, '\\"' );
+		return str.replace( /["\\]/g, '\\$&' );
 	}
 
 	htmlEscape( unsafe ) {
