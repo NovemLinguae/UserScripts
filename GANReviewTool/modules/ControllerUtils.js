@@ -57,6 +57,17 @@ export class ControllerUtils {
 	}
 
 	/**
+	 * Add a line to a status message area. The text is escaped, because it can contain wikitext or page titles. For example, some parser errors quote part of the page.
+	 *
+	 * @param {jQuery} $statusArea
+	 * @param {string} text Plain text, not HTML
+	 * @param {string} [cssClass]
+	 */
+	appendStatus( $statusArea, text, cssClass = '' ) {
+		$statusArea.append( '<br>', $( '<span>' ).addClass( cssClass ).text( text ) );
+	}
+
+	/**
 	 * @private
 	 */
 	isTemporaryError( code, details ) {
