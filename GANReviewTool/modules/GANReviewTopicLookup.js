@@ -1,5 +1,5 @@
 /**
- * A Codex menu item. Topics have a description (the breadcrumb). Dividers have disabled: true.
+ * A menu item. Topics have a description (the breadcrumb). Dividers have disabled: true.
  *
  * @typedef {Object} TopicMenuItem
  * @property {string} value
@@ -9,7 +9,7 @@
  */
 
 /**
- * A type-to-search replacement for the GANReviewTool-Topic <select>, using a Codex Lookup (https://doc.wikimedia.org/codex/latest/components/demos/lookup.html). The <select> stays in the DOM, hidden, and is kept in sync, so the rest of the code can keep reading the selected topic from it. If Codex fails to load, the <select> is left visible.
+ * A type-to-search replacement for the GANReviewTool-Topic <select>, using an OOUI ComboBoxInputWidget (https://doc.wikimedia.org/oojs-ui/master/js/OO.ui.ComboBoxInputWidget.html). The <select> stays in the DOM, hidden, and is kept in sync, so the rest of the code can keep reading the selected topic from it. If OOUI fails to load, the <select> is left visible.
  */
 export class GANReviewTopicLookup {
 	/**
@@ -17,15 +17,12 @@ export class GANReviewTopicLookup {
 	 * @param {HTMLElement} mountPoint
 	 */
 	async mount( select, mountPoint ) {
-		let req;
 		try {
-			req = await mw.loader.using( [ 'vue', '@wikimedia/codex' ] );
+			await mw.loader.using( [ 'oojs-ui-core' ] );
 		} catch ( err ) {
-			// Codex didn't load. Leave the plain <select> visible.
+			// OOUI didn't load. Leave the plain <select> visible.
 			return;
 		}
-		const Vue = req( 'vue' );
-		const { CdxLookup } = req( '@wikimedia/codex' );
 
 		const options = Array.from( select.options ).map( ( option, index ) => ( {
 			index,
@@ -34,47 +31,76 @@ export class GANReviewTopicLookup {
 			topic: option.value
 		} ) );
 		const items = this.getMenuItems( options );
-		const filterItems = ( query ) => this.filterMenuItems( items, query );
 
-		const app = Vue.createMwApp( {
-			data: () => ( {
-				selected: null,
-				inputValue: '',
-				// start with the full list, so clicking into the empty box shows everything to browse
-				menuItems: filterItems( '' )
-			} ),
-			methods: {
-				onInput( value ) {
-					this.inputValue = value;
-					this.menuItems = filterItems( value );
-				},
-				onSelect( value ) {
-					this.selected = value;
-					// value is the option's index in the <select>. null means the user cleared or changed the text, so go back to the blank option, which makes the "You must select a topic" validation work.
-					select.selectedIndex = value === null ? 0 : Number( value );
-				}
-			},
-			render() {
-				return Vue.h( CdxLookup, {
-					selected: this.selected,
-					'onUpdate:selected': this.onSelect,
-					inputValue: this.inputValue,
-					'onUpdate:inputValue': this.onInput,
-					onInput: this.onInput,
-					menuItems: this.menuItems,
-					menuConfig: { visibleItemLimit: 10 },
-					placeholder: 'Click to browse, or type to search, e.g. "rail stations" or "2010s films"'
-				}, {
-					'no-results': () => 'No matching topics'
-				} );
+		const comboBox = new OO.ui.ComboBoxInputWidget( {
+			placeholder: 'Click to browse, or type to search, e.g. "rail stations" or "2010s films"',
+			$overlay: true,
+			menu: {
+				// we do our own filtering, because OOUI's only looks for one continuous string
+				filterFromInput: false,
+				classes: [ 'GANReviewTool-TopicMenu' ]
 			}
 		} );
-		app.mount( mountPoint );
+		const menu = comboBox.getMenu();
+		let chosenItem = null;
+
+		const showItems = ( itemsToShow ) => {
+			menu.clearItems();
+			menu.addItems( this.makeOptionWidgets( itemsToShow ) );
+			menu.selectItem( chosenItem ? menu.findItemFromData( chosenItem.value ) : null );
+		};
+
+		// By default, OOUI writes the option's data into the text box, and selects the option whose data matches the text box. Neither works here, because several topics can have the same label, so the data has to be the option's index in the <select>.
+		comboBox.onMenuChoose = ( optionWidget ) => {
+			chosenItem = items.find( ( item ) => item.value === optionWidget.getData() );
+			select.selectedIndex = Number( chosenItem.value );
+			comboBox.setValue( chosenItem.label );
+			// show the full list the next time the menu is opened
+			showItems( items );
+		};
+		comboBox.onInputChange = ( value ) => {
+			if ( chosenItem && value === chosenItem.label ) {
+				return;
+			}
+			// The user cleared or changed the text, so go back to the blank option, which makes the "You must select a topic" validation work.
+			chosenItem = null;
+			select.selectedIndex = 0;
+			showItems( this.filterMenuItems( items, value ) );
+		};
+		comboBox.onMenuItemsChange = () => {};
+		// OOUI hides the dropdown button when the menu is empty, which it was when the combo box was created. From now on it always has at least one item.
+		comboBox.$element.removeClass( 'oo-ui-comboBoxInputWidget-empty' );
+
+		// start with the full list, so clicking into the empty box shows everything to browse
+		showItems( items );
+		mountPoint.append( comboBox.$element[ 0 ] );
 		select.style.display = 'none';
 	}
 
 	/**
-	 * Turn the <select>'s options into Codex menu items. Disabled level 2 headings (e.g. ==History==) are kept as disabled items, to act as dividers when browsing the full list. Other disabled headings are left out, but are used to build a breadcrumb in each item's description, so that e.g. "Politicians — Asia" shows "History › Historical figures › Politicians".
+	 * @param {TopicMenuItem[]} items
+	 * @return {Array} OO.ui.MenuOptionWidget and OO.ui.MenuSectionOptionWidget objects
+	 */
+	makeOptionWidgets( items ) {
+		if ( !items.length ) {
+			return [ new OO.ui.MenuOptionWidget( { label: 'No matching topics', disabled: true } ) ];
+		}
+		return items.map( ( item ) => {
+			if ( item.disabled ) {
+				return new OO.ui.MenuSectionOptionWidget( { label: item.label } );
+			}
+			return new OO.ui.MenuOptionWidget( {
+				data: item.value,
+				label: $( '<span>' ).append(
+					$( '<span>' ).text( item.label ),
+					$( '<span>' ).addClass( 'GANReviewTool-TopicDescription' ).text( item.description )
+				)
+			} );
+		} );
+	}
+
+	/**
+	 * Turn the <select>'s options into menu items. Disabled level 2 headings (e.g. ==History==) are kept as disabled items, to act as dividers when browsing the full list. Other disabled headings are left out, but are used to build a breadcrumb in each item's description, so that e.g. "Politicians — Asia" shows "History › Historical figures › Politicians".
 	 *
 	 * @param {Array<{index: number, text: string, disabled: boolean, topic: string}>} options
 	 * @return {TopicMenuItem[]}

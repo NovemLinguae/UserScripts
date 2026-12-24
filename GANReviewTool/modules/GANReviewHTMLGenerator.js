@@ -35,6 +35,18 @@ export class GANReviewHTMLGenerator {
 		max-width: 50em;
 	}
 
+	/* The menu is in OOUI's overlay, not inside #GANReviewTool */
+	/* Keep the menu short. OOUI opens long menus upwards if there's more space there, which covers the rest of the form. */
+	.GANReviewTool-TopicMenu {
+		max-height: 18em;
+	}
+
+	.GANReviewTool-TopicDescription {
+		display: block;
+		font-size: 0.85em;
+		color: var( --color-subtle, #54595d );
+	}
+
 	#GANReviewTool .GANReviewTool-TopicContainer,
 	#GANReviewTool p {
 		margin-top: 1.5em;
