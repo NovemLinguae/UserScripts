@@ -22,7 +22,8 @@ class DetectG4G5 {
 		}
 
 		if ( await this.afdExists( title ) && !await this.hasAFDTemplate( title ) ) {
-			const href = mw.config.get( 'wgArticlePath' ).replace( '$1', 'Wikipedia:Articles_for_deletion/' + title );
+			// Page titles can contain double quotes, so escape the URL to prevent XSS
+			const href = mw.html.escape( mw.util.getUrl( 'Wikipedia:Articles_for_deletion/' + title ) );
 			this.displayWarning( `<span style="font-weight:bold">CSD G4:</span> There is an <a href="${ href }">AFD page</a> for this article. It may qualify for CSD G4.` );
 		}
 
@@ -168,7 +169,7 @@ class DetectG4G5 {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ] );
+	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] );
 	await ( new DetectG4G5() ).execute();
 } );
 
