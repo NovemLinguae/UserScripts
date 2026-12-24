@@ -65,7 +65,7 @@ export class GANReviewController {
 			location.reload();
 		} catch ( err ) {
 			// Documentation for the http error is in the "response" section of https://doc.wikimedia.org/mediawiki-core/REL1_41/js/#!/api/mw.Api-method-ajax
-			this.pushStatus( `<span class="GANReviewTool-ErrorNotice">An error occurred :( Details: ${ err }</span>` );
+			this.pushStatus( `An error occurred :( Details: ${ err }`, 'GANReviewTool-ErrorNotice' );
 			this.error = err;
 			// this.editSummary += ' cc [[User:Novem Linguae]]';
 			await this.writeToLog();
@@ -436,8 +436,8 @@ export class GANReviewController {
 		return revisionID;
 	}
 
-	pushStatus( statusToAdd ) {
-		$( '#GANReviewTool-ProcessingMessage > p' ).append( '<br />' + statusToAdd );
+	pushStatus( statusToAdd, cssClass ) {
+		this.cu.appendStatus( $( '#GANReviewTool-ProcessingMessage > p' ), statusToAdd, cssClass );
 	}
 
 	shouldRunOnThisPageQuickChecks( title ) {

@@ -68,7 +68,7 @@ export class GARCloserController {
 			console.error( err );
 			// this.editSummary += ' cc [[User:Novem Linguae]]';
 			await this.makeScriptLogEntry( 'keep' );
-			this.pushStatus( `<span class="GARCloserTool-ErrorNotice">An error occurred :( Details: ${ this.error }</span>` );
+			this.pushStatus( `An error occurred :( Details: ${ this.error }`, 'GARCloserTool-ErrorNotice' );
 		}
 	}
 
@@ -98,7 +98,7 @@ export class GARCloserController {
 			console.error( err );
 			// this.editSummary += ' cc [[User:Novem Linguae]]';
 			await this.makeScriptLogEntry( 'delist' );
-			this.pushStatus( `<span class="GARCloserTool-ErrorNotice">An error occurred :( Details: ${ this.error }</span>` );
+			this.pushStatus( `An error occurred :( Details: ${ this.error }`, 'GARCloserTool-ErrorNotice' );
 		}
 
 		if ( this.apiMode && this.error ) {
@@ -518,13 +518,13 @@ export class GARCloserController {
 		return title;
 	}
 
-	pushStatus( statusToAdd ) {
+	pushStatus( statusToAdd, cssClass ) {
 		if ( this.apiMode ) {
 			$( '#MassGARTool-Status' ).show();
-			$( '#MassGARTool-Status > p' ).append( `<br>${ this.parentArticle }: ${ statusToAdd }` );
+			this.cu.appendStatus( $( '#MassGARTool-Status > p' ), `${ this.parentArticle }: ${ statusToAdd }`, cssClass );
 		} else {
 			$( '#GARCloserTool-Status' ).show();
-			$( '#GARCloserTool-Status > p' ).append( `<br>${ statusToAdd }` );
+			this.cu.appendStatus( $( '#GARCloserTool-Status > p' ), statusToAdd, cssClass );
 		}
 	}
 

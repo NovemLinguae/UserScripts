@@ -72,6 +72,24 @@ describe( 'retryApiRequest( sendRequest, delaysInSeconds )', () => {
 	} );
 } );
 
+describe( 'appendStatus( $statusArea, text, cssClass )', () => {
+	afterEach( () => {
+		delete global.$;
+	} );
+
+	test( 'Should add the text as text, not as HTML', () => {
+		const $span = { addClass: jest.fn().mockReturnThis(), text: jest.fn().mockReturnThis() };
+		global.$ = jest.fn( () => $span );
+		const $statusArea = { append: jest.fn() };
+		const text = 'Error: Unrecognized token: <b>Bold</b>';
+		cu.appendStatus( $statusArea, text, 'ErrorNotice' );
+		expect( global.$ ).toHaveBeenCalledWith( '<span>' );
+		expect( $span.addClass ).toHaveBeenCalledWith( 'ErrorNotice' );
+		expect( $span.text ).toHaveBeenCalledWith( text );
+		expect( $statusArea.append ).toHaveBeenCalledWith( '<br>', $span );
+	} );
+} );
+
 describe.each( [
 	[ 'GANReviewController', GANReviewController ],
 	[ 'GARCloserController', GARCloserController ]

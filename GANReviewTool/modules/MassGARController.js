@@ -40,14 +40,15 @@ export class MassGARController {
 			} catch ( err ) {
 				this.error = err;
 				console.error( err );
-				this.pushStatus( `<span class="MassGARTool-ErrorNotice">An error occurred :( Details: ${ this.error }</span>` );
+				this.pushStatus( `An error occurred :( Details: ${ this.error }`, 'MassGARTool-ErrorNotice' );
 			}
 		} );
 
 	}
 
 	async clickRun() {
-		this.pushStatus( '<br>Run button was clicked. Starting new run.' );
+		this.pushStatus( '' ); // blank line
+		this.pushStatus( 'Run button was clicked. Starting new run.' );
 
 		const listOfMainArticleTitles = $( '#MassGARTool-ListOfGARs' ).val().trim().split( '\n' );
 		this.reassessmentPageWikicode = $( '#MassGARTool-IndividualReassessmentPageWikicode' ).val();
@@ -292,9 +293,9 @@ Trussed Concrete Steel Company`;
 		return false;
 	}
 
-	pushStatus( statusToAdd ) {
+	pushStatus( statusToAdd, cssClass ) {
 		$( '#MassGARTool-Status' ).show();
-		$( '#MassGARTool-Status > p' ).append( '<br />' + statusToAdd );
+		this.cu.appendStatus( $( '#MassGARTool-Status > p' ), statusToAdd, cssClass );
 	}
 
 	async getWikicode( title ) {
