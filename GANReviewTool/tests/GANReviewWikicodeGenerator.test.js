@@ -1166,6 +1166,12 @@ describe( 'getLogMessageToAppend(username, passOrFail, reviewTitle, reviewRevisi
 		expect( wg.getLogMessageToAppend( username, passOrFail, reviewTitle, reviewRevisionID, talkRevisionID, gaRevisionID, error ) ).toBe( output );
 	} );
 
+	test( 'Should not let the error close the syntaxhighlight tag', () => {
+		const error = new Error( 'Bad text: </syntaxhighlight>{{Example}}</SyntaxHighlight >' );
+		const output = wg.getLogMessageToAppend( 'Novem Linguae', 'pass', 'Talk:Test/GA1', undefined, undefined, undefined, error );
+		expect( output ).toContain( '<syntaxhighlight inline>Error: Bad text: < /syntaxhighlight>{{Example}}< /SyntaxHighlight ></syntaxhighlight>. ' );
+	} );
+
 	test( 'Should not display [Atop] diff if user selected not to place {{Atop}}', () => {
 		const username = 'Sammi Brie';
 		const passOrFail = 'pass';
