@@ -1,12 +1,13 @@
 /* global global */
 
-const { retryOnEditConflict } = require( '../modules/ControllerUtils.js' );
+const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
 const { GARCloserController } = require( '../modules/GARCloserController.js' );
 const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
 
 let controller;
 beforeEach( () => {
 	controller = new GARCloserController();
+	controller.cu = new ControllerUtils();
 } );
 
 // Private methods ===========================================================
@@ -150,6 +151,18 @@ describe( 'clickDelist()', () => {
 	} );
 } );
 
+describe( 'delistAPI()', () => {
+	it( 'Should use the ControllerUtils that it was given', async () => {
+		delete controller.cu;
+		const cu = new ControllerUtils();
+		jest.spyOn( cu, 'retryOnEditConflict' ).mockResolvedValue();
+		controller.pushStatus = jest.fn();
+		controller.determineGAListTitle = jest.fn();
+		await controller.delistAPI( 'Talk:Abc/GA2', 'summary', 0, '', new GARCloserWikicodeGenerator(), cu );
+		expect( cu.retryOnEditConflict ).toHaveBeenCalledTimes( 4 );
+	} );
+} );
+
 describe( 'processDelistForGAList()', () => {
 	it( 'Should keep the other person\'s edit to the WP:GA subpage after an edit conflict', async () => {
 		controller.wg = new GARCloserWikicodeGenerator();
@@ -160,7 +173,7 @@ describe( 'processDelistForGAList()', () => {
 			.mockResolvedValueOnce( '[[National Rally]]\n[[University of Miami]]\n[[Zebra]]\n' )
 			.mockResolvedValueOnce( '[[National Rally]]\n[[Zebra]]\n' );
 		controller.makeEdit = jest.fn().mockRejectedValueOnce( 'editconflict' ).mockResolvedValue( 123 );
-		await retryOnEditConflict( () => controller.processDelistForGAList() );
+		await controller.cu.retryOnEditConflict( () => controller.processDelistForGAList() );
 		expect( controller.makeEdit.mock.calls[ 1 ][ 2 ] ).toBe( '[[Zebra]]\n' );
 		expect( controller.gaListRevisionID ).toBe( 123 );
 	} );

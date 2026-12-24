@@ -1,4 +1,4 @@
-import { retryApiRequest, retryOnEditConflict } from './ControllerUtils';
+import { ControllerUtils } from './ControllerUtils';
 import { GARCloserHTMLGenerator } from './GARCloserHTMLGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 
@@ -6,10 +6,12 @@ export class GARCloserController {
 	/**
 	 * @param {GARCloserWikicodeGenerator} wg
 	 * @param {GARCloserHTMLGenerator} hg
+	 * @param {ControllerUtils} cu
 	 */
-	async execute( wg, hg ) {
+	async execute( wg, hg, cu ) {
 		this.wg = wg;
 		this.hg = hg;
+		this.cu = cu;
 
 		this.scriptLogTitle = 'User:Novem Linguae/Scripts/GANReviewTool/GARLog';
 		this.editSummarySuffix = ' ([[User:Novem Linguae/Scripts/GANReviewTool|GANReviewTool]])';
@@ -52,10 +54,10 @@ export class GARCloserController {
 			this.editSummary = `close GAR [[${ this.garPageTitle }]] as keep` + this.editSummarySuffix;
 			this.deactivateBothButtons();
 			this.message = $( '#GARCloser-Message' ).val();
-			await retryOnEditConflict( () => this.processKeepForGARPage() );
-			await retryOnEditConflict( () => this.processKeepForTalkPage() );
+			await this.cu.retryOnEditConflict( () => this.processKeepForGARPage() );
+			await this.cu.retryOnEditConflict( () => this.processKeepForTalkPage() );
 			if ( this.isCommunityAssessment() ) {
-				await retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
+				await this.cu.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
 				await this.makeSureCategoryPageHasWikitext();
 			}
 			// await this.makeScriptLogEntry( 'keep' );
@@ -78,12 +80,12 @@ export class GARCloserController {
 				this.message = $( '#GARCloser-Message' ).val();
 			}
 			await this.determineGAListTitle(); // do this before making any edits, so that a bad |topic= doesn't result in a half completed delisting
-			await retryOnEditConflict( () => this.processDelistForGARPage() );
-			await retryOnEditConflict( () => this.processDelistForTalkPage() );
-			await retryOnEditConflict( () => this.processDelistForArticle() );
-			await retryOnEditConflict( () => this.processDelistForGAList() );
+			await this.cu.retryOnEditConflict( () => this.processDelistForGARPage() );
+			await this.cu.retryOnEditConflict( () => this.processDelistForTalkPage() );
+			await this.cu.retryOnEditConflict( () => this.processDelistForArticle() );
+			await this.cu.retryOnEditConflict( () => this.processDelistForGAList() );
 			if ( this.isCommunityAssessment() ) {
-				await retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
+				await this.cu.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
 				await this.makeSureCategoryPageHasWikitext();
 			}
 			// await this.makeScriptLogEntry( 'delist' );
@@ -107,13 +109,14 @@ export class GARCloserController {
 	/**
 	 * Used by MassGARController. Does the same thing as this.clickDelist(), but with JQuery calls fixed to target MassGARController, no refresh of the page at the end of the task, 10 second edit delay for API etiquette reasons, and re-throwing any caught errors.
 	 */
-	async delistAPI( reassessmentPageTitle, editSummarySuffix, editThrottleInSeconds, message, wg ) {
+	async delistAPI( reassessmentPageTitle, editSummarySuffix, editThrottleInSeconds, message, wg, cu ) {
 		this.apiMode = true;
 		this.editThrottleInSeconds = editThrottleInSeconds;
 		this.editSummarySuffix = ` - ${ editSummarySuffix }`;
 		this.garPageTitle = reassessmentPageTitle;
 		this.message = message;
 		this.wg = wg;
+		this.cu = cu;
 
 		this.parentArticle = this.getIndividualReassessmentParentArticle( this.garPageTitle );
 		this.talkPageTitle = `Talk:${ this.parentArticle }`;
@@ -133,7 +136,7 @@ export class GARCloserController {
 			rvlimit: '1',
 			rvdir: 'older'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await this.cu.retryApiRequest( () => api.post( params ) );
 		if ( result.query.pages[ 0 ].missing ) {
 			throw new Error( 'getRevisionIDOfNewestRevision: Page appears to have zero revisions' );
 		}
@@ -330,7 +333,7 @@ export class GARCloserController {
 			format: 'json',
 			formatversion: '2'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await this.cu.retryApiRequest( () => api.post( params ) );
 		const subpage = result.expandtemplates.wikitext.trim();
 		// {{GA/Topic}} returns an empty string if it doesn't recognize the topic. If the template or module is broken, it returns HTML or a wikilink instead of a subpage name.
 		if ( !subpage || /[<>[\]{}|]/.test( subpage ) ) {
@@ -425,7 +428,7 @@ export class GARCloserController {
 			prop: 'wikitext',
 			format: 'json'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await this.cu.retryApiRequest( () => api.post( params ) );
 		const wikicode = result.parse.wikitext[ '*' ];
 		return wikicode;
 	}
@@ -455,7 +458,7 @@ export class GARCloserController {
 			summary: editSummary
 		};
 		let attempts = 0;
-		const result = await retryApiRequest( () => {
+		const result = await this.cu.retryApiRequest( () => {
 			attempts++;
 			return api.postWithToken( 'csrf', params );
 		} );
@@ -510,7 +513,7 @@ export class GARCloserController {
 			aplimit: '1',
 			apdir: 'descending'
 		};
-		const result = await retryApiRequest( () => api.post( params ) );
+		const result = await this.cu.retryApiRequest( () => api.post( params ) );
 		const title = result.query.allpages[ 0 ].title;
 		return title;
 	}
