@@ -44,16 +44,26 @@ class CentralNoticeHelper {
 			if ( $( '[name="latitude-or-longitude"]' ).val() === '' ) {
 				$( '#central-notice-helper-result' ).html( 'Please enter a latitude or longitude.' );
 				return;
-			} else {
-				this.loadResult();
 			}
+			if ( !Number.isFinite( this.getDecimal() ) ) {
+				$( '#central-notice-helper-result' ).text( 'The latitude or longitude must be a number. For example, 36.5 or -120.5.' );
+				return;
+			}
+			this.loadResult();
 		} );
+	}
+
+	/**
+	 * @return {number} The latitude or longitude that the user typed. NaN if it isn't a number.
+	 */
+	getDecimal() {
+		return Number( $( '[name="latitude-or-longitude"]' ).val() );
 	}
 
 	loadResult() {
 		const state = $( '#bodyContent select' ).val();
 		const type = [ 'north-of', 'south-of' ].includes( $( '[name="where"]' ).val() ) ? 'lat' : 'lon';
-		const decimal = $( '[name="latitude-or-longitude"]' ).val();
+		const decimal = this.getDecimal();
 
 		const html = `<div class="cnotice georegion georegion-${ state }-subregion" id="${ state }-subregion" dir="ltr">`;
 		const javaScript =
@@ -79,12 +89,14 @@ class CentralNoticeHelper {
 			<br /><br />
 
 			HTML:<br />
-			<textarea>${ html }</textarea>
+			<textarea id="central-notice-helper-html"></textarea>
 
 			JavaScript:<br />
-			<textarea style="height:20em;">${ javaScript }</textarea>
+			<textarea id="central-notice-helper-javascript" style="height:20em;"></textarea>
 
 		` );
+		$( '#central-notice-helper-html' ).val( html );
+		$( '#central-notice-helper-javascript' ).val( javaScript );
 	}
 }
 
