@@ -280,7 +280,7 @@ class ANRFC {
 		} );
 
 		let wikitext = result.parse.wikitext[ '*' ];
-		if ( wikitext.replaceAll( ' ', '_' ).match( ( pageName + '#' + sectionTitle ).replaceAll( ' ', '_' ) ) !== null ) {
+		if ( this.isAlreadyListed( wikitext, pageName, sectionTitle ) ) {
 			return OO.ui.alert( 'This discussion is already listed.' );
 		}
 
@@ -304,6 +304,14 @@ class ANRFC {
 				window.open( '/wiki/Wikipedia:Closure_requests#' + sectionPartOfUri, '_blank' );
 			}
 		}
+	}
+
+	/**
+	 * Section titles can contain regular expression characters such as ( and ?, so do a plain text search.
+	 */
+	isAlreadyListed( wikitext, pageName, sectionTitle ) {
+		const link = pageName + '#' + sectionTitle;
+		return wikitext.replaceAll( ' ', '_' ).includes( link.replaceAll( ' ', '_' ) );
 	}
 
 	dateToObj( dateString ) {
