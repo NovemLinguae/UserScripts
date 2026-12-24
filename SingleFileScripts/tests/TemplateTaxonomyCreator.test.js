@@ -50,6 +50,16 @@ describe( 'TemplateTaxonomyCreator', () => {
 		expect( $( '#wpSummary' ).val() ).toBe( 'create ([[User:Novem Linguae/Scripts/TemplateTaxonomyCreator|TemplateTaxonomyCreator]])' );
 	} );
 
+	test( 'a page title with double quotes cannot add attributes to the search links', async () => {
+		await load( 'Template:Taxonomy/A"onmouseover="alert(1)' );
+		const $links = $( '#TemplateTaxonomyCreator a[target="_blank"]' );
+		expect( $links ).toHaveLength( 7 );
+		$links.each( ( i, link ) => {
+			expect( link.getAttributeNames() ).toEqual( [ 'href', 'target' ] );
+		} );
+		expect( $links.first().attr( 'href' ) ).toContain( '&q=A%22onmouseover%3D%22alert(1)&' );
+	} );
+
 	test( 'translates English ranks to Latin, and italicizes genus and below', async () => {
 		const { TemplateTaxonomyCreator } = await load( 'Main_Page' );
 		const creator = new TemplateTaxonomyCreator();

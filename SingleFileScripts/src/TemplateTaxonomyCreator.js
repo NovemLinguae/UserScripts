@@ -16,6 +16,8 @@ class TemplateTaxonomyCreator {
 
 		// In the title, grab everything after the slash
 		const taxon = title.split( '/' ).pop();
+		// Page titles can contain double quotes, so encode the taxon before putting it in links, to prevent XSS
+		const taxonEncoded = encodeURIComponent( taxon );
 
 		// TODO: refactor to use JSON, and a loop to add the table rows
 
@@ -44,7 +46,7 @@ class TemplateTaxonomyCreator {
 				id: 'taxonomy-creator-catalogue-of-life',
 				description: 'All',
 				urlLeft: 'https://www.catalogueoflife.org/data/search?facet=rank&facet=issue&facet=status&facet=nomStatus&facet=nameType&facet=field&facet=authorship&facet=extinct&facet=environment&limit=50&offset=0&q=',
-				urlMiddle: taxon,
+				urlMiddle: taxonEncoded,
 				urlRight: '&sortBy=taxonomic'
 			},
 			{
@@ -52,7 +54,7 @@ class TemplateTaxonomyCreator {
 				id: 'taxonomy-creator-worms',
 				description: 'Marine animals, gastropods (snails and slugs)',
 				urlLeft: 'https://www.marinespecies.org/aphia.php?p=taxlist&searchpar=0&tComp=begins&tName=',
-				urlMiddle: taxon,
+				urlMiddle: taxonEncoded,
 				urlRight: '&action=search&rSkips=0&adv=0'
 			},
 			{
@@ -60,7 +62,7 @@ class TemplateTaxonomyCreator {
 				id: 'taxonomy-creator-ncbi',
 				description: 'Protozoa',
 				urlLeft: 'https://www.ncbi.nlm.nih.gov/taxonomy/?term=',
-				urlMiddle: taxon,
+				urlMiddle: taxonEncoded,
 				urlRight: ''
 			},
 			{
@@ -68,7 +70,7 @@ class TemplateTaxonomyCreator {
 				id: 'taxonomy-creator-lpsn',
 				description: 'Bacteria',
 				urlLeft: 'https://lpsn.dsmz.de/search?word=',
-				urlMiddle: taxon,
+				urlMiddle: taxonEncoded,
 				urlRight: ''
 			},
 			{
@@ -94,7 +96,7 @@ class TemplateTaxonomyCreator {
 				id: 'taxonomy-creator-mindat',
 				description: 'Protozoa, Parasites',
 				urlLeft: 'https://www.mindat.org/search.php?search=',
-				urlMiddle: taxon,
+				urlMiddle: taxonEncoded,
 				urlRight: '#autoanchor1'
 			},
 			{
