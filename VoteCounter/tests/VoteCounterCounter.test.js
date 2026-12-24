@@ -88,6 +88,11 @@ describe( 'getHeadingForJQuery()', () => {
 		const counter = new VoteCounterCounter( lineOfWikicode, [] );
 		expect( counter.getHeadingForJQuery() ).toEqual( '[id="First_{{AfD/dated}}_rewrite"]' );
 	} );
+
+	it( 'Should escape double quotes and backslashes', () => {
+		const counter = new VoteCounterCounter( String.raw`== a\"b "c" ==`, [] );
+		expect( counter.getHeadingForJQuery() ).toEqual( String.raw`[id="a\\\"b_\"c\""]` );
+	} );
 } );
 
 describe( 'Vote templates', () => {
