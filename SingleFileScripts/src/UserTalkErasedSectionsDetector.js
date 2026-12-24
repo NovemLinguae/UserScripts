@@ -48,33 +48,27 @@ class ErasedSectionsDetector {
 	}
 
 	addHtml( negativeDiffCount, totalRevisionCount ) {
-		let html = `
+		const html = `
 			<div class="ErasedSectionsDetector">
 				<div style="background-color: yellow">
 					<span style="font-weight:bold">Warning:</span> This user has removed content from this page (probably without archiving it) in ${ negativeDiffCount } of the last ${ totalRevisionCount } revisions. <a id="ErasedSectionsDetector-SeeDiffs">Click here</a> to see diffs.
 				</div>
 				
 				<div id="ErasedSectionsDetector-Diffs" style="border: 1px solid black; font-size: 80%; display: none;">
-					<ul>
-		`;
-
-		for ( const revision of this.revisions ) {
-			html += `
-						<li>
-							<a href="w/index.php?title=${ encodeURIComponent( mw.config.get( 'wgPageName' ) ) }&diff=prev&oldid=${ revision.revid }">
-								${ revision.comment }
-							</a>
-						</li>
-			`;
-		}
-
-		html += `
-					</ul>
+					<ul></ul>
 				</div>
 			</div>
 		`;
 
 		$( '#contentSub' ).after( html );
+
+		// Edit summaries are written by users, so add them as text, not HTML, to prevent XSS
+		const $list = $( '#ErasedSectionsDetector-Diffs ul' );
+		for ( const revision of this.revisions ) {
+			const url = mw.util.getUrl( mw.config.get( 'wgPageName' ), { diff: 'prev', oldid: revision.revid } );
+			const $link = $( '<a>' ).attr( 'href', url ).text( revision.comment );
+			$list.append( $( '<li>' ).append( $link ) );
+		}
 	}
 
 	filterForContentRemoval() {
@@ -167,7 +161,7 @@ class ErasedSectionsDetector {
 }
 
 $( async () => {
-	await mw.loader.using( [ 'mediawiki.api' ] );
+	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] );
 	await ( new ErasedSectionsDetector() ).execute();
 } );
 
