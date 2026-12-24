@@ -1,3 +1,4 @@
+import { ControllerUtils } from './ControllerUtils';
 import { GARCloserController } from './GARCloserController';
 import { MassGARWikicodeGenerator } from './MassGARWikicodeGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
@@ -10,12 +11,14 @@ export class MassGARController {
 	 * @param {MassGARWikicodeGenerator} mgwg
 	 * @param {GARCloserController} gcc
 	 * @param {GARCloserWikicodeGenerator} gcwg
+	 * @param {ControllerUtils} cu
 	 */
-	async execute( mgwg, gcc, gcwg ) {
+	async execute( mgwg, gcc, gcwg, cu ) {
 		// TODO: delete any of these that are unused
 		this.mgwg = mgwg; // used
 		this.gcc = gcc;
 		this.gcwg = gcwg;
+		this.cu = cu;
 
 		// API etiquette. 10 second delay between edits.
 		this.editThrottleInSeconds = 10;
@@ -65,7 +68,7 @@ export class MassGARController {
 			await this.placeGARTemplateOnTalkPage();
 			await this.createIndividualReassessmentPage();
 
-			await this.gcc.delistAPI( this.reassessmentPageTitle, this.editSummary, this.editThrottleInSeconds, '', this.gcwg );
+			await this.gcc.delistAPI( this.reassessmentPageTitle, this.editSummary, this.editThrottleInSeconds, '', this.gcwg, this.cu );
 
 			this.pushStatus( `${ this.mainArticleTitle }: Completed this article.` );
 		}

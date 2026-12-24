@@ -9,7 +9,7 @@ export class ControllerUtils {
 	 * @param {number} [maxAttempts]
 	 * @return {Promise<*>} Whatever step returns
 	 */
-	static async retryOnEditConflict( step, maxAttempts = 3 ) {
+	async retryOnEditConflict( step, maxAttempts = 3 ) {
 		for ( let attempt = 1; ; attempt++ ) {
 			try {
 				return await step();
@@ -30,7 +30,7 @@ export class ControllerUtils {
 	 * @param {number[]} [delaysInSeconds] How long to wait before each retry
 	 * @return {Promise<Object>} The API response. Rejects with an Error if it still fails with "http", or with the API error code (a string, same as mw.Api) for all other errors.
 	 */
-	static async retryApiRequest( sendRequest, delaysInSeconds = [ 2, 5, 10 ] ) {
+	async retryApiRequest( sendRequest, delaysInSeconds = [ 2, 5, 10 ] ) {
 		for ( let attempt = 0; ; attempt++ ) {
 			let code, details;
 			try {
@@ -59,7 +59,7 @@ export class ControllerUtils {
 	/**
 	 * @private
 	 */
-	static isTemporaryError( code, details ) {
+	isTemporaryError( code, details ) {
 		if ( code === 'http' ) {
 			// "abort" means it was canceled on purpose
 			return !( details && details.textStatus === 'abort' );
@@ -72,7 +72,7 @@ export class ControllerUtils {
 	 *
 	 * @private
 	 */
-	static getHttpErrorMessage( details, numberOfAttempts ) {
+	getHttpErrorMessage( details, numberOfAttempts ) {
 		const textStatus = details && details.textStatus;
 		const httpStatus = details && details.xhr && details.xhr.status;
 		return `http (textStatus: ${ textStatus }, HTTP status code: ${ httpStatus }, attempts: ${ numberOfAttempts })`;

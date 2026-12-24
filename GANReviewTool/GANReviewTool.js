@@ -1,6 +1,7 @@
 // <nowiki>
 
 // Move these to a bootstrap file?
+const { ControllerUtils } = require( './modules/ControllerUtils.js' );
 const { GANReviewController } = require( './modules/GANReviewController.js' );
 const { GANReviewHTMLGenerator } = require( './modules/GANReviewHTMLGenerator.js' );
 const { GANReviewWikicodeGenerator } = require( './modules/GANReviewWikicodeGenerator.js' );
@@ -15,20 +16,23 @@ $( async () => {
 	const ganController = new GANReviewController();
 	await ganController.execute(
 		new GANReviewWikicodeGenerator(),
-		new GANReviewHTMLGenerator()
+		new GANReviewHTMLGenerator(),
+		new ControllerUtils()
 	);
 
 	const garController = new GARCloserController();
 	await garController.execute(
 		new GARCloserWikicodeGenerator(),
-		new GARCloserHTMLGenerator()
+		new GARCloserHTMLGenerator(),
+		new ControllerUtils()
 	);
 
 	const massGARController = new MassGARController();
 	await massGARController.execute(
 		new MassGARWikicodeGenerator(),
 		new GARCloserController(),
-		new GARCloserWikicodeGenerator()
+		new GARCloserWikicodeGenerator(),
+		new ControllerUtils()
 	);
 
 	// TODO: extract API calls into a MediaWikiApi class, which is essentially the model. can be 1 class used by both GANReviewController and GARCloserController

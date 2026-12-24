@@ -6,6 +6,11 @@ const { GARCloserController } = require( '../modules/GARCloserController.js' );
 
 const NO_DELAY = [ 0, 0, 0 ];
 
+let cu;
+beforeEach( () => {
+	cu = new ControllerUtils();
+} );
+
 /**
  * mw.Api returns jQuery promises, which can reject with more than one argument. Native promises can't.
  */
@@ -16,19 +21,19 @@ function rejectLikeMwApi( ...args ) {
 describe( 'retryOnEditConflict( step, maxAttempts )', () => {
 	test( 'Should run the step again after an edit conflict', async () => {
 		const step = jest.fn().mockRejectedValueOnce( 'editconflict' ).mockResolvedValue( 'done' );
-		await expect( ControllerUtils.retryOnEditConflict( step ) ).resolves.toBe( 'done' );
+		await expect( cu.retryOnEditConflict( step ) ).resolves.toBe( 'done' );
 		expect( step ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	test( 'Should give up after maxAttempts', async () => {
 		const step = jest.fn().mockRejectedValue( 'editconflict' );
-		await expect( ControllerUtils.retryOnEditConflict( step, 3 ) ).rejects.toBe( 'editconflict' );
+		await expect( cu.retryOnEditConflict( step, 3 ) ).rejects.toBe( 'editconflict' );
 		expect( step ).toHaveBeenCalledTimes( 3 );
 	} );
 
 	test( 'Should not retry other errors', async () => {
 		const step = jest.fn().mockRejectedValue( 'protectedpage' );
-		await expect( ControllerUtils.retryOnEditConflict( step ) ).rejects.toBe( 'protectedpage' );
+		await expect( cu.retryOnEditConflict( step ) ).rejects.toBe( 'protectedpage' );
 		expect( step ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
@@ -36,7 +41,7 @@ describe( 'retryOnEditConflict( step, maxAttempts )', () => {
 describe( 'retryApiRequest( sendRequest, delaysInSeconds )', () => {
 	test( 'Should return the response without retrying if the first attempt works', async () => {
 		const sendRequest = jest.fn().mockResolvedValue( { ok: true } );
-		await expect( ControllerUtils.retryApiRequest( sendRequest, NO_DELAY ) ).resolves.toEqual( { ok: true } );
+		await expect( cu.retryApiRequest( sendRequest, NO_DELAY ) ).resolves.toEqual( { ok: true } );
 		expect( sendRequest ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -44,25 +49,25 @@ describe( 'retryApiRequest( sendRequest, delaysInSeconds )', () => {
 		const sendRequest = jest.fn()
 			.mockReturnValueOnce( rejectLikeMwApi( code, { textStatus: 'error' } ) )
 			.mockResolvedValue( { ok: true } );
-		await expect( ControllerUtils.retryApiRequest( sendRequest, NO_DELAY ) ).resolves.toEqual( { ok: true } );
+		await expect( cu.retryApiRequest( sendRequest, NO_DELAY ) ).resolves.toEqual( { ok: true } );
 		expect( sendRequest ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	test( 'Should give up eventually, with an error message that helps with debugging', async () => {
 		const sendRequest = jest.fn( () => rejectLikeMwApi( 'http', { textStatus: 'timeout', xhr: { status: 0 } } ) );
-		await expect( ControllerUtils.retryApiRequest( sendRequest, NO_DELAY ) ).rejects.toThrow( 'http (textStatus: timeout, HTTP status code: 0, attempts: 4)' );
+		await expect( cu.retryApiRequest( sendRequest, NO_DELAY ) ).rejects.toThrow( 'http (textStatus: timeout, HTTP status code: 0, attempts: 4)' );
 		expect( sendRequest ).toHaveBeenCalledTimes( 4 );
 	} );
 
 	test( 'Should not retry an aborted request', async () => {
 		const sendRequest = jest.fn( () => rejectLikeMwApi( 'http', { textStatus: 'abort' } ) );
-		await expect( ControllerUtils.retryApiRequest( sendRequest, NO_DELAY ) ).rejects.toThrow( 'http' );
+		await expect( cu.retryApiRequest( sendRequest, NO_DELAY ) ).rejects.toThrow( 'http' );
 		expect( sendRequest ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	test( 'Should not retry other errors, and should reject with the original error code', async () => {
 		const sendRequest = jest.fn( () => rejectLikeMwApi( 'protectedpage', {} ) );
-		await expect( ControllerUtils.retryApiRequest( sendRequest, NO_DELAY ) ).rejects.toBe( 'protectedpage' );
+		await expect( cu.retryApiRequest( sendRequest, NO_DELAY ) ).rejects.toBe( 'protectedpage' );
 		expect( sendRequest ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
@@ -78,6 +83,7 @@ describe.each( [
 		api = { post: jest.fn(), postWithToken: jest.fn() };
 		global.mw = { Api: jest.fn( () => api ) };
 		controller = new Controller();
+		controller.cu = cu;
 	} );
 
 	afterEach( () => {
