@@ -22,7 +22,9 @@ export async function retryOnEditConflict( step, maxAttempts = 3 ) {
 }
 
 /**
- * Run an API request, and try again a few times if there's a temporary network or server problem. Only use this for requests that are safe to repeat: reading, or replacing the entire text of a page. Don't use it for appending, because sometimes the edit was saved and only the response got lost.
+ * Run an API request, and try again a few times if there's a temporary network or server problem. The main one is the `http` error, which is the error code mw.Api gives when it doesn't get a usable response: a timeout, a dropped connection, or a server error. Database errors (`internal_api_error_DBQueryError`, etc.) are also retried.
+ *
+ * Only use this for requests that are safe to repeat: reading, or replacing the entire text of a page. Don't use it for appending, because sometimes the edit was saved and only the response got lost.
  *
  * @param {Function} sendRequest Sends the request, and returns the promise from mw.Api. Called once per attempt.
  * @param {number[]} [delaysInSeconds] How long to wait before each retry
