@@ -77,6 +77,7 @@ export class GARCloserController {
 				this.deactivateBothButtons();
 				this.message = $( '#GARCloser-Message' ).val();
 			}
+			await this.determineGAListTitle(); // do this before making any edits, so that a bad |topic= doesn't result in a half completed delisting
 			await retryOnEditConflict( () => this.processDelistForGARPage() );
 			await retryOnEditConflict( () => this.processDelistForTalkPage() );
 			await retryOnEditConflict( () => this.processDelistForArticle() );
@@ -304,13 +305,43 @@ export class GARCloserController {
 		await this.appendToPage( this.scriptLogTitle, this.editSummary, wikicode );
 	}
 
+	async determineGAListTitle() {
+		this.pushStatus( 'Determine which list of good articles the article is in' );
+		const wikicode = await this.getWikicode( this.talkPageTitle );
+		const topic = this.wg.getTopicFromTalkPageWikicode( wikicode );
+		this.gaListTitle = await this.getGAListTitleFromTopic( topic );
+		if ( !this.gaListTitle ) {
+			throw new Error( 'Unable to determine WP:GA subpage. Is the |topic= on the article\'s talk page correct? No edits were made. Please fix the |topic= in the {{GA}} or {{Article history}} template, then try again.' );
+		}
+	}
+
+	/**
+	 * Uses {{GA/Topic}}, which looks up the topic in Module:Good article topics/data. That way, we don't have to keep our own copy of the list of topics.
+	 *
+	 * @param {string} topic Example: "Football"
+	 * @return {Promise<string|undefined>} Example: "Wikipedia:Good articles/Sports and recreation". Undefined if the topic isn't recognized.
+	 */
+	async getGAListTitleFromTopic( topic ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'expandtemplates',
+			text: `{{GA/Topic|1=${ topic }}}`,
+			prop: 'wikitext',
+			format: 'json',
+			formatversion: '2'
+		};
+		const result = await api.post( params );
+		const subpage = result.expandtemplates.wikitext.trim();
+		// {{GA/Topic}} returns an empty string if it doesn't recognize the topic. If the template or module is broken, it returns HTML or a wikilink instead of a subpage name.
+		if ( !subpage || /[<>[\]{}|]/.test( subpage ) ) {
+			return undefined;
+		}
+		return `Wikipedia:Good articles/${ subpage }`;
+	}
+
 	async processDelistForTalkPage() {
 		this.pushStatus( 'Remove {{GAR/link}} from talk page, update {{Article history}}, remove |class=GA' );
 		let wikicode = await this.getWikicode( this.talkPageTitle );
-
-		// while we have the talk page wikicode, go ahead and figure out the gaListTitle. saves an API query later.
-		// this will come back blank if the topic isn't in the dictionary. throw an error later, so that writing the talk page doesn't get interrupted
-		this.gaListTitle = this.wg.getGAListTitleFromTalkPageWikicode( wikicode );
 
 		const oldid = await this.getRevisionIDOfNewestRevision( this.parentArticle );
 		wikicode = this.wg.processDelistForTalkPage( wikicode, this.garPageTitle, this.talkPageTitle, oldid );
@@ -330,10 +361,6 @@ export class GARCloserController {
 
 	async processDelistForGAList() {
 		this.pushStatus( 'Remove article from list of good articles' );
-
-		if ( !this.gaListTitle ) {
-			throw new Error( 'Unable to determine WP:GA subpage. Is the |topic= on the article\'s talk page correct?' );
-		}
 
 		let wikicode = await this.getWikicode( this.gaListTitle );
 		wikicode = this.wg.processDelistForGAList( wikicode, this.parentArticle );
