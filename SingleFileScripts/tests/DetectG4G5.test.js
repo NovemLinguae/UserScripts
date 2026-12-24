@@ -37,6 +37,17 @@ describe( 'DetectG4G5', () => {
 		expect( $( '.DetectG4G5 a' ).attr( 'href' ) ).toBe( '/wiki/Wikipedia:Articles_for_deletion/Foo' );
 	} );
 
+	test( 'a page title with double quotes cannot add attributes to the AFD link', async () => {
+		await loadScript( 'DetectG4G5', {
+			html: '<div id="contentSub"></div>',
+			config: { ...config, wgPageName: 'A"onmouseover="alert(1)' },
+			apiGet: api( {} )
+		} );
+		const link = $( '.DetectG4G5 a' )[ 0 ];
+		expect( link.getAttributeNames() ).toEqual( [ 'href' ] );
+		expect( decodeURIComponent( link.getAttribute( 'href' ) ) ).toBe( '/wiki/Wikipedia:Articles_for_deletion/A"onmouseover="alert(1)' );
+	} );
+
 	test( 'no G4 warning when the article is tagged for its current AFD', async () => {
 		await loadScript( 'DetectG4G5', {
 			html: '<div id="contentSub"></div>',
