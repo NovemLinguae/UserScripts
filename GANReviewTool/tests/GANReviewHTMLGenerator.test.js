@@ -67,7 +67,7 @@ describe( 'getDefaultDisplayText(gaTitle)', () => {
 	} );
 } );
 
-describe( 'makeTopicComboBoxOptionGroup(wikicode, category)', () => {
+describe( 'getTopicOptionsFromSubpage(wikicode, topic)', () => {
 	it( 'Normal', () => {
 		const topic = 'Art and architecture';
 		const wikicode =
@@ -1731,30 +1731,29 @@ __NOTOC__
 [[Category:Lists of good articles|Art and architecture]]
 </noinclude>
 `;
-		const output =
-`							<option value="Art and architecture" disabled>==Art and architecture==</option>
-							<option value="Art and architecture" disabled>===Art===</option>
-							<option value="Art and architecture">====Art====</option>
-							<option value="Art and architecture">=====Painting=====</option>
-							<option value="Art and architecture">====Artists and art organizations====</option>
-							<option value="Art and architecture" disabled>===Architecture===</option>
-							<option value="Art and architecture">====Architecture====</option>
-							<option value="Art and architecture">====Architecture – Bridges and tunnels====</option>
-							<option value="Art and architecture">====Architecture – Buildings====</option>
-							<option value="Art and architecture">=====Architecture – Buildings of the United States=====</option>
-							<option value="Art and architecture">======Architecture – Buildings of Manhattan======</option>
-							<option value="Art and architecture" disabled>====Architecture – Forts and fortifications====</option>
-							<option value="Art and architecture">====Architecture – Hotels and inns====</option>
-							<option value="Art and architecture">====Architecture – Houses and residences====</option>
-							<option value="Art and architecture">====Architecture – Lighthouses====</option>
-							<option value="Art and architecture">====Architecture – Memorials and monuments====</option>
-							<option value="Art and architecture">====Architecture – Museums and galleries====</option>
-							<option value="Art and architecture">====Architecture – Religious====</option>
-							<option value="Art and architecture">====Architecture – Theatres====</option>
-							<option value="Art and architecture">====Architects====</option>
-
-`;
-		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+		const output = [
+			{ topic: 'Art and architecture', heading: '==Art and architecture==', disabled: true },
+			{ topic: 'Art and architecture', heading: '===Art===', disabled: true },
+			{ topic: 'Art and architecture', heading: '====Art====', disabled: false },
+			{ topic: 'Art and architecture', heading: '=====Painting=====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Artists and art organizations====', disabled: false },
+			{ topic: 'Art and architecture', heading: '===Architecture===', disabled: true },
+			{ topic: 'Art and architecture', heading: '====Architecture====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Bridges and tunnels====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Buildings====', disabled: false },
+			{ topic: 'Art and architecture', heading: '=====Architecture – Buildings of the United States=====', disabled: false },
+			{ topic: 'Art and architecture', heading: '======Architecture – Buildings of Manhattan======', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Forts and fortifications====', disabled: true },
+			{ topic: 'Art and architecture', heading: '====Architecture – Hotels and inns====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Houses and residences====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Lighthouses====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Memorials and monuments====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Museums and galleries====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Religious====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architecture – Theatres====', disabled: false },
+			{ topic: 'Art and architecture', heading: '====Architects====', disabled: false }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, topic ) ).toEqual( output );
 	} );
 
 	it( 'Should not get confused by HTML comments when deciding whether or not to disable', () => {
@@ -1764,11 +1763,10 @@ __NOTOC__
 <!-- Ship names are italicized per the MOS -->
 {{#invoke:Good Articles|subsection|
 `;
-		const output =
-`							<option value="Warfare">=====Warships of Yugoslavia=====</option>
-
-`;
-		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+		const output = [
+			{ topic: 'Warfare', heading: '=====Warships of Yugoslavia=====', disabled: false }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, topic ) ).toEqual( output );
 	} );
 
 	it( 'Should not get confused by whitespace when deciding whether or not to disable', () => {
@@ -1778,11 +1776,10 @@ __NOTOC__
 <!--For historical politicians that were never heads of state or heads of government. Royalty and nobility belong under their own section. For living politicians, see its own section under Politics and Government--> 
 {{#invoke:Good Articles|subsection|
 `; // note the extra space after -->
-		const output =
-`							<option value="History">=====Historical figures: politicians=====</option>
-
-`;
-		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+		const output = [
+			{ topic: 'History', heading: '=====Historical figures: politicians=====', disabled: false }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, topic ) ).toEqual( output );
 	} );
 
 	it( 'Should not disable a heading that has a blank line before {{#invoke', () => {
@@ -1792,11 +1789,10 @@ __NOTOC__
 
 {{#invoke:Good Articles|subsection|
 `;
-		const output =
-`							<option value="Warfare">=====Warship classes of the United States=====</option>
-
-`;
-		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+		const output = [
+			{ topic: 'Warfare', heading: '=====Warship classes of the United States=====', disabled: false }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, topic ) ).toEqual( output );
 	} );
 
 	it( 'Should convert === This === to ===This=== (should delete spaces)', () => {
@@ -1805,11 +1801,10 @@ __NOTOC__
 `===== Warships of Yugoslavia =====
 {{#invoke:Good Articles|subsection|
 `;
-		const output =
-`							<option value="Warfare">=====Warships of Yugoslavia=====</option>
-
-`;
-		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+		const output = [
+			{ topic: 'Warfare', heading: '=====Warships of Yugoslavia=====', disabled: false }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, topic ) ).toEqual( output );
 	} );
 
 	it( 'Should not get confused by templates when deciding whether or not to disable', () => {
@@ -1819,69 +1814,80 @@ __NOTOC__
 {{anchor|Constitutional and international law}}
 {{#invoke:Good Articles|subsection|
 `;
-		const output =
-`							<option value="Warfare">=====Warships of Yugoslavia=====</option>
+		const output = [
+			{ topic: 'Warfare', heading: '=====Warships of Yugoslavia=====', disabled: false }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, topic ) ).toEqual( output );
+	} );
 
+	it( 'Should leave out ==GA== and ===Back===', () => {
+		const wikicode =
+`==GA==
+==Mathematics==
+=====Algebra=====
+{{#invoke:Good Articles|subsection|
+[[Abc]]
+}}
+===Back===
 `;
-		expect( hg.makeTopicComboBoxOptionGroup( wikicode, topic ) ).toEqual( output );
+		const output = [
+			{ topic: 'Mathematics', heading: '==Mathematics==', disabled: true },
+			{ topic: 'Mathematics', heading: '=====Algebra=====', disabled: false }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, 'Mathematics' ) ).toEqual( output );
+	} );
+
+	it( 'Should not leave out headings that merely contain GA or Back', () => {
+		const wikicode = '=====GA abc=====\n=====Back to basics=====\n';
+		const output = [
+			{ topic: 'Music', heading: '=====GA abc=====', disabled: true },
+			{ topic: 'Music', heading: '=====Back to basics=====', disabled: true }
+		];
+		expect( hg.getTopicOptionsFromSubpage( wikicode, 'Music' ) ).toEqual( output );
 	} );
 } );
 
-describe( 'removeUnhelpfulTopicComboBoxOptions(html)', () => {
-	it( 'Should remove ==GA== and ===Back===, and keep blank lines', () => {
-		const html =
-`							<option value="Mathematics" disabled>==GA==</option>
-							<option value="Mathematics" disabled>==Mathematics==</option>
-							<option value="Mathematics">=====Algebra=====</option>
-							<option value="Mathematics" disabled>===Back===</option>
-
-							<option value="Music" disabled>==GA==</option>
-							<option value="Music" disabled>==Music==</option>
-							<option value="Music">=====2007 songs=====</option>
-							<option value="Music" disabled>===Back===</option>
-
-`;
-		const output =
-`							<option value="Mathematics" disabled>==Mathematics==</option>
-							<option value="Mathematics">=====Algebra=====</option>
-
-							<option value="Music" disabled>==Music==</option>
-							<option value="Music">=====2007 songs=====</option>
-
-`;
-		expect( hg.removeUnhelpfulTopicComboBoxOptions( html ) ).toEqual( output );
-	} );
-
-	it( 'Should not remove headings that merely contain GA or Back', () => {
-		const html =
-`							<option value="Video games">=====Video game miscellanea=====</option>
-							<option value="Sports and recreation">=====Back to basics=====</option>
-`;
-		expect( hg.removeUnhelpfulTopicComboBoxOptions( html ) ).toEqual( html );
+describe( 'getTopicOptions(wikicodeOfGASubPages)', () => {
+	it( 'Should combine the options from all the subpages, in order', () => {
+		const wikicodeOfGASubPages = {
+			'Wikipedia:Good articles/Mathematics': '==Mathematics==\n',
+			'Wikipedia:Good articles/Music': '==Music==\n'
+		};
+		const output = [
+			{ topic: 'Mathematics', heading: '==Mathematics==', disabled: true },
+			{ topic: 'Music', heading: '==Music==', disabled: true }
+		];
+		expect( hg.getTopicOptions( wikicodeOfGASubPages ) ).toEqual( output );
 	} );
 } );
 
-describe( 'cleanUpTopicComboBoxOptionText(html)', () => {
+describe( 'makeTopicOptionsHTML(options)', () => {
 	it( 'Should replace {{endash}} with – and keep the original heading in data-heading', () => {
-		const html = '							<option value="Philosophy and religion">=====Religious figures: A{{endash}}L=====</option>\n';
-		const output = '							<option value="Philosophy and religion" data-heading="=====Religious figures: A{{endash}}L=====">=====Religious figures: A–L=====</option>\n';
-		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( output );
+		const options = [ { topic: 'Philosophy and religion', heading: '=====Religious figures: A{{endash}}L=====', disabled: false } ];
+		const output = '							<option value="Philosophy and religion" data-heading="=====Religious figures: A{{endash}}L=====">=====Religious figures: A–L=====</option>';
+		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 
-	it( 'Should remove italics and escape the data-heading attribute', () => {
-		const html = '							<option value="Media and drama">=====\'\'Law & Order\'\' series=====</option>\n';
-		const output = '							<option value="Media and drama" data-heading="=====&#039;&#039;Law &amp; Order&#039;&#039; series=====">=====Law & Order series=====</option>\n';
-		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( output );
+	it( 'Should remove italics and escape everything', () => {
+		const options = [ { topic: 'Media and drama', heading: '=====\'\'Law & Order\'\' <b>series</b>=====', disabled: false } ];
+		const output = '							<option value="Media and drama" data-heading="=====&#039;&#039;Law &amp; Order&#039;&#039; &lt;b&gt;series&lt;/b&gt;=====">=====Law &amp; Order &lt;b&gt;series&lt;/b&gt;=====</option>';
+		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 
-	it( 'Should keep the disabled attribute', () => {
-		const html = '							<option value="Video games" disabled>======\'\'Final Fantasy\'\' characters======</option>\n';
-		const output = '							<option value="Video games" disabled data-heading="======&#039;&#039;Final Fantasy&#039;&#039; characters======">======Final Fantasy characters======</option>\n';
-		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( output );
+	it( 'Should handle disabled options', () => {
+		const options = [ { topic: 'Video games', heading: '======\'\'Final Fantasy\'\' characters======', disabled: true } ];
+		const output = '							<option value="Video games" disabled data-heading="======&#039;&#039;Final Fantasy&#039;&#039; characters======">======Final Fantasy characters======</option>';
+		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 
-	it( 'Should not change options that need no cleanup', () => {
-		const html = '							<option value="Music">=====2007 songs=====</option>\n';
-		expect( hg.cleanUpTopicComboBoxOptionText( html ) ).toEqual( html );
+	it( 'Should not add data-heading to options that need no cleanup, and should put each option on its own line', () => {
+		const options = [
+			{ topic: 'Music', heading: '==Music==', disabled: true },
+			{ topic: 'Music', heading: '=====2007 songs=====', disabled: false }
+		];
+		const output =
+`							<option value="Music" disabled>==Music==</option>
+							<option value="Music">=====2007 songs=====</option>`;
+		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 } );
