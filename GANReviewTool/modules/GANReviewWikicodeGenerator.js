@@ -139,7 +139,9 @@ export class GANReviewWikicodeGenerator {
 	getLogMessageToAppend( username, action, reviewTitle, reviewRevisionID, talkRevisionID, gaRevisionID, error ) {
 		let textToAppend = '\n* ';
 		if ( error ) {
-			textToAppend += `<span style="color: red; font-weight: bold;">ERROR:</span> <syntaxhighlight inline>${ error }</syntaxhighlight>. `;
+			// The error can quote text from a wiki page. Don't let it close the <syntaxhighlight> tag, or the rest of it would become live wikitext.
+			const safeError = String( error ).replace( /<\/(?=syntaxhighlight)/gi, '< /' );
+			textToAppend += `<span style="color: red; font-weight: bold;">ERROR:</span> <syntaxhighlight inline>${ safeError }</syntaxhighlight>. `;
 		}
 
 		let verb = '';
