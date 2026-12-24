@@ -4,24 +4,7 @@ const { GANReviewHTMLGenerator } = require( '../modules/GANReviewHTMLGenerator.j
 // Copy package.json and .babelrc from a project that already has this working
 // Babel tutorial: https://www.sitepoint.com/babel-beginners-guide/
 
-// Eslint is detecting tabs inside of strings for some reason.
-/* eslint-disable no-tabs */
-
 const hg = new GANReviewHTMLGenerator();
-
-describe( 'getHTML(gaTitle)', () => {
-	it( 'Should inject $gaTitle into the form\'s HTML', () => {
-		const gaTitle = 'UnqiueString~~~Test';
-		const output = 'UnqiueString~~~Test';
-		expect( hg.getHTML( gaTitle ) ).toMatch( output ); // don't forget, toMatch() checks using regex. it is not the same as toEqual()
-	} );
-
-	it( 'Should html escape $gaTitle before injecting it', () => {
-		const gaTitle = 'UnqiueString~~~"&<>';
-		const output = 'UnqiueString~~~&quot;&amp;&lt;&gt;';
-		expect( hg.getHTML( gaTitle ) ).toMatch( output ); // don't forget, toMatch() checks using regex. it is not the same as toEqual()
-	} );
-} );
 
 describe( 'getDefaultDisplayText(gaTitle)', () => {
 	it( 'Should handle no parentheses', () => {
@@ -1864,19 +1847,19 @@ describe( 'getTopicOptions(wikicodeOfGASubPages)', () => {
 describe( 'makeTopicOptionsHTML(options)', () => {
 	it( 'Should replace {{endash}} with – and keep the original heading in data-heading', () => {
 		const options = [ { topic: 'Philosophy and religion', heading: '=====Religious figures: A{{endash}}L=====', disabled: false } ];
-		const output = '							<option value="Philosophy and religion" data-heading="=====Religious figures: A{{endash}}L=====">=====Religious figures: A–L=====</option>';
+		const output = '<option value="Philosophy and religion" data-heading="=====Religious figures: A{{endash}}L=====">=====Religious figures: A–L=====</option>';
 		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 
 	it( 'Should remove italics and escape everything', () => {
 		const options = [ { topic: 'Media and drama', heading: '=====\'\'Law & Order\'\' <b>series</b>=====', disabled: false } ];
-		const output = '							<option value="Media and drama" data-heading="=====&#039;&#039;Law &amp; Order&#039;&#039; &lt;b&gt;series&lt;/b&gt;=====">=====Law &amp; Order &lt;b&gt;series&lt;/b&gt;=====</option>';
+		const output = '<option value="Media and drama" data-heading="=====&#039;&#039;Law &amp; Order&#039;&#039; &lt;b&gt;series&lt;/b&gt;=====">=====Law &amp; Order &lt;b&gt;series&lt;/b&gt;=====</option>';
 		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 
 	it( 'Should handle disabled options', () => {
 		const options = [ { topic: 'Video games', heading: '======\'\'Final Fantasy\'\' characters======', disabled: true } ];
-		const output = '							<option value="Video games" disabled data-heading="======&#039;&#039;Final Fantasy&#039;&#039; characters======">======Final Fantasy characters======</option>';
+		const output = '<option value="Video games" disabled data-heading="======&#039;&#039;Final Fantasy&#039;&#039; characters======">======Final Fantasy characters======</option>';
 		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 
@@ -1886,8 +1869,8 @@ describe( 'makeTopicOptionsHTML(options)', () => {
 			{ topic: 'Music', heading: '=====2007 songs=====', disabled: false }
 		];
 		const output =
-`							<option value="Music" disabled>==Music==</option>
-							<option value="Music">=====2007 songs=====</option>`;
+`<option value="Music" disabled>==Music==</option>
+<option value="Music">=====2007 songs=====</option>`;
 		expect( hg.makeTopicOptionsHTML( options ) ).toBe( output );
 	} );
 } );

@@ -36,6 +36,7 @@ export class GARCloserController {
 		}
 
 		// place HTML on page
+		mw.util.addCSS( hg.getCSS() );
 		$( '#mw-content-text' ).prepend( hg.getHTML() );
 
 		$( '#GARCloser-Keep' ).on( 'click', async () => {

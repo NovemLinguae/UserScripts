@@ -1,4 +1,5 @@
-/* eslint-disable no-tabs */
+import html from '../html/GANReview.html';
+import css from '../css/GANReview.css';
 
 /**
  * A heading on a WP:GA subpage, to be shown as an option in the topic combo box.
@@ -10,146 +11,12 @@
  */
 
 export class GANReviewHTMLGenerator {
-	getHTML( gaTitle, wikicodeOfGASubPages ) {
-		let defaultDisplayText = this.getDefaultDisplayText( gaTitle );
-		defaultDisplayText = this.escapeHtml( defaultDisplayText );
-
-		const topicOptionsHTML = this.makeTopicOptionsHTML( this.getTopicOptions( wikicodeOfGASubPages ) );
-
-		return `
-<style>
-	#GANReviewTool {
-		border: 1px solid black;
-		padding: 1em;
-		margin-bottom: 1em;
+	getHTML() {
+		return html;
 	}
 
-	#GANReviewTool h2 {
-		margin-top: 0;
-	}
-
-	#GANReviewTool strong {
-		text-decoration: underline;
-	}
-
-	#GANReviewTool code {
-		/* font-family: monospace; */
-	}
-
-	#GANReviewTool input[name="GANReviewTool-DisplayWikicode"] {
-		width: 50em;
-	}
-
-	#GANReviewTool-TopicLookup {
-		max-width: 50em;
-	}
-
-	#GANReviewTool .GANReviewTool-TopicContainer,
-	#GANReviewTool p {
-		margin-top: 1.5em;
-		margin-bottom: 1.5em;
-		line-height: 1.5em;
-	}
-
-	#GANReviewTool option:disabled {
-		font-weight: bold;
-		color: green;
-	}
-
-	#GANReviewTool-ProcessingMessage {
-		display: none;
-	}
-
-	.GANReviewTool-ValidationError {
-		display: none;
-		color: red;
-		font-weight: bold;
-	}
-
-	.GANReviewTool-ErrorNotice {
-		color: red;
-		font-weight: bold;
-	}
-
-	#GANReviewTool-MainForm {
-		display: none;
-	}
-</style>
-
-<div id="GANReviewTool">
-	<div id="GANReviewTool-Form">
-		<h2>
-			GAN Review Tool
-		</h2>
-
-		<p class="GANReviewTool-Collapsed">
-			<a id="GANReviewTool-Uncollapse">Click here</a> to open GANReviewTool.
-		</p>
-
-		<div id="GANReviewTool-MainForm">
-			<p>
-				<strong>Action</strong><br />
-				<input type="radio" name="GANReviewTool-PassOrFail" value="pass" checked /> Pass<br />
-				<input type="radio" name="GANReviewTool-PassOrFail" value="fail" /> Fail<br />
-				<input type="radio" name="GANReviewTool-PassOrFail" value="placeOnHold" /> Place On Hold<br />
-				<input type="radio" name="GANReviewTool-PassOrFail" value="askSecondOpinion" /> Ask 2nd Opinion<br />
-				<input type="radio" name="GANReviewTool-PassOrFail" value="answerSecondOpinion" /> Answer 2nd Opinion<br />
-			</p>
-
-			<!-- if pass or fail -->
-			<div id="GANReviewTool-PassFailDiv">
-				<p>
-					<input type="checkbox" name="GANReviewTool-ATOPYesNo" value="1" checked /> Place {{<a href="/wiki/Template:Archive_top">Archive top</a>}} and {{Archive bottom}} templates on GA review page
-				</p>
-
-				<!-- if pass -->
-				<div id="GANReviewTool-PassDiv">
-					<div class="GANReviewTool-TopicContainer">
-						<strong>Topic, subtopic, and sub-subtopic:</strong><br />
-						<div id="GANReviewTool-TopicLookup"></div>
-						<select name="GANReviewTool-Topic">
-							<option></option>
-
-${ topicOptionsHTML }
-						</select>
-					</div>
-
-					<p>
-						<strong>Wikicode to display when adding this to the list of good articles at [[<a href="/wiki/Wikipedia:Good_articles">WP:GA</a>]]</strong><br />
-						People should be in format: <code>Lastname, Firstname</code><br />
-						Albums, television shows, <a href="/wiki/Genus">genus</a>, <a href="/wiki/Binomial_nomenclature">species</a>, court cases should be italicized: <code>''Jeopardy''</code><br />
-						Television episodes should be surrounded by double quotes: <code>"Episode name"</code><br />
-						Parentheses at the end should not be formatted: <code>''Revolver'' (Beatles album)</code><br />
-						Artwork, poetry, etc. may also require special formatting<br />
-						More info at [[<a href="/wiki/Wikipedia:Manual_of_Style/Titles_of_works#Italics">MOS:TITLE#Italics</a>]] and [[<a href="/wiki/Wikipedia:Manual_of_Style/Titles_of_works#Quotation_marks">MOS:TITLE#Quotation marks</a>]]<br />
-						<input type="text" name="GANReviewTool-DisplayWikicode" value="${ defaultDisplayText }" />
-					</p>
-				</div>
-				<!-- endif -->
-			</div>
-			<!-- endif -->
-
-			<p>
-				<button id="GANReviewTool-Submit">Submit</button>
-			</p>
-
-			<div id="GANReviewTool-NoTopicMessage" class="GANReviewTool-ValidationError">
-				You must select a topic from the combo box above.
-			</div>
-
-			<div id="GANReviewTool-NoPipesMessage" class="GANReviewTool-ValidationError">
-				"Wikicode to display" should not contain a pipe "|"
-			</div>
-		</div>
-	</div>
-
-	<div id="GANReviewTool-ProcessingMessage">
-		<p>
-			Processing...
-		</p>
-	</div>
-</div>
-`;
+	getCSS() {
+		return css;
 	}
 
 	/**
@@ -320,7 +187,7 @@ ${ topicOptionsHTML }
 			const displayText = this.getHeadingDisplayText( heading );
 			const disabledAttribute = disabled ? ' disabled' : '';
 			const headingAttribute = displayText === heading ? '' : ` data-heading="${ this.escapeHtml( heading ) }"`;
-			return `							<option value="${ this.escapeHtml( topic ) }"${ disabledAttribute }${ headingAttribute }>${ this.escapeHtml( displayText ) }</option>`;
+			return `<option value="${ this.escapeHtml( topic ) }"${ disabledAttribute }${ headingAttribute }>${ this.escapeHtml( displayText ) }</option>`;
 		} ).join( '\n' );
 	}
 }
