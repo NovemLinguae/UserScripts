@@ -1,6 +1,7 @@
 import { GANReviewHTMLGenerator } from './GANReviewHTMLGenerator';
 import { GANReviewWikicodeGenerator } from './GANReviewWikicodeGenerator';
 import { GANReviewTopicLookup } from './GANReviewTopicLookup';
+import { retryApiRequest } from './retryApiRequest';
 
 export class GANReviewController {
 	/**
@@ -166,7 +167,7 @@ export class GANReviewController {
 		try {
 			oldid = await this.getRevisionIDOfNewestRevision( this.gaTitle );
 		} catch ( err ) {
-			throw new Error( 'Unable to get main article\'s newest revision ID for placement in the |oldid= parameter of the talk page template. Is the main article created yet?' );
+			throw new Error( 'Unable to get main article\'s newest revision ID for placement in the |oldid= parameter of the talk page template. Is the main article created yet? Details: ' + err );
 		}
 		talkWikicode = this.wg.getFailWikicodeForTalkPage( talkWikicode, this.reviewTitle, oldid );
 		this.talkRevisionID = await this.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
@@ -181,7 +182,7 @@ export class GANReviewController {
 		try {
 			oldid = await this.getRevisionIDOfNewestRevision( this.gaTitle );
 		} catch ( err ) {
-			throw new Error( 'Unable to get main article\'s newest revision ID for placement in the |oldid= parameter of the talk page template. Is the main article created yet?' );
+			throw new Error( 'Unable to get main article\'s newest revision ID for placement in the |oldid= parameter of the talk page template. Is the main article created yet? Details: ' + err );
 		}
 		talkWikicode = this.wg.getPassWikicodeForTalkPage( talkWikicode, this.reviewTitle, this.gaSubpageShortTitle, oldid );
 		this.talkRevisionID = await this.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
@@ -196,7 +197,7 @@ export class GANReviewController {
 		try {
 			gaSubpageWikicode = await this.getWikicode( gaSubpageLongTitle );
 		} catch ( err ) {
-			throw new Error( 'Error getting GA subpage wikicode. Is this GA subpage created yet?' );
+			throw new Error( 'Error getting GA subpage wikicode. Is this GA subpage created yet? Details: ' + err );
 		}
 
 		gaSubpageWikicode = this.wg.getPassWikicodeForGAListPage( this.detailedTopic, gaSubpageWikicode, this.gaTitle, gaDisplayTitle );
@@ -222,7 +223,7 @@ export class GANReviewController {
 			rvlimit: '1',
 			rvdir: 'older'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		const revisionID = result.query.pages[ 0 ].revisions[ 0 ].revid;
 		return revisionID;
 	}
@@ -331,7 +332,7 @@ export class GANReviewController {
 			prop: 'wikitext',
 			format: 'json'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		if ( result.error ) {
 			return '';
 		}
@@ -353,7 +354,7 @@ export class GANReviewController {
 			formatversion: '2',
 			rvprop: 'content'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		if ( result.error ) {
 			return '';
 		}
@@ -403,7 +404,15 @@ export class GANReviewController {
 			text: wikicode,
 			summary: editSummary
 		};
-		const result = await api.postWithToken( 'csrf', params );
+		let attempts = 0;
+		const result = await retryApiRequest( () => {
+			attempts++;
+			return api.postWithToken( 'csrf', params );
+		} );
+		if ( result.edit.newrevid === undefined && attempts > 1 ) {
+			// Null edit. An earlier attempt was saved, but its response got lost.
+			return await this.getRevisionIDOfNewestRevision( title );
+		}
 		const revisionID = result.edit.newrevid;
 		return revisionID;
 	}
