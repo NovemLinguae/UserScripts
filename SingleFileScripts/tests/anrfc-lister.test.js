@@ -43,6 +43,17 @@ describe( 'anrfc-lister', () => {
 		expect( mw.notify ).toHaveBeenCalledWith( 'Target section not found in wikitext', { type: 'error' } );
 	} );
 
+	test.each( [
+		'Should we do X?',
+		'RFC (second try)',
+		'RFC (unclosed parenthesis'
+	] )( 'isAlreadyListed() handles punctuation in section titles: %s', async ( sectionTitle ) => {
+		const { ANRFC } = await load();
+		const anrfc = new ANRFC();
+		expect( anrfc.isAlreadyListed( closureRequests, 'Talk:Foo bar', sectionTitle ) ).toBe( false );
+		expect( anrfc.isAlreadyListed( closureRequests + `=== [[Talk:Foo_bar#${ sectionTitle }]] ===`, 'Talk:Foo bar', sectionTitle ) ).toBe( true );
+	} );
+
 	test( 'the More menu link adds "List on ANRFC" links, which open a form, and the date the discussion started is found', async () => {
 		const { ANRFC } = await load( `
 			<div id="p-cactions"><ul></ul></div>
