@@ -70,12 +70,25 @@ export class GANReviewWikicodeGenerator {
 		// find heading
 		const headingStartPosition = this.getGASubpageHeadingPosition( gaSubpageHeading, gaSubpageWikicode );
 		// now move down a bit, to the first line with an item. skip {{Further}}, {{#invoke:Good Articles|subsection|, etc.
-		this.subsectionStartPosition = this.findFirstStringAfterPosition( '|subsection|\n', gaSubpageWikicode, headingStartPosition ) + 13;
+		this.subsectionStartPosition = this.findSubsectionStartPosition( gaSubpageWikicode, headingStartPosition );
 		this.headingEndPosition = this.findFirstStringAfterPosition( '\n}}', gaSubpageWikicode, headingStartPosition ) + 1;
 		// Make sure we found the right start position, and not the section below.
 		if ( this.subsectionStartPosition > this.headingEndPosition ) {
 			throw new Error( 'getPassWikicodeForGAListPage: Unable to find |subheading|\\n' );
 		}
+	}
+
+	/**
+	 * Find the start of the first line after `|subsection|`. Editors sometimes leave trailing whitespace after `|subsection|`, so allow for that.
+	 *
+	 * @param {string} gaSubpageWikicode
+	 * @param {number} headingStartPosition
+	 * @return {number} Infinity if not found
+	 */
+	findSubsectionStartPosition( gaSubpageWikicode, headingStartPosition ) {
+		const regex = /\|subsection\|[^\S\n]*\n/g;
+		regex.lastIndex = headingStartPosition;
+		return regex.test( gaSubpageWikicode ) ? regex.lastIndex : Infinity;
 	}
 
 	findAlphabeticalInsertPosition( gaSubpageWikicode, gaDisplayTitle ) {
