@@ -22,6 +22,14 @@ describe( 'CentralNoticeHelper', () => {
 		expect( $( '#central-notice-helper-result' ).text() ).toBe( 'Please enter a latitude or longitude.' );
 	} );
 
+	test( 'rejects a latitude or longitude that is not a number', async () => {
+		await openForm();
+		$( '[name="latitude-or-longitude"]' ).val( '</textarea><img src="x" onerror="alert( 1 )">' );
+		$( '#generate-code-button' ).trigger( 'click' );
+		expect( $( '#central-notice-helper-result' ).text() ).toBe( 'The latitude or longitude must be a number. For example, 36.5 or -120.5.' );
+		expect( $( '#central-notice-helper-result' ).children() ).toHaveLength( 0 );
+	} );
+
 	test( 'generates HTML and JavaScript for the chosen region', async () => {
 		await openForm();
 		$( '#bodyContent select' ).first().val( 'CA' );
