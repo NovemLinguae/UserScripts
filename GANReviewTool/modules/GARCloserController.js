@@ -1,4 +1,4 @@
-import { retryOnEditConflict } from './retryOnEditConflict';
+import { retryOnEditConflict } from './GANReviewController';
 import { GARCloserHTMLGenerator } from './GARCloserHTMLGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 
