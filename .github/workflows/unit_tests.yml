@@ -6,71 +6,74 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
     - uses: actions/setup-node@v4
       with:
         node-version: 24
 
     - working-directory: ./deploy-script
-      run: npm install
+      run: npm ci
     - working-directory: ./deploy-script
       run: npm test
       name: Deploy script unit tests
 
     - working-directory: ./DraftCleaner
-      run: npm install
+      run: npm ci
     - working-directory: ./DraftCleaner
       run: npm test
       name: DraftCleaner unit tests
 
     - working-directory: ./GANReviewTool
-      run: npm install
+      run: npm ci
     - working-directory: ./GANReviewTool
       run: npm test
       name: GANReviewTool unit tests
 
     - working-directory: ./MarkFreeUseRationale
-      run: npm install
+      run: npm ci
     - working-directory: ./MarkFreeUseRationale
       run: npm test
       name: MarkFreeUseRationale unit tests
 
     - working-directory: ./SingleFileScripts
-      run: npm install
+      run: npm ci
     - working-directory: ./SingleFileScripts
       run: npm test
       name: SingleFileScripts unit tests
 
     - working-directory: ./SpeciesHelper
-      run: npm install
+      run: npm ci
     - working-directory: ./SpeciesHelper
       run: npm test
       name: SpeciesHelper unit tests
     
     - working-directory: ./UnblockReview
-      run: npm install
+      run: npm ci
     - working-directory: ./UnblockReview
       run: npm test
       name: UnblockReview unit tests
 
     - working-directory: ./UserHighlighterSimple
-      run: npm install
+      run: npm ci
     - working-directory: ./UserHighlighterSimple
       run: npm test
       name: UserHighlighterSimple unit tests
 
     - working-directory: ./UserRightsDiff
-      run: npm install
+      run: npm ci
     - working-directory: ./UserRightsDiff
       run: npm test
       name: UserRightsDiff unit tests
     
     - working-directory: ./VoteCounter
-      run: npm install
+      run: npm ci
     - working-directory: ./VoteCounter
       run: npm test
       name: VoteCounter unit tests
