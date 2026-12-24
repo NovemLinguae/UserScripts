@@ -51,6 +51,32 @@ describe( 'Superlinks', () => {
 		delete HTMLElement.prototype.offsetParent;
 	} );
 
+	test.each( [
+		[ 'log', 'page' ],
+		[ 'filter', 'wpSearchTitle' ]
+	] )( 'the page title cannot add or override URL parameters in the %s panel', async ( link, parameter ) => {
+		Object.defineProperty( HTMLElement.prototype, 'offsetParent', {
+			get() {
+				return this.parentNode;
+			},
+			configurable: true
+		} );
+		const wgPageName = 'Foo&title=User:Example/x&action=raw';
+		await loadScript( 'Superlinks', { html: articleHtml, config: { ...articleConfig, wgPageName } } );
+		$.fn.load = jest.fn();
+		$( '.superlinks-link-' + link ).trigger( 'click' );
+		const popoutUrl = $( '#superlinks-popout' ).attr( 'href' );
+		const loadedUrl = $.fn.load.mock.calls[ 0 ][ 0 ].split( ' ' )[ 0 ];
+		for ( const url of [ popoutUrl, loadedUrl ] ) {
+			const params = new URL( url, 'https://en.wikipedia.org' ).searchParams;
+			expect( params.getAll( 'title' ) ).toHaveLength( 1 );
+			expect( params.get( 'title' ) ).toMatch( /^Special:/ );
+			expect( params.has( 'action' ) ).toBe( false );
+			expect( params.get( parameter ) ).toBe( wgPageName );
+		}
+		delete HTMLElement.prototype.offsetParent;
+	} );
+
 	test( 'on Special:Contributions, adds user links, including the ones for admins and checkusers', async () => {
 		await loadScript( 'Superlinks', {
 			html: '<div class="mw-indicators"></div>',

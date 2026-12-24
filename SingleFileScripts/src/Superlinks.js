@@ -414,6 +414,9 @@ Changes:
 			app.$content = $( '<div>', { id: 'superlinks-content' } ).appendTo( app.$window );
 			putMessageInPanel();
 
+			// Page titles can contain characters such as & and =. Encode them, or else a page title could add or override URL parameters and load unsafe content into the panel.
+			const pageName = mw.util.wikiUrlencode( mw.config.get( 'wgPageName' ) );
+
 			// Run the API query and put real content in the panel
 			let url;
 			switch ( e.target ) {
@@ -453,9 +456,9 @@ Changes:
 					openPanel( app.$articleElement.find( 'a' )[ 0 ].href.replace( '/wiki/', '/wiki/Special:Log?wpfilters%5B%5D=patrol&page=' ) );
 					break;
 				case app.links.logs:
-					url = '/w/index.php?title=Special:Log&wpfilters%5B%5D=patrol&page=' + mw.config.get( 'wgPageName' ) + '&safemode=1&limit=100';
+					url = '/w/index.php?title=Special:Log&wpfilters%5B%5D=patrol&page=' + pageName + '&safemode=1&limit=100';
 					app.$content.load( url + ' #mw-content-text ul', checkForErrors );
-					openPanel( '/w/index.php?title=Special:Log&wpfilters%5B%5D=patrol&page=' + mw.config.get( 'wgPageName' ) );
+					openPanel( '/w/index.php?title=Special:Log&wpfilters%5B%5D=patrol&page=' + pageName );
 					break;
 				case app.links.notice:
 					url = app.$articleElement.find( 'a' )[ 0 ].href.replace( '/wiki/', '/w/index.php?action=render&title=Template:Editnotices/Page/' );
@@ -483,9 +486,9 @@ Changes:
 					openPanel( '/w/index.php?title=Special:Log/block&page=' + app.relevantUser );
 					break;
 				case app.links.filter:
-					url = '/w/index.php?title=Special:AbuseLog&wpSearchTitle=' + mw.config.get( 'wgPageName' ) + '&safemode=1';
+					url = '/w/index.php?title=Special:AbuseLog&wpSearchTitle=' + pageName + '&safemode=1';
 					app.$content.load( url + ' #mw-content-text ul', checkForErrors );
-					openPanel( '/w/index.php?title=Special:AbuseLog&wpSearchTitle=' + mw.config.get( 'wgPageName' ) );
+					openPanel( '/w/index.php?title=Special:AbuseLog&wpSearchTitle=' + pageName );
 					break;
 				case app.links.articleFilter:
 					url = app.$articleElement.find( 'a' )[ 0 ].href.replace( '/wiki/', '/wiki/Special:AbuseLog?safemode=1&wpSearchTitle=' );
