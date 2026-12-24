@@ -6,10 +6,13 @@ on:
   pull_request:
     branches: [ master ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v2
-    - run: npm install
+    - uses: actions/checkout@v7
+    - run: npm ci
     - run: npm run lint
