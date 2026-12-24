@@ -1,8 +1,7 @@
-import { retryOnEditConflict } from './ControllerUtils';
+import { retryApiRequest, retryOnEditConflict } from './ControllerUtils';
 import { GANReviewHTMLGenerator } from './GANReviewHTMLGenerator';
 import { GANReviewWikicodeGenerator } from './GANReviewWikicodeGenerator';
 import { GANReviewTopicLookup } from './GANReviewTopicLookup';
-import { retryApiRequest } from './retryApiRequest';
 
 export class GANReviewController {
 	/**

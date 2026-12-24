@@ -1,7 +1,6 @@
-import { retryOnEditConflict } from './ControllerUtils';
+import { retryApiRequest, retryOnEditConflict } from './ControllerUtils';
 import { GARCloserHTMLGenerator } from './GARCloserHTMLGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
-import { retryApiRequest } from './retryApiRequest';
 
 export class GARCloserController {
 	/**
