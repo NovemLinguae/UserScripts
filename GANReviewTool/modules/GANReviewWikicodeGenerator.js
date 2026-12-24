@@ -218,7 +218,7 @@ export class GANReviewWikicodeGenerator {
 		for ( const template of templates ) {
 			const parameter = template.getAllArgs().find( ( { name } ) => name.toLowerCase() === parameterName );
 			if ( parameter ) {
-				return parameter.getValue();
+				return templateFinder.getParameterValue( parameter );
 			}
 		}
 		return null;

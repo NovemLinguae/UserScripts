@@ -410,7 +410,7 @@ __TOC__`;
 
 			// parse its parameters
 			// example: |21:00, 12 March 2017 (UTC)|topic=Sports and recreation|page=1|oldid=769997774
-			const parameters = this.getParametersFromTemplateWikicode( gaTemplate );
+			const parameters = this.getParametersFromTemplateWikicode( gaTemplate, templateFinder );
 
 			// if no page specified, assume page is 1. so then the good article review link will be parsed as /GA1
 			const noPageSpecified = parameters.page === undefined;
@@ -555,11 +555,13 @@ __TOC__`;
 	}
 
 	/**
+	 * @param {string|Object} template Wikicode, or a template object
+	 * @param {TemplateFinder} [templateFinder] Required if template is an object. The TemplateFinder that the template came from.
 	 * @return {Object} Parameters, with keys being equivalent to the template parameter names. Unnamed parameters will be 1, 2, 3, etc.
 	 */
-	getParametersFromTemplateWikicode( template ) {
+	getParametersFromTemplateWikicode( template, templateFinder ) {
 		if ( typeof template === 'string' ) {
-			const templateFinder = new TemplateFinder( template );
+			templateFinder = new TemplateFinder( template );
 			template = templateFinder.firstTemplate();
 		}
 		if ( template.type !== 'template' ) {
@@ -568,7 +570,7 @@ ${ template }` );
 		}
 		const parameters = {};
 		for ( const parameter of template.getAllArgs() ) {
-			parameters[ parameter.name.toLowerCase() ] = parameter.getValue();
+			parameters[ parameter.name.toLowerCase() ] = templateFinder.getParameterValue( parameter );
 		}
 		return parameters;
 	}

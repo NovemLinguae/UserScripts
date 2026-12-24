@@ -1,16 +1,28 @@
 import Parser from './Parser.js';
+import { EmojiEncoder } from './EmojiEncoder.js';
 
 export class TemplateFinder {
 	constructor( wikicode ) {
-		this.wikiPage = Parser.parse( wikicode, false, 2 );
+		this.emojiEncoder = new EmojiEncoder( wikicode );
+		this.wikiPage = Parser.parse( this.emojiEncoder.encode( wikicode ), false, 2 );
 	}
 
 	static removePrefix( templateName ) {
 		return templateName.replace( /^Template:/, '' );
 	}
 
+	/**
+	 * Use this instead of reading a parameter's value directly, so that emojis are decoded.
+	 *
+	 * @param {Object} parameter
+	 * @return {string}
+	 */
+	getParameterValue( parameter ) {
+		return this.emojiEncoder.decode( parameter.getValue() );
+	}
+
 	getWikitext() {
-		return String( this.wikiPage );
+		return this.emojiEncoder.decode( String( this.wikiPage ) );
 	}
 
 	firstTemplate( templateNameRegExOrArrayCaseInsensitive ) {
@@ -31,7 +43,7 @@ export class TemplateFinder {
 	firstTemplateInsertCode( templateNameRegExOrArrayCaseInsensitive, codeToInsert ) {
 		const template = this.firstTemplate( templateNameRegExOrArrayCaseInsensitive );
 		if ( template ) {
-			template.append( `${ codeToInsert.replace( /^\|/, '' ) }\n` );
+			template.append( this.emojiEncoder.encode( `${ codeToInsert.replace( /^\|/, '' ) }\n` ) );
 		}
 	}
 
@@ -41,7 +53,7 @@ export class TemplateFinder {
 			return null;
 		}
 		const value = template.getValue( parameter );
-		return value === undefined ? null : value;
+		return value === undefined ? null : this.emojiEncoder.decode( value );
 	}
 
 	firstTemplateDeleteParameter( templateNameRegExOrArrayCaseInsensitive, parameter ) {
@@ -56,6 +68,7 @@ export class TemplateFinder {
 	}
 
 	placeATOP( prependText, levels ) {
+		prependText = this.emojiEncoder.encode( prependText );
 		const heading = this.wikiPage.querySelectorAll( 'heading' )
 			.find( ( { level } ) => levels.includes( level ) );
 		if ( heading ) {
@@ -95,6 +108,7 @@ export class TemplateFinder {
 	}
 
 	addWikicodeAfterTemplates( templates, codeToAdd ) {
+		codeToAdd = this.emojiEncoder.encode( codeToAdd );
 		const templateNameArray = templates.map( ( name ) => name.toLowerCase().replace( /\s/g, '_' ) );
 		const filter = ( { name } ) => templateNameArray.includes( TemplateFinder.removePrefix( name ).toLowerCase() );
 		const tokens = this.wikiPage.querySelectorAll( 'template' ).filter( filter );
