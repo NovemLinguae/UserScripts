@@ -307,10 +307,35 @@ export class GARCloserController {
 	async determineGAListTitle() {
 		this.pushStatus( 'Determine which list of good articles the article is in' );
 		const wikicode = await this.getWikicode( this.talkPageTitle );
-		this.gaListTitle = this.wg.getGAListTitleFromTalkPageWikicode( wikicode );
+		const topic = this.wg.getTopicFromTalkPageWikicode( wikicode );
+		this.gaListTitle = await this.getGAListTitleFromTopic( topic );
 		if ( !this.gaListTitle ) {
 			throw new Error( 'Unable to determine WP:GA subpage. Is the |topic= on the article\'s talk page correct? No edits were made. Please fix the |topic= in the {{GA}} or {{Article history}} template, then try again.' );
 		}
+	}
+
+	/**
+	 * Uses {{GA/Topic}}, which looks up the topic in Module:Good article topics/data. That way, we don't have to keep our own copy of the list of topics.
+	 *
+	 * @param {string} topic Example: "Football"
+	 * @return {Promise<string|undefined>} Example: "Wikipedia:Good articles/Sports and recreation". Undefined if the topic isn't recognized.
+	 */
+	async getGAListTitleFromTopic( topic ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'expandtemplates',
+			text: `{{GA/Topic|1=${ topic }}}`,
+			prop: 'wikitext',
+			format: 'json',
+			formatversion: '2'
+		};
+		const result = await api.post( params );
+		const subpage = result.expandtemplates.wikitext.trim();
+		// {{GA/Topic}} returns an empty string if it doesn't recognize the topic. If the template or module is broken, it returns HTML or a wikilink instead of a subpage name.
+		if ( !subpage || /[<>[\]{}|]/.test( subpage ) ) {
+			return undefined;
+		}
+		return `Wikipedia:Good articles/${ subpage }`;
 	}
 
 	async processDelistForTalkPage() {

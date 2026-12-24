@@ -1,3 +1,5 @@
+/* global global */
+
 const { GARCloserController } = require( '../modules/GARCloserController.js' );
 const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
 
@@ -73,6 +75,40 @@ describe( 'incrementArchiveTitle(title)', () => {
 	} );
 } );
 
+describe( 'getGAListTitleFromTopic(topic)', () => {
+	let post;
+	beforeEach( () => {
+		post = jest.fn();
+		global.mw = {
+			Api: class {
+				post( params ) {
+					return post( params );
+				}
+			}
+		};
+	} );
+
+	afterEach( () => {
+		delete global.mw;
+	} );
+
+	it( 'Should look up the topic using {{GA/Topic}}', async () => {
+		post.mockResolvedValue( { expandtemplates: { wikitext: 'Sports and recreation' } } );
+		await expect( controller.getGAListTitleFromTopic( 'Football' ) ).resolves.toBe( 'Wikipedia:Good articles/Sports and recreation' );
+		expect( post ).toHaveBeenCalledTimes( 1 );
+		expect( post.mock.calls[ 0 ][ 0 ] ).toMatchObject( { action: 'expandtemplates', text: '{{GA/Topic|1=Football}}' } );
+	} );
+
+	it.each( [
+		[ 'the topic is not recognized', '' ],
+		[ 'the module has an error', '<strong class="error">Script error</strong>' ],
+		[ 'the template does not exist', '[[:Template:GA/Topic]]' ]
+	] )( 'Should return undefined if %s', async ( description, wikitext ) => {
+		post.mockResolvedValue( { expandtemplates: { wikitext } } );
+		await expect( controller.getGAListTitleFromTopic( 'Abc' ) ).resolves.toBeUndefined();
+	} );
+} );
+
 describe( 'clickDelist()', () => {
 	beforeEach( () => {
 		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
@@ -94,13 +130,16 @@ describe( 'clickDelist()', () => {
 
 	it( 'Should not edit any pages if the topic is not recognized', async () => {
 		controller.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=InvalidTopic}}' );
+		controller.getGAListTitleFromTopic = jest.fn().mockResolvedValue( undefined );
 		await expect( controller.clickDelist() ).rejects.toThrow( 'Unable to determine WP:GA subpage' );
 		expect( controller.makeEdit ).not.toHaveBeenCalled();
 	} );
 
 	it( 'Should edit the WP:GA subpage if the topic is recognized', async () => {
 		controller.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=Football}}' );
+		controller.getGAListTitleFromTopic = jest.fn().mockResolvedValue( 'Wikipedia:Good articles/Sports and recreation' );
 		await controller.clickDelist();
+		expect( controller.getGAListTitleFromTopic ).toHaveBeenCalledWith( 'Football' );
 		expect( controller.makeEdit.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [
 			'Talk:Abc/GA2',
 			'Talk:Abc',
