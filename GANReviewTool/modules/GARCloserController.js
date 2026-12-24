@@ -330,7 +330,7 @@ export class GARCloserController {
 			format: 'json',
 			formatversion: '2'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		const subpage = result.expandtemplates.wikitext.trim();
 		// {{GA/Topic}} returns an empty string if it doesn't recognize the topic. If the template or module is broken, it returns HTML or a wikilink instead of a subpage name.
 		if ( !subpage || /[<>[\]{}|]/.test( subpage ) ) {
