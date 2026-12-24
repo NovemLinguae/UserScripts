@@ -1,3 +1,4 @@
+import { retryOnEditConflict } from './retryOnEditConflict';
 import { GARCloserHTMLGenerator } from './GARCloserHTMLGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 
@@ -51,10 +52,10 @@ export class GARCloserController {
 			this.editSummary = `close GAR [[${ this.garPageTitle }]] as keep` + this.editSummarySuffix;
 			this.deactivateBothButtons();
 			this.message = $( '#GARCloser-Message' ).val();
-			await this.processKeepForGARPage();
-			await this.processKeepForTalkPage();
+			await retryOnEditConflict( () => this.processKeepForGARPage() );
+			await retryOnEditConflict( () => this.processKeepForTalkPage() );
 			if ( this.isCommunityAssessment() ) {
-				await this.makeCommunityAssessmentLogEntry();
+				await retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
 				await this.makeSureCategoryPageHasWikitext();
 			}
 			// await this.makeScriptLogEntry( 'keep' );
@@ -76,12 +77,12 @@ export class GARCloserController {
 				this.deactivateBothButtons();
 				this.message = $( '#GARCloser-Message' ).val();
 			}
-			await this.processDelistForGARPage();
-			await this.processDelistForTalkPage();
-			await this.processDelistForArticle();
-			await this.processDelistForGAList();
+			await retryOnEditConflict( () => this.processDelistForGARPage() );
+			await retryOnEditConflict( () => this.processDelistForTalkPage() );
+			await retryOnEditConflict( () => this.processDelistForArticle() );
+			await retryOnEditConflict( () => this.processDelistForGAList() );
 			if ( this.isCommunityAssessment() ) {
-				await this.makeCommunityAssessmentLogEntry();
+				await retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
 				await this.makeSureCategoryPageHasWikitext();
 			}
 			// await this.makeScriptLogEntry( 'delist' );
