@@ -727,28 +727,27 @@ describe( 'processDelistForTalkPage(wikicode, garPageTitle, talkPageTitle)', () 
 	} );
 } );
 
-describe( 'getGAListTitleFromTalkPageWikicode(wikicode)', () => {
-	it( 'Should return a falsy value (and not throw error) if topic is not in dictionary', () => {
-		const wikicode = '{{Article history|topic=InvalidTopic}}';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBeFalsy();
-		// it returns undefined
+describe( 'getTopicFromTalkPageWikicode(wikicode)', () => {
+	it( 'Should throw a descriptive error if there is no template with a topic', () => {
+		expect( () => wg.getTopicFromTalkPageWikicode( '{{GAR/link}}\n{{WikiProject banner shell}}' ) ).toThrow( 'Unable to determine WP:GA subpage' );
 	} );
+
 	it( 'Should handle {{Article history}}', () => {
 		const wikicode = '{{Article history|topic=sports}}';
-		const output = 'Wikipedia:Good articles/Sports and recreation';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'sports';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should handle {{GA}}', () => {
 		const wikicode = '{{GA|topic=sports}}';
-		const output = 'Wikipedia:Good articles/Sports and recreation';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'sports';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
-	it( 'Should be case insensitive', () => {
+	it( 'Should be case insensitive when finding the template', () => {
 		const wikicode = '{{aRTiClE HiStOrY|topic=SpOrTs}}';
-		const output = 'Wikipedia:Good articles/Sports and recreation';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'SpOrTs';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should ignore {{Vital article}}', () => {
@@ -762,8 +761,8 @@ describe( 'getGAListTitleFromTalkPageWikicode(wikicode)', () => {
 |topic=sports
 |currentstatus = DGA
 }}`;
-		const output = 'Wikipedia:Good articles/Sports and recreation';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'sports';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should ignore {{Vital article}} 2', () => {
@@ -785,8 +784,8 @@ describe( 'getGAListTitleFromTalkPageWikicode(wikicode)', () => {
 |currentstatus=GA
 |topic=television
 }}`;
-		const output = 'Wikipedia:Good articles/Media and drama';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'television';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should ignore {{Vital article}} and not ignore {{ArticleHistory}}', () => {
@@ -808,39 +807,39 @@ describe( 'getGAListTitleFromTalkPageWikicode(wikicode)', () => {
 |currentstatus=GA
 |topic=television
 }}`;
-		const output = 'Wikipedia:Good articles/Media and drama';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'television';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should throw an error if no |topic= found', () => {
 		const wikicode = 'Test :)';
 		expect( () => {
-			wg.getGAListTitleFromTalkPageWikicode( wikicode );
+			wg.getTopicFromTalkPageWikicode( wikicode );
 		} ).toThrow();
 	} );
 
 	it( 'Should handle topic', () => {
 		const wikicode = '{{Article history|topic=television}}';
-		const output = 'Wikipedia:Good articles/Media and drama';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'television';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should handle subtopic', () => {
 		const wikicode = '{{Article history|subtopic=television}}';
-		const output = 'Wikipedia:Good articles/Media and drama';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'television';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
-	it( 'Should handle uppercase', () => {
+	it( 'Should not change the case of the topic', () => {
 		const wikicode = '{{Article history|topic=Television}}';
-		const output = 'Wikipedia:Good articles/Media and drama';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'Television';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should handle spaces', () => {
 		const wikicode = '{{Article history|topic=agriculture, food, and drink}}';
-		const output = 'Wikipedia:Good articles/Agriculture, food and drink';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'agriculture, food, and drink';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should handle multiline', () => {
@@ -861,8 +860,8 @@ describe( 'getGAListTitleFromTalkPageWikicode(wikicode)', () => {
 |currentstatus=GA
 |topic=Television
 }}`;
-		const output = 'Wikipedia:Good articles/Media and drama';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'Television';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 
 	it( 'Should handle extra whitespace around the topic', () => {
@@ -872,8 +871,8 @@ describe( 'getGAListTitleFromTalkPageWikicode(wikicode)', () => {
 |topic=film 
 |currentstatus=GA
 }}`;
-		const output = 'Wikipedia:Good articles/Media and drama';
-		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBe( output );
+		const output = 'film';
+		expect( wg.getTopicFromTalkPageWikicode( wikicode ) ).toBe( output );
 	} );
 } );
 

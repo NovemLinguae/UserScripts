@@ -1,3 +1,4 @@
+import { retryOnEditConflict } from './ControllerUtils';
 import { GANReviewHTMLGenerator } from './GANReviewHTMLGenerator';
 import { GANReviewWikicodeGenerator } from './GANReviewWikicodeGenerator';
 import { GANReviewTopicLookup } from './GANReviewTopicLookup';
@@ -73,19 +74,19 @@ export class GANReviewController {
 	async placeOnHold() {
 		this.editSummary = `placed [[${ this.gaTitle }]] GAN nomination on hold` + this.editSummarySuffix;
 
-		await this.processOnHoldForTalkPage();
+		await retryOnEditConflict( () => this.processOnHoldForTalkPage() );
 	}
 
 	async askSecondOpinion() {
 		this.editSummary = `asked for a 2nd opinion regarding [[${ this.gaTitle }]] GAN nomination` + this.editSummarySuffix;
 
-		await this.processAskSecondOpinionForTalkPage();
+		await retryOnEditConflict( () => this.processAskSecondOpinionForTalkPage() );
 	}
 
 	async answerSecondOpinion() {
 		this.editSummary = `answered 2nd opinion request regarding [[${ this.gaTitle }]] GAN nomination` + this.editSummarySuffix;
 
-		await this.processAnswerSecondOpinionForTalkPage();
+		await retryOnEditConflict( () => this.processAnswerSecondOpinionForTalkPage() );
 	}
 
 	async processOnHoldForTalkPage() {
@@ -137,19 +138,19 @@ export class GANReviewController {
 		this.gaSubpageShortTitle = $( '[name="GANReviewTool-Topic"]' ).val();
 
 		if ( this.needsATOP ) {
-			await this.processPassForGANPage();
+			await retryOnEditConflict( () => this.processPassForGANPage() );
 		}
-		await this.processPassForTalkPage();
-		await this.processPassForGASubPage();
+		await retryOnEditConflict( () => this.processPassForTalkPage() );
+		await retryOnEditConflict( () => this.processPassForGASubPage() );
 	}
 
 	async doFail() {
 		this.editSummary = `close [[${ this.gaTitle }]] good article nomination as unsuccessful` + this.editSummarySuffix;
 
 		if ( this.needsATOP ) {
-			await this.processFailForGANPage();
+			await retryOnEditConflict( () => this.processFailForGANPage() );
 		}
-		await this.processFailForTalkPage();
+		await retryOnEditConflict( () => this.processFailForTalkPage() );
 	}
 
 	async processFailForGANPage() {
