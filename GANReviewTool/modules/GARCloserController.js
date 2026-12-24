@@ -76,6 +76,7 @@ export class GARCloserController {
 				this.deactivateBothButtons();
 				this.message = $( '#GARCloser-Message' ).val();
 			}
+			await this.determineGAListTitle(); // do this before making any edits, so that a bad |topic= doesn't result in a half completed delisting
 			await this.processDelistForGARPage();
 			await this.processDelistForTalkPage();
 			await this.processDelistForArticle();
@@ -303,13 +304,18 @@ export class GARCloserController {
 		await this.appendToPage( this.scriptLogTitle, this.editSummary, wikicode );
 	}
 
+	async determineGAListTitle() {
+		this.pushStatus( 'Determine which list of good articles the article is in' );
+		const wikicode = await this.getWikicode( this.talkPageTitle );
+		this.gaListTitle = this.wg.getGAListTitleFromTalkPageWikicode( wikicode );
+		if ( !this.gaListTitle ) {
+			throw new Error( 'Unable to determine WP:GA subpage. Is the |topic= on the article\'s talk page correct? No edits were made. Please fix the |topic= in the {{GA}} or {{Article history}} template, then try again.' );
+		}
+	}
+
 	async processDelistForTalkPage() {
 		this.pushStatus( 'Remove {{GAR/link}} from talk page, update {{Article history}}, remove |class=GA' );
 		let wikicode = await this.getWikicode( this.talkPageTitle );
-
-		// while we have the talk page wikicode, go ahead and figure out the gaListTitle. saves an API query later.
-		// this will come back blank if the topic isn't in the dictionary. throw an error later, so that writing the talk page doesn't get interrupted
-		this.gaListTitle = this.wg.getGAListTitleFromTalkPageWikicode( wikicode );
 
 		const oldid = await this.getRevisionIDOfNewestRevision( this.parentArticle );
 		wikicode = this.wg.processDelistForTalkPage( wikicode, this.garPageTitle, this.talkPageTitle, oldid );
@@ -329,10 +335,6 @@ export class GARCloserController {
 
 	async processDelistForGAList() {
 		this.pushStatus( 'Remove article from list of good articles' );
-
-		if ( !this.gaListTitle ) {
-			throw new Error( 'Unable to determine WP:GA subpage. Is the |topic= on the article\'s talk page correct?' );
-		}
 
 		let wikicode = await this.getWikicode( this.gaListTitle );
 		wikicode = this.wg.processDelistForGAList( wikicode, this.parentArticle );

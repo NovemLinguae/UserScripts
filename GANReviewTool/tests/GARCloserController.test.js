@@ -1,4 +1,5 @@
 const { GARCloserController } = require( '../modules/GARCloserController.js' );
+const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
 
 let controller;
 beforeEach( () => {
@@ -69,5 +70,42 @@ describe( 'incrementArchiveTitle(title)', () => {
 		const title = 'Wikipedia:Good article reassessment/Archive 67';
 		const output = 'Wikipedia:Good article reassessment/Archive 68';
 		expect( controller.incrementArchiveTitle( title ) ).toBe( output );
+	} );
+} );
+
+describe( 'clickDelist()', () => {
+	beforeEach( () => {
+		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		controller.wg = new GARCloserWikicodeGenerator();
+		controller.apiMode = true; // skips the DOM and page reload
+		controller.garPageTitle = 'Talk:Abc/GA2';
+		controller.talkPageTitle = 'Talk:Abc';
+		controller.parentArticle = 'Abc';
+		controller.message = '';
+		controller.pushStatus = jest.fn();
+		controller.makeScriptLogEntry = jest.fn();
+		controller.getRevisionIDOfNewestRevision = jest.fn().mockResolvedValue( 1 );
+		controller.makeEdit = jest.fn().mockResolvedValue( 2 );
+	} );
+
+	afterEach( () => {
+		jest.restoreAllMocks();
+	} );
+
+	it( 'Should not edit any pages if the topic is not recognized', async () => {
+		controller.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=InvalidTopic}}' );
+		await expect( controller.clickDelist() ).rejects.toThrow( 'Unable to determine WP:GA subpage' );
+		expect( controller.makeEdit ).not.toHaveBeenCalled();
+	} );
+
+	it( 'Should edit the WP:GA subpage if the topic is recognized', async () => {
+		controller.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=Football}}' );
+		await controller.clickDelist();
+		expect( controller.makeEdit.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [
+			'Talk:Abc/GA2',
+			'Talk:Abc',
+			'Abc',
+			'Wikipedia:Good articles/Sports and recreation'
+		] );
 	} );
 } );

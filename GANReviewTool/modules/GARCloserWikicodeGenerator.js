@@ -141,7 +141,7 @@ __TOC__`;
 	 * Public. Used in GARCloserController.
 	 */
 	getGAListTitleFromTalkPageWikicode( wikicode ) {
-		/** Keys should all be lowercase */
+		/** Keys should all be lowercase. Keep in sync with https://en.wikipedia.org/wiki/Module:Good_article_topics/data */
 		const dictionary = {
 			agriculture: 'Wikipedia:Good articles/Agriculture, food and drink',
 			'agriculture, food and drink': 'Wikipedia:Good articles/Agriculture, food and drink',
@@ -191,6 +191,10 @@ __TOC__`;
 			linguistics: 'Wikipedia:Good articles/Language and literature',
 			lit: 'Wikipedia:Good articles/Language and literature',
 			literature: 'Wikipedia:Good articles/Language and literature',
+			'journalism and media': 'Wikipedia:Good articles/Language and literature',
+			journalism: 'Wikipedia:Good articles/Language and literature',
+			'magazines and print journalism': 'Wikipedia:Good articles/Language and literature',
+			'media and journalism': 'Wikipedia:Good articles/Language and literature',
 
 			math: 'Wikipedia:Good articles/Mathematics',
 			'mathematics and mathematicians': 'Wikipedia:Good articles/Mathematics',
@@ -215,6 +219,9 @@ __TOC__`;
 			'classical compositions': 'Wikipedia:Good articles/Music',
 			'other music articles': 'Wikipedia:Good articles/Music',
 			songs: 'Wikipedia:Good articles/Music',
+			// not in the module, but seen on talk pages
+			album: 'Wikipedia:Good articles/Music',
+			song: 'Wikipedia:Good articles/Music',
 
 			natsci: 'Wikipedia:Good articles/Natural sciences',
 			astronomy: 'Wikipedia:Good articles/Natural sciences',
@@ -230,6 +237,7 @@ __TOC__`;
 			geology: 'Wikipedia:Good articles/Natural sciences',
 			geophysics: 'Wikipedia:Good articles/Natural sciences',
 			medicine: 'Wikipedia:Good articles/Natural sciences',
+			'meteorology and atmospheric science': 'Wikipedia:Good articles/Natural sciences',
 			'meteorology and atmospheric sciences': 'Wikipedia:Good articles/Natural sciences',
 			meteorology: 'Wikipedia:Good articles/Natural sciences',
 			mineralogy: 'Wikipedia:Good articles/Natural sciences',
@@ -255,16 +263,15 @@ __TOC__`;
 			'culture and society': 'Wikipedia:Good articles/Social sciences and society',
 			culture: 'Wikipedia:Good articles/Social sciences and society',
 			'culture, society and psychology': 'Wikipedia:Good articles/Social sciences and society',
+			'culture, society, and psychology': 'Wikipedia:Good articles/Social sciences and society',
+			'culture, sociology and psychology': 'Wikipedia:Good articles/Social sciences and society',
+			'culture, sociology, and psychology': 'Wikipedia:Good articles/Social sciences and society',
 			'economics and business': 'Wikipedia:Good articles/Social sciences and society',
 			economics: 'Wikipedia:Good articles/Social sciences and society',
 			education: 'Wikipedia:Good articles/Social sciences and society',
 			gov: 'Wikipedia:Good articles/Social sciences and society',
 			government: 'Wikipedia:Good articles/Social sciences and society',
-			'journalism and media': 'Wikipedia:Good articles/Social sciences and society',
-			journalism: 'Wikipedia:Good articles/Social sciences and society',
 			law: 'Wikipedia:Good articles/Social sciences and society',
-			'magazines and print journalism': 'Wikipedia:Good articles/Social sciences and society',
-			'media and journalism': 'Wikipedia:Good articles/Social sciences and society',
 			'politics and government': 'Wikipedia:Good articles/Social sciences and society',
 			politics: 'Wikipedia:Good articles/Social sciences and society',
 			psychology: 'Wikipedia:Good articles/Social sciences and society',
@@ -281,6 +288,24 @@ __TOC__`;
 			'sport and recreation': 'Wikipedia:Good articles/Sports and recreation',
 			sport: 'Wikipedia:Good articles/Sports and recreation',
 			'sports and recreation': 'Wikipedia:Good articles/Sports and recreation',
+			'sports and games': 'Wikipedia:Good articles/Sports and recreation',
+			'sports (other)': 'Wikipedia:Good articles/Sports and recreation',
+			'other sports': 'Wikipedia:Good articles/Sports and recreation',
+			parks: 'Wikipedia:Good articles/Sports and recreation',
+			amusements: 'Wikipedia:Good articles/Sports and recreation',
+			football: 'Wikipedia:Good articles/Sports and recreation',
+			'association football': 'Wikipedia:Good articles/Sports and recreation',
+			soccer: 'Wikipedia:Good articles/Sports and recreation',
+			'american football': 'Wikipedia:Good articles/Sports and recreation',
+			'canadian football': 'Wikipedia:Good articles/Sports and recreation',
+			'gridiron football': 'Wikipedia:Good articles/Sports and recreation',
+			'gaelic football': 'Wikipedia:Good articles/Sports and recreation',
+			'australian football': 'Wikipedia:Good articles/Sports and recreation',
+			'australian rules football': 'Wikipedia:Good articles/Sports and recreation',
+			rugby: 'Wikipedia:Good articles/Sports and recreation',
+			'rugby union': 'Wikipedia:Good articles/Sports and recreation',
+			'rugby league': 'Wikipedia:Good articles/Sports and recreation',
+			'sports (football)': 'Wikipedia:Good articles/Sports and recreation',
 
 			'video games': 'Wikipedia:Good articles/Video games',
 			'video and computer games': 'Wikipedia:Good articles/Video games',
@@ -302,13 +327,16 @@ __TOC__`;
 		const templateFinder = new TemplateFinder( wikicode );
 		const templates = templateFinder.getTemplates( [ 'Article history', 'Articlehistory', 'GA' ] );
 		const template = templates.find( ( t ) => t.getArgs( 'topic' ).size || t.getArgs( 'subtopic' ).size );
+		if ( !template ) {
+			throw new Error( 'Unable to determine WP:GA subpage. The article\'s talk page has no {{GA}} or {{Article history}} template with a |topic=.' );
+		}
 		let topic = template.getValue( 'topic' );
 		if ( topic === undefined ) {
 			topic = template.getValue( 'subtopic' );
 		}
 		topic = topic.toLowerCase();
 		const gaListTitle = dictionary[ topic ];
-		// throw the error a little later rather than now. that way it doesn't interrupt modifying the article talk page.
+		// Undefined if not found. The caller is responsible for throwing an error.
 		return gaListTitle;
 	}
 

@@ -733,6 +733,22 @@ describe( 'getGAListTitleFromTalkPageWikicode(wikicode)', () => {
 		expect( wg.getGAListTitleFromTalkPageWikicode( wikicode ) ).toBeFalsy();
 		// it returns undefined
 	} );
+
+	it( 'Should throw a descriptive error if there is no template with a topic', () => {
+		expect( () => wg.getGAListTitleFromTalkPageWikicode( '{{GAR/link}}\n{{WikiProject banner shell}}' ) ).toThrow( 'Unable to determine WP:GA subpage' );
+	} );
+
+	it.each( [
+		[ 'Football', 'Sports and recreation' ],
+		[ 'Other sports', 'Sports and recreation' ],
+		[ 'amusements', 'Sports and recreation' ],
+		[ 'Album', 'Music' ],
+		[ 'Culture, sociology, and psychology', 'Social sciences and society' ],
+		[ 'Journalism', 'Language and literature' ]
+	] )( 'Should recognize |topic=%s', ( topic, subpage ) => {
+		expect( wg.getGAListTitleFromTalkPageWikicode( `{{GA|topic=${ topic }}}` ) ).toBe( `Wikipedia:Good articles/${ subpage }` );
+	} );
+
 	it( 'Should handle {{Article history}}', () => {
 		const wikicode = '{{Article history|topic=sports}}';
 		const output = 'Wikipedia:Good articles/Sports and recreation';
