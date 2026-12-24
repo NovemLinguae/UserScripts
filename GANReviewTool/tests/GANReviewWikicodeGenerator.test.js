@@ -178,6 +178,47 @@ describe( 'getPassWikicodeForTalkPage(talkWikicode, reviewTitle, gaSubpageShortT
 } );
 
 describe( 'getPassWikicodeForGAListPage(gaSubpageHeading, gaSubpageWikicode, gaTitle, gaDisplayTitle)', () => {
+	test( 'Should handle trailing whitespace after |subsection|', () => {
+		const gaSubpageWikicode =
+`=====2020 to 2024 albums=====
+{{#invoke:Good Articles|subsection|
+''[[Your Choice]]''
+}}
+
+=====2025 to 2029 albums=====
+{{#invoke:Good Articles|subsection| \n''[[Blood on the Silver Screen]]''
+''[[Ghostholding]]''
+}}
+`;
+		const output =
+`=====2020 to 2024 albums=====
+{{#invoke:Good Articles|subsection|
+''[[Your Choice]]''
+}}
+
+=====2025 to 2029 albums=====
+{{#invoke:Good Articles|subsection| \n''[[Blood on the Silver Screen]]''
+''[[Forever Howlong]]''
+''[[Ghostholding]]''
+}}
+`;
+		expect( wg.getPassWikicodeForGAListPage( '=====2025 to 2029 albums=====', gaSubpageWikicode, 'Forever Howlong', '\'\'Forever Howlong\'\'' ) ).toBe( output );
+	} );
+
+	test( 'Should throw if the heading has no |subsection| list, instead of using the next heading\'s list', () => {
+		const gaSubpageWikicode =
+`=====Heading 1=====
+{{#invoke:Good Articles|other|
+}}
+
+=====Heading 2=====
+{{#invoke:Good Articles|subsection|
+[[A]]
+}}
+`;
+		expect( () => wg.getPassWikicodeForGAListPage( '=====Heading 1=====', gaSubpageWikicode, 'B', 'B' ) ).toThrow( 'Unable to find |subheading|' );
+	} );
+
 	test( 'Should handle a wikilink with no pipe', () => {
 		const gaSubpageHeading = '=====Bodies of water and water formations=====';
 		const gaTitle = 'Nile River';
