@@ -1,5 +1,6 @@
 import { ControllerUtils } from './ControllerUtils';
 import { GARCloserController } from './GARCloserController';
+import { MassGARHTMLGenerator } from './MassGARHTMLGenerator';
 import { MassGARWikicodeGenerator } from './MassGARWikicodeGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 
@@ -9,13 +10,15 @@ import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 export class MassGARController {
 	/**
 	 * @param {MassGARWikicodeGenerator} mgwg
+	 * @param {MassGARHTMLGenerator} mghg
 	 * @param {GARCloserController} gcc
 	 * @param {GARCloserWikicodeGenerator} gcwg
 	 * @param {ControllerUtils} cu
 	 */
-	async execute( mgwg, gcc, gcwg, cu ) {
+	async execute( mgwg, mghg, gcc, gcwg, cu ) {
 		// TODO: delete any of these that are unused
 		this.mgwg = mgwg; // used
+		this.mghg = mghg;
 		this.gcc = gcc;
 		this.gcwg = gcwg;
 		this.cu = cu;
@@ -171,90 +174,6 @@ export class MassGARController {
 	}
 
 	showHTMLForm() {
-		const formHTML = `
-
-<style>
-	#MassGARTool {
-		border: 1px solid black;
-		padding: 1em;
-		margin-bottom: 1em;
-	}
-
-	#MassGARTool h2 {
-		margin-top: 0;
-	}
-
-	#MassGARTool strong {
-		text-decoration: underline;
-	}
-
-	#MassGARTool p {
-		margin-top: 1.5em;
-		margin-bottom: 1.5em;
-		line-height: 1.5em;
-	}
-
-	#MassGARTool-Status {
-		display: none;
-	}
-
-	.MassGARTool-ErrorNotice {
-		color: red;
-		font-weight: bold;
-	}
-
-	#MassGARTool textarea {
-		height: auto;
-	}
-
-	#MassGARTool input[type="text"] {
-		width: 100%;
-	}
-</style>
-
-<div id="MassGARTool">
-	<div id="MassGARTool-Form">
-		<h2>
-			Mass GAR Tool
-		</h2>
-
-		<p>
-		This tool currently creates individual reassessment pages, then de-lists them all. It skips notifying creator, notifying nominator, and transcluding the assessment to the article talk page. Individual reassessment is deprecated, but is often better for mass delisting because then it won't spam the community reassessment GAR logs. Anyway, this code may need adjusting for future mass GARs.
-		</p>
-
-		<p>
-		To follow API etiquette, there is a 10 second edit throttle. So this page will go a bit slow. Please leave this tab open while the bot is running. Closing this tab will stop the bot.
-		</p>
-
-		<p>
-			<strong>Edit summary</strong><br />
-			<input id="MassGARTool-EditSummary" type="text" />
-		</p>
-
-		<p>
-			<strong>Individual reassessment page wikicode</strong><br />
-			<textarea id="MassGARTool-IndividualReassessmentPageWikicode" rows="5"></textarea>
-		</p>
-
-		<p>
-			<strong>List of GARs</strong><br />
-			Separate with line breaks
-			<textarea id="MassGARTool-ListOfGARs" rows="10"></textarea>
-		</p>
-
-		<p>
-			<button id="MassGARTool-Run">Run</button>
-		</p>
-	</div>
-
-	<div id="MassGARTool-Status">
-		<p>
-		</p>
-	</div>
-</div>
-
-		`;
-
 		const defaultEditSummary = 'mass delist certain GAs per [[Wikipedia:Good article reassessment/February 2023]] (NovemBot Task 6)';
 
 		const defaultIndividualReassessmentPageWikicode = '{{subst:Wikipedia:Good article reassessment/February 2023/GAR notice}}';
@@ -271,7 +190,8 @@ Trussed Concrete Steel Company`;
 `Julius Kahn (inventor)
 Trussed Concrete Steel Company`;
 
-		$( '.mw-parser-output' ).after( formHTML );
+		mw.util.addCSS( this.mghg.getCSS() );
+		$( '.mw-parser-output' ).after( this.mghg.getHTML() );
 		$( '#MassGARTool-EditSummary' ).val( defaultEditSummary );
 		$( '#MassGARTool-IndividualReassessmentPageWikicode' ).val( defaultIndividualReassessmentPageWikicode );
 		$( '#MassGARTool-ListOfGARs' ).val( defaultListOfGARs );

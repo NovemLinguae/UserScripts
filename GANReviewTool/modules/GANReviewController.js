@@ -291,8 +291,11 @@ export class GANReviewController {
 
 		const wikicodeOfGASubPages = { ...obj1, ...obj2 };
 
-		const html = this.hg.getHTML( this.gaTitle, wikicodeOfGASubPages );
-		$( '#mw-content-text' ).prepend( html );
+		mw.util.addCSS( this.hg.getCSS() );
+		$( '#mw-content-text' ).prepend( this.hg.getHTML() );
+		const topicOptions = this.hg.getTopicOptions( wikicodeOfGASubPages );
+		$( '[name="GANReviewTool-Topic"]' ).append( this.hg.makeTopicOptionsHTML( topicOptions ) );
+		$( '[name="GANReviewTool-DisplayWikicode"]' ).val( this.hg.getDefaultDisplayText( this.gaTitle ) );
 
 		await new GANReviewTopicLookup().mount(
 			document.querySelector( '[name="GANReviewTool-Topic"]' ),

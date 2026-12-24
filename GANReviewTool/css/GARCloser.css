@@ -1,0 +1,32 @@
+#GARCloserTool {
+	border: 1px solid black;
+	padding: 1em;
+	margin-bottom: 1em;
+}
+
+#GARCloserTool h2 {
+	margin-top: 0;
+}
+
+#GARCloserTool strong {
+	text-decoration: underline;
+}
+
+#GARCloserTool p {
+	margin-top: 1.5em;
+	margin-bottom: 1.5em;
+	line-height: 1.5em;
+}
+
+#GARCloserTool-Status {
+	display: none;
+}
+
+.GARCloserTool-ErrorNotice {
+	color: red;
+	font-weight: bold;
+}
+
+#GARCloserTool textarea {
+	height: auto;
+}

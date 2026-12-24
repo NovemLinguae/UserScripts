@@ -1,0 +1,36 @@
+#MassGARTool {
+	border: 1px solid black;
+	padding: 1em;
+	margin-bottom: 1em;
+}
+
+#MassGARTool h2 {
+	margin-top: 0;
+}
+
+#MassGARTool strong {
+	text-decoration: underline;
+}
+
+#MassGARTool p {
+	margin-top: 1.5em;
+	margin-bottom: 1.5em;
+	line-height: 1.5em;
+}
+
+#MassGARTool-Status {
+	display: none;
+}
+
+.MassGARTool-ErrorNotice {
+	color: red;
+	font-weight: bold;
+}
+
+#MassGARTool textarea {
+	height: auto;
+}
+
+#MassGARTool input[type="text"] {
+	width: 100%;
+}

@@ -1,0 +1,56 @@
+#GANReviewTool {
+	border: 1px solid black;
+	padding: 1em;
+	margin-bottom: 1em;
+}
+
+#GANReviewTool h2 {
+	margin-top: 0;
+}
+
+#GANReviewTool strong {
+	text-decoration: underline;
+}
+
+#GANReviewTool code {
+	/* font-family: monospace; */
+}
+
+#GANReviewTool input[name="GANReviewTool-DisplayWikicode"] {
+	width: 50em;
+}
+
+#GANReviewTool-TopicLookup {
+	max-width: 50em;
+}
+
+#GANReviewTool .GANReviewTool-TopicContainer,
+#GANReviewTool p {
+	margin-top: 1.5em;
+	margin-bottom: 1.5em;
+	line-height: 1.5em;
+}
+
+#GANReviewTool option:disabled {
+	font-weight: bold;
+	color: green;
+}
+
+#GANReviewTool-ProcessingMessage {
+	display: none;
+}
+
+.GANReviewTool-ValidationError {
+	display: none;
+	color: red;
+	font-weight: bold;
+}
+
+.GANReviewTool-ErrorNotice {
+	color: red;
+	font-weight: bold;
+}
+
+#GANReviewTool-MainForm {
+	display: none;
+}

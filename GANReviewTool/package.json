@@ -8,8 +8,14 @@
 		"jest": "^28.1.0",
 		"types-mediawiki": "github:wikimedia-gadgets/types-mediawiki"
 	},
+	"jest": {
+		"transform": {
+			"\\.(html|css)$": "<rootDir>/tests/textFileTransformer.js",
+			"\\.js$": "babel-jest"
+		}
+	},
 	"scripts": {
-		"build": "esbuild GANReviewTool.js --charset=utf8 --bundle --target=es2017 --format=iife --outdir=dist",
+		"build": "esbuild GANReviewTool.js --charset=utf8 --bundle --target=es2017 --format=iife --loader:.html=text --loader:.css=text --outdir=dist",
 		"deploy": "npm run build && node deploy.js",
 		"test": "jest"
 	}
