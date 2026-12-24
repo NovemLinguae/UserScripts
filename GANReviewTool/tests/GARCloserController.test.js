@@ -1,6 +1,6 @@
 /* global global */
 
-const { retryOnEditConflict } = require( '../modules/GANReviewController.js' );
+const { retryOnEditConflict } = require( '../modules/ControllerUtils.js' );
 const { GARCloserController } = require( '../modules/GARCloserController.js' );
 const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
 

@@ -1,28 +1,8 @@
-const { GANReviewController, retryOnEditConflict } = require( '../modules/GANReviewController.js' );
+const { GANReviewController } = require( '../modules/GANReviewController.js' );
 
 let controller;
 beforeEach( () => {
 	controller = new GANReviewController();
-} );
-
-describe( 'retryOnEditConflict( step, maxAttempts )', () => {
-	test( 'Should run the step again after an edit conflict', async () => {
-		const step = jest.fn().mockRejectedValueOnce( 'editconflict' ).mockResolvedValue( 'done' );
-		await expect( retryOnEditConflict( step ) ).resolves.toBe( 'done' );
-		expect( step ).toHaveBeenCalledTimes( 2 );
-	} );
-
-	test( 'Should give up after maxAttempts', async () => {
-		const step = jest.fn().mockRejectedValue( 'editconflict' );
-		await expect( retryOnEditConflict( step, 3 ) ).rejects.toBe( 'editconflict' );
-		expect( step ).toHaveBeenCalledTimes( 3 );
-	} );
-
-	test( 'Should not retry other errors', async () => {
-		const step = jest.fn().mockRejectedValue( 'protectedpage' );
-		await expect( retryOnEditConflict( step ) ).rejects.toBe( 'protectedpage' );
-		expect( step ).toHaveBeenCalledTimes( 1 );
-	} );
 } );
 
 // Private methods
