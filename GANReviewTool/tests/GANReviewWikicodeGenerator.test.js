@@ -186,7 +186,8 @@ describe( 'getPassWikicodeForGAListPage(gaSubpageHeading, gaSubpageWikicode, gaT
 }}
 
 =====2025 to 2029 albums=====
-{{#invoke:Good Articles|subsection| \n''[[Blood on the Silver Screen]]''
+{{#invoke:Good Articles|subsection|${ ' ' }
+''[[Blood on the Silver Screen]]''
 ''[[Ghostholding]]''
 }}
 `;
@@ -197,7 +198,8 @@ describe( 'getPassWikicodeForGAListPage(gaSubpageHeading, gaSubpageWikicode, gaT
 }}
 
 =====2025 to 2029 albums=====
-{{#invoke:Good Articles|subsection| \n''[[Blood on the Silver Screen]]''
+{{#invoke:Good Articles|subsection|${ ' ' }
+''[[Blood on the Silver Screen]]''
 ''[[Forever Howlong]]''
 ''[[Ghostholding]]''
 }}
