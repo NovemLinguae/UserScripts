@@ -1,4 +1,4 @@
-import { retryOnEditConflict } from './ControllerUtils';
+import { retryApiRequest, retryOnEditConflict } from './ControllerUtils';
 import { GARCloserHTMLGenerator } from './GARCloserHTMLGenerator';
 import { GARCloserWikicodeGenerator } from './GARCloserWikicodeGenerator';
 
@@ -133,7 +133,7 @@ export class GARCloserController {
 			rvlimit: '1',
 			rvdir: 'older'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		if ( result.query.pages[ 0 ].missing ) {
 			throw new Error( 'getRevisionIDOfNewestRevision: Page appears to have zero revisions' );
 		}
@@ -330,7 +330,7 @@ export class GARCloserController {
 			format: 'json',
 			formatversion: '2'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		const subpage = result.expandtemplates.wikitext.trim();
 		// {{GA/Topic}} returns an empty string if it doesn't recognize the topic. If the template or module is broken, it returns HTML or a wikilink instead of a subpage name.
 		if ( !subpage || /[<>[\]{}|]/.test( subpage ) ) {
@@ -425,7 +425,7 @@ export class GARCloserController {
 			prop: 'wikitext',
 			format: 'json'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		const wikicode = result.parse.wikitext[ '*' ];
 		return wikicode;
 	}
@@ -454,7 +454,15 @@ export class GARCloserController {
 			text: wikicode,
 			summary: editSummary
 		};
-		const result = await api.postWithToken( 'csrf', params );
+		let attempts = 0;
+		const result = await retryApiRequest( () => {
+			attempts++;
+			return api.postWithToken( 'csrf', params );
+		} );
+		if ( result.edit.newrevid === undefined && attempts > 1 ) {
+			// Null edit. An earlier attempt was saved, but its response got lost.
+			return await this.getRevisionIDOfNewestRevision( title );
+		}
 		const revisionID = result.edit.newrevid;
 		return revisionID;
 	}
@@ -502,7 +510,7 @@ export class GARCloserController {
 			aplimit: '1',
 			apdir: 'descending'
 		};
-		const result = await api.post( params );
+		const result = await retryApiRequest( () => api.post( params ) );
 		const title = result.query.allpages[ 0 ].title;
 		return title;
 	}
