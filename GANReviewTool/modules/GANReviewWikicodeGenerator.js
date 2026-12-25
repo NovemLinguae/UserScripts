@@ -15,7 +15,7 @@ export class GANReviewWikicodeGenerator {
 
 	getPassWikicodeForTalkPage( talkWikicode, reviewTitle, topic, oldid ) {
 		// Delete {{GA nominee}} from article talk page.
-		const gaPageNumber = this.getTemplateParameter( talkWikicode, 'GA nominee', 'page' );
+		const gaPageNumber = this.getGAPageNumber( talkWikicode, reviewTitle );
 		talkWikicode = this.deleteGANomineeTemplate( talkWikicode );
 
 		// Add {{GA}} or {{Article history}} to article talk page.
@@ -47,7 +47,7 @@ export class GANReviewWikicodeGenerator {
 	getFailWikicodeForTalkPage( talkWikicode, reviewTitle, oldid ) {
 		// Deleting {{GA nominee}} from article talk page.
 		const topic = this.getTopicFromGANomineeTemplate( talkWikicode );
-		const gaPageNumber = this.getTemplateParameter( talkWikicode, 'GA nominee', 'page' );
+		const gaPageNumber = this.getGAPageNumber( talkWikicode, reviewTitle );
 		talkWikicode = this.deleteGANomineeTemplate( talkWikicode );
 
 		// Adding {{FailedGA}} or {{Article history}} to article talk page.
@@ -216,12 +216,29 @@ export class GANReviewWikicodeGenerator {
 		return wikicode;
 	}
 
+	/**
+	 * @param {string} talkWikicode
+	 * @param {string} reviewTitle Used if {{GA nominee}} has no |page=. Example: "Talk:Apollo 11/GA2"
+	 * @return {string} Example: "2"
+	 */
+	getGAPageNumber( talkWikicode, reviewTitle ) {
+		const pageNumber = this.getTemplateParameter( talkWikicode, 'GA nominee', 'page' );
+		if ( pageNumber ) {
+			return pageNumber;
+		}
+		const match = reviewTitle.match( /\/GA(\d+)$/ );
+		return match ? match[ 1 ] : '';
+	}
+
+	/**
+	 * @return {string} Blank if {{GA nominee}} has no topic
+	 */
 	getTopicFromGANomineeTemplate( talkWikicode ) {
 		let topic = this.getTemplateParameter( talkWikicode, 'GA nominee', 'topic' );
 		if ( !topic ) {
 			topic = this.getTemplateParameter( talkWikicode, 'GA nominee', 'subtopic' );
 		}
-		return topic;
+		return topic || '';
 	}
 
 	getTemplateParameter( wikicode, templateName, parameterName ) {
@@ -300,9 +317,12 @@ export class GANReviewWikicodeGenerator {
 			throw new Error( 'InvalidArgumentException' );
 		}
 
-		// always write our own topic. especially importnat for passing, because we want to use what the reviewer picked in the combo box, not what was already in the template.
-		talkWikicode = this.wu.firstTemplateDeleteParameter( talkWikicode, 'Article ?history', 'topic' );
-		const topicString = `\n|topic = ${ topic }`;
+		// if we have a topic, always write our own topic. especially important for passing, because we want to use what the reviewer picked in the combo box, not what was already in the template.
+		let topicString = '';
+		if ( topic ) {
+			talkWikicode = this.wu.firstTemplateDeleteParameter( talkWikicode, 'Article ?history', 'topic' );
+			topicString = `\n|topic = ${ topic }`;
+		}
 
 		// https://en.wikipedia.org/wiki/Template:Article_history#How_to_use_in_practice
 		const existingStatus = this.wu.firstTemplateGetParameterValue( talkWikicode, 'Article ?history', 'currentstatus' );
