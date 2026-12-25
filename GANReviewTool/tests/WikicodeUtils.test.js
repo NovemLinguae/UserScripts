@@ -1,4 +1,4 @@
-const { WikicodeUtils } = require( '../modules/WikicodeUtils.js' );
+const { WikicodeUtils } = require( '../src/js/WikicodeUtils.js' );
 
 /* eslint-disable quotes */
 

@@ -1,6 +1,6 @@
 /* global global */
 
-const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
+const { ControllerUtils } = require( '../src/js/ControllerUtils.js' );
 
 const NO_DELAY = [ 0, 0, 0 ];
 

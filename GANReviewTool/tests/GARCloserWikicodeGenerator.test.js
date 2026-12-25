@@ -1,5 +1,5 @@
-const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
-const { WikicodeUtils } = require( '../modules/WikicodeUtils.js' );
+const { GARCloserWikicodeGenerator } = require( '../src/js/GARCloserWikicodeGenerator.js' );
+const { WikicodeUtils } = require( '../src/js/WikicodeUtils.js' );
 
 let wg;
 beforeEach( () => {

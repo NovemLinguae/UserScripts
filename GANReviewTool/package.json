@@ -15,7 +15,7 @@
 		}
 	},
 	"scripts": {
-		"build": "esbuild GANReviewTool.js --charset=utf8 --bundle --target=es2017 --format=iife --loader:.html=text --loader:.css=text --outdir=dist",
+		"build": "esbuild src/js/GANReviewTool.js --charset=utf8 --bundle --target=es2017 --format=iife --loader:.html=text --loader:.css=text --outdir=dist",
 		"deploy": "npm run build && node deploy.js",
 		"test": "jest"
 	}

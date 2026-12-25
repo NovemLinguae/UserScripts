@@ -1,7 +1,7 @@
 /* global global */
 
-const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
-const { GANReviewController } = require( '../modules/GANReviewController.js' );
+const { ControllerUtils } = require( '../src/js/ControllerUtils.js' );
+const { GANReviewController } = require( '../src/js/GANReviewController.js' );
 
 let controller;
 beforeEach( () => {

@@ -1,5 +1,5 @@
-const { GANReviewHTMLGenerator } = require( '../modules/GANReviewHTMLGenerator.js' );
-const { GARCloserHTMLGenerator } = require( '../modules/GARCloserHTMLGenerator.js' );
+const { GANReviewHTMLGenerator } = require( '../src/js/GANReviewHTMLGenerator.js' );
+const { GARCloserHTMLGenerator } = require( '../src/js/GARCloserHTMLGenerator.js' );
 
 describe.each( [
 	[ 'GANReviewHTMLGenerator', GANReviewHTMLGenerator, 'GANReviewTool' ],

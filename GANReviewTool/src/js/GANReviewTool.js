@@ -1,14 +1,14 @@
 // <nowiki>
 
 // Move these to a bootstrap file?
-const { ControllerUtils } = require( './modules/ControllerUtils.js' );
-const { GANReviewController } = require( './modules/GANReviewController.js' );
-const { GANReviewHTMLGenerator } = require( './modules/GANReviewHTMLGenerator.js' );
-const { GANReviewWikicodeGenerator } = require( './modules/GANReviewWikicodeGenerator.js' );
-const { GARCloserController } = require( './modules/GARCloserController.js' );
-const { GARCloserHTMLGenerator } = require( './modules/GARCloserHTMLGenerator.js' );
-const { GARCloserWikicodeGenerator } = require( './modules/GARCloserWikicodeGenerator.js' );
-const { WikicodeUtils } = require( './modules/WikicodeUtils.js' );
+const { ControllerUtils } = require( './ControllerUtils.js' );
+const { GANReviewController } = require( './GANReviewController.js' );
+const { GANReviewHTMLGenerator } = require( './GANReviewHTMLGenerator.js' );
+const { GANReviewWikicodeGenerator } = require( './GANReviewWikicodeGenerator.js' );
+const { GARCloserController } = require( './GARCloserController.js' );
+const { GARCloserHTMLGenerator } = require( './GARCloserHTMLGenerator.js' );
+const { GARCloserWikicodeGenerator } = require( './GARCloserWikicodeGenerator.js' );
+const { WikicodeUtils } = require( './WikicodeUtils.js' );
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] );
