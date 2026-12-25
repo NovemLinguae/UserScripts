@@ -200,6 +200,19 @@ describe( 'clickDelist()', () => {
 	} );
 } );
 
+describe( 'makeEditAndRequireChange( title, editSummary, wikicode )', () => {
+	it( 'Should return the new revision ID', async () => {
+		controller.cu.makeEdit = jest.fn().mockResolvedValue( 456 );
+		await expect( controller.makeEditAndRequireChange( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBe( 456 );
+		expect( controller.cu.makeEdit ).toHaveBeenCalledWith( 'Talk:Abc', 'summary', 'text' );
+	} );
+
+	it( 'Should throw an error for a null edit', async () => {
+		controller.cu.makeEdit = jest.fn().mockResolvedValue( undefined );
+		await expect( controller.makeEditAndRequireChange( 'Talk:Abc', 'summary', 'text' ) ).rejects.toThrow( 'null edit' );
+	} );
+} );
+
 describe( 'processDelistForGAList()', () => {
 	it( 'Should keep the other person\'s edit to the WP:GA subpage after an edit conflict', async () => {
 		controller.wg = new GARCloserWikicodeGenerator();

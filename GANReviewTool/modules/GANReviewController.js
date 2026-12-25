@@ -251,7 +251,7 @@ export class GANReviewController {
 
 	async displayForm() {
 		// split this query in two, to avoid the 12MB limit
-		const obj1 = await this.cu.getWikicodeForMultiplePages( [
+		const obj1 = await this.getWikicodeForMultiplePages( [
 			'Wikipedia:Good articles/Agriculture, food and drink',
 			'Wikipedia:Good articles/Art and architecture',
 			'Wikipedia:Good articles/Engineering and technology',
@@ -261,7 +261,7 @@ export class GANReviewController {
 			'Wikipedia:Good articles/Mathematics'
 		] );
 
-		const obj2 = await this.cu.getWikicodeForMultiplePages( [
+		const obj2 = await this.getWikicodeForMultiplePages( [
 			'Wikipedia:Good articles/Media and drama',
 			'Wikipedia:Good articles/Music',
 			'Wikipedia:Good articles/Natural sciences',
@@ -309,6 +309,58 @@ export class GANReviewController {
 		const username = mw.config.get( 'wgUserName' );
 		const textToAppend = this.wg.getLogMessageToAppend( username, this.action, this.reviewTitle, this.reviewRevisionID, this.talkRevisionID, this.gaRevisionID, this.error );
 		await this.cu.appendToPage( 'User:Novem Linguae/Scripts/GANReviewTool/GANReviewLog', this.editSummary, textToAppend );
+	}
+
+	/**
+	 * @param {Array} listOfTitles
+	 * @return {Promise<Object>} {'Page title': 'Page wikicode', 'Page title2': 'Page wikicode2'} Maximum 12MB of result wikicode. Will cut off after that.
+	 */
+	async getWikicodeForMultiplePages( listOfTitles ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'query',
+			format: 'json',
+			prop: 'revisions',
+			titles: listOfTitles.join( '|' ),
+			formatversion: '2',
+			rvprop: 'content'
+		};
+		const result = await this.cu.retryApiRequest( () => api.post( params ) );
+		const simplified = this.simplifyQueryRevisionsObject( result );
+
+		return simplified;
+	}
+
+	/**
+	 * convert from the complex format returned by API action=query&prop=revisions, to
+	 * {'Page title': 'Page wikicode', 'Page title2': 'Page wikicode2'}
+	 */
+	simplifyQueryRevisionsObject( queryRevisionsObject ) {
+		const pages = queryRevisionsObject.query.pages;
+		let newFormat = {};
+		for ( const page of pages ) {
+			if ( page.missing ) {
+				continue;
+			} // on testwiki, these pages may not be created yet. just skip em
+			const key = page.title;
+			const value = page.revisions[ 0 ].content;
+			newFormat[ key ] = value;
+		}
+		newFormat = this.alphabetizeObjectByKeys( newFormat );
+		return newFormat;
+	}
+
+	/**
+	 * @copyright Mathias Bynens, CC BY-SA 4.0, https://stackoverflow.com/a/31102605/3480193
+	 */
+	alphabetizeObjectByKeys( unordered ) {
+		return Object.keys( unordered ).sort().reduce(
+			( obj, key ) => {
+				obj[ key ] = unordered[ key ];
+				return obj;
+			},
+			{}
+		);
 	}
 
 	pushStatus( statusToAdd, cssClass ) {

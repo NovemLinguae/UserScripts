@@ -116,16 +116,6 @@ describe( 'API methods', () => {
 		await expect( cu.makeEdit( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBeUndefined();
 	} );
 
-	test( 'makeEditAndRequireChange() should return the new revision ID', async () => {
-		api.postWithToken.mockResolvedValue( { edit: { result: 'Success', newrevid: 456 } } );
-		await expect( cu.makeEditAndRequireChange( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBe( 456 );
-	} );
-
-	test( 'makeEditAndRequireChange() should throw an error for a null edit', async () => {
-		api.postWithToken.mockResolvedValue( { edit: { result: 'Success', nochange: true } } );
-		await expect( cu.makeEditAndRequireChange( 'Talk:Abc', 'summary', 'text' ) ).rejects.toThrow( 'null edit' );
-	} );
-
 	test( 'appendToPage() should not retry, because that could append the text twice', async () => {
 		api.postWithToken.mockReturnValue( Promise.reject( 'http' ) );
 		await expect( cu.appendToPage( 'Talk:Abc', 'summary', 'text' ) ).rejects.toBe( 'http' );
@@ -171,66 +161,5 @@ describe( 'getCurrentPageTitle() and isViewingPage()', () => {
 	] )( 'isViewingPage(): %s', ( description, config, expected ) => {
 		setConfig( config );
 		expect( cu.isViewingPage() ).toBe( expected );
-	} );
-} );
-
-describe( 'simplifyQueryRevisionsObject(queryRevisionsObject)', () => {
-	test( 'Normal', () => {
-		const queryRevisionsObject = {
-			batchcomplete: true,
-			warnings: {
-				main: {
-					warnings: 'Subscribe to the mediawiki-api-announce mailing list at <https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/> for notice of API deprecations and breaking changes. Use [[Special:ApiFeatureUsage]] to see usage of deprecated features by your application.'
-				},
-				revisions: {
-					warnings: 'Because "rvslots" was not specified, a legacy format has been used for the output. This format is deprecated, and in the future the new format will always be used.'
-				}
-			},
-			query: {
-				normalized: [
-					{
-						fromencoded: false,
-						from: 'Main_page',
-						to: 'Main page'
-					},
-					{
-						fromencoded: false,
-						from: 'User:Novem_Linguae',
-						to: 'User:Novem Linguae'
-					}
-				],
-				pages: [
-					{
-						pageid: 217225,
-						ns: 0,
-						title: 'Main page',
-						revisions: [
-							{
-								contentformat: 'text/x-wiki',
-								contentmodel: 'wikitext',
-								content: '#REDIRECT [[Main Page]]\n\n\n{{Redirect shell |\n  {{R from other capitalisation}}\n}}\n[[Category:Main Page| ]]\n[[Category:Protected pages associated with Main Page articles]]'
-							}
-						]
-					},
-					{
-						pageid: 67192006,
-						ns: 2,
-						title: 'User:Novem Linguae',
-						revisions: [
-							{
-								contentformat: 'text/x-wiki',
-								contentmodel: 'wikitext',
-								content: '__NOTOC__'
-							}
-						]
-					}
-				]
-			}
-		};
-		const output = {
-			'Main page': '#REDIRECT [[Main Page]]\n\n\n{{Redirect shell |\n  {{R from other capitalisation}}\n}}\n[[Category:Main Page| ]]\n[[Category:Protected pages associated with Main Page articles]]',
-			'User:Novem Linguae': '__NOTOC__'
-		};
-		expect( cu.simplifyQueryRevisionsObject( queryRevisionsObject ) ).toStrictEqual( output );
 	} );
 } );

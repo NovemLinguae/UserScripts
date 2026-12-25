@@ -136,19 +136,6 @@ export class ControllerUtils {
 	}
 
 	/**
-	 * Same as makeEdit(), but throws an error if it was a null edit
-	 *
-	 * @return {Promise<number>} The new revision ID
-	 */
-	async makeEditAndRequireChange( title, editSummary, wikicode ) {
-		const revisionID = await this.makeEdit( title, editSummary, wikicode );
-		if ( revisionID === undefined ) {
-			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
-		}
-		return revisionID;
-	}
-
-	/**
 	 * Lets you append without getting the Wikicode first. Saves an API query.
 	 */
 	async appendToPage( title, editSummary, wikicodeToAppend ) {
@@ -182,58 +169,6 @@ export class ControllerUtils {
 		}
 		const revisionID = result.query.pages[ 0 ].revisions[ 0 ].revid;
 		return revisionID;
-	}
-
-	/**
-	 * @param {Array} listOfTitles
-	 * @return {Promise<Object>} {'Page title': 'Page wikicode', 'Page title2': 'Page wikicode2'} Maximum 12MB of result wikicode. Will cut off after that.
-	 */
-	async getWikicodeForMultiplePages( listOfTitles ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'query',
-			format: 'json',
-			prop: 'revisions',
-			titles: listOfTitles.join( '|' ),
-			formatversion: '2',
-			rvprop: 'content'
-		};
-		const result = await this.retryApiRequest( () => api.post( params ) );
-		const simplified = this.simplifyQueryRevisionsObject( result );
-
-		return simplified;
-	}
-
-	/**
-	 * convert from the complex format returned by API action=query&prop=revisions, to
-	 * {'Page title': 'Page wikicode', 'Page title2': 'Page wikicode2'}
-	 */
-	simplifyQueryRevisionsObject( queryRevisionsObject ) {
-		const pages = queryRevisionsObject.query.pages;
-		let newFormat = {};
-		for ( const page of pages ) {
-			if ( page.missing ) {
-				continue;
-			} // on testwiki, these pages may not be created yet. just skip em
-			const key = page.title;
-			const value = page.revisions[ 0 ].content;
-			newFormat[ key ] = value;
-		}
-		newFormat = this.alphabetizeObjectByKeys( newFormat );
-		return newFormat;
-	}
-
-	/**
-	 * @copyright Mathias Bynens, CC BY-SA 4.0, https://stackoverflow.com/a/31102605/3480193
-	 */
-	alphabetizeObjectByKeys( unordered ) {
-		return Object.keys( unordered ).sort().reduce(
-			( obj, key ) => {
-				obj[ key ] = unordered[ key ];
-				return obj;
-			},
-			{}
-		);
 	}
 
 	async hasATOP( title ) {

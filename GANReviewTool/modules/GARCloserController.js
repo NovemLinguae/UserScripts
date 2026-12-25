@@ -146,14 +146,14 @@ export class GARCloserController {
 		this.pushStatus( 'Place {{atop}} on GAR page. Replace {{GAR/current}} if present.' );
 		let wikicode = await this.cu.getWikicode( this.garPageTitle );
 		wikicode = this.wg.processKeepForGARPage( wikicode, this.message );
-		this.garPageRevisionID = await this.cu.makeEditAndRequireChange( this.garPageTitle, this.editSummary, wikicode );
+		this.garPageRevisionID = await this.makeEditAndRequireChange( this.garPageTitle, this.editSummary, wikicode );
 	}
 
 	async processDelistForGARPage() {
 		this.pushStatus( 'Place {{atop}} on GAR page' );
 		let wikicode = await this.cu.getWikicode( this.garPageTitle );
 		wikicode = this.wg.processDelistForGARPage( wikicode, this.message );
-		this.garPageRevisionID = await this.cu.makeEditAndRequireChange( this.garPageTitle, this.editSummary, wikicode );
+		this.garPageRevisionID = await this.makeEditAndRequireChange( this.garPageTitle, this.editSummary, wikicode );
 	}
 
 	async processKeepForTalkPage() {
@@ -161,7 +161,7 @@ export class GARCloserController {
 		let wikicode = await this.cu.getWikicode( this.talkPageTitle );
 		const oldid = await this.cu.getRevisionIDOfNewestRevision( this.parentArticle );
 		wikicode = this.wg.processKeepForTalkPage( wikicode, this.garPageTitle, this.talkPageTitle, oldid );
-		this.talkRevisionID = await this.cu.makeEditAndRequireChange( this.talkPageTitle, this.editSummary, wikicode );
+		this.talkRevisionID = await this.makeEditAndRequireChange( this.talkPageTitle, this.editSummary, wikicode );
 	}
 
 	async makeCommunityAssessmentLogEntry() {
@@ -192,7 +192,7 @@ export class GARCloserController {
 			isNewArchive,
 			this.archiveTitle
 		);
-		this.garLogRevisionID = await this.cu.makeEditAndRequireChange( this.archiveTitle, this.editSummary, archiveNewWikicode );
+		this.garLogRevisionID = await this.makeEditAndRequireChange( this.archiveTitle, this.editSummary, archiveNewWikicode );
 	}
 
 	async makeSureCategoryPageHasWikitext() {
@@ -218,7 +218,7 @@ export class GARCloserController {
 		this.pushStatus( 'Update count at Template:GARarchive' );
 		const wikicode = await this.cu.getWikicode( 'Template:GARarchive' );
 		const newTemplateWikicode = this.wg.setGARArchiveTemplate( archiveTitle, wikicode );
-		this.garArchiveTemplateRevisionID = await this.cu.makeEditAndRequireChange( 'Template:GARarchive', this.editSummary, newTemplateWikicode );
+		this.garArchiveTemplateRevisionID = await this.makeEditAndRequireChange( 'Template:GARarchive', this.editSummary, newTemplateWikicode );
 	}
 
 	/**
@@ -308,7 +308,7 @@ export class GARCloserController {
 
 		const oldid = await this.cu.getRevisionIDOfNewestRevision( this.parentArticle );
 		wikicode = this.wg.processDelistForTalkPage( wikicode, this.garPageTitle, this.talkPageTitle, oldid );
-		this.talkRevisionID = await this.cu.makeEditAndRequireChange( this.talkPageTitle, this.editSummary, wikicode );
+		this.talkRevisionID = await this.makeEditAndRequireChange( this.talkPageTitle, this.editSummary, wikicode );
 	}
 
 	async processDelistForArticle() {
@@ -376,6 +376,19 @@ export class GARCloserController {
 		const result = await this.cu.retryApiRequest( () => api.post( params ) );
 		const title = result.query.allpages[ 0 ].title;
 		return title;
+	}
+
+	/**
+	 * Same as ControllerUtils.makeEdit(), but throws an error if it was a null edit
+	 *
+	 * @return {Promise<number>} The new revision ID
+	 */
+	async makeEditAndRequireChange( title, editSummary, wikicode ) {
+		const revisionID = await this.cu.makeEdit( title, editSummary, wikicode );
+		if ( revisionID === undefined ) {
+			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
+		}
+		return revisionID;
 	}
 
 	pushStatus( statusToAdd, cssClass ) {
