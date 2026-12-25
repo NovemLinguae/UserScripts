@@ -68,6 +68,116 @@ export class ControllerUtils {
 	}
 
 	/**
+	 * @return {string} Includes the namespace. Has spaces instead of underscores, which prevents some bugs later.
+	 */
+	getCurrentPageTitle() {
+		return mw.config.get( 'wgPageName' ).replace( /_/g, ' ' );
+	}
+
+	/**
+	 * @return {boolean} False if the user is editing, viewing history, viewing a diff, viewing a deleted page, etc.
+	 */
+	isViewingPage() {
+		// don't run when not viewing articles
+		const action = mw.config.get( 'wgAction' );
+		if ( action !== 'view' ) {
+			return false;
+		}
+
+		// don't run when viewing diffs
+		const isDiff = mw.config.get( 'wgDiffNewId' );
+		if ( isDiff ) {
+			return false;
+		}
+
+		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
+		return !isDeletedPage;
+	}
+
+	/**
+	 * Throws an error if the page doesn't exist
+	 */
+	async getWikicode( title ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'parse',
+			page: title,
+			prop: 'wikitext',
+			format: 'json'
+		};
+		const result = await this.retryApiRequest( () => api.post( params ) );
+		const wikicode = result.parse.wikitext[ '*' ];
+		return wikicode;
+	}
+
+	/**
+	 * @return {Promise<number|undefined>} The new revision ID. Undefined if it was a null edit (the page already had that exact wikicode).
+	 */
+	async makeEdit( title, editSummary, wikicode ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'edit',
+			format: 'json',
+			title: title,
+			text: wikicode,
+			summary: editSummary
+		};
+		let attempts = 0;
+		const result = await this.retryApiRequest( () => {
+			attempts++;
+			return api.postWithToken( 'csrf', params );
+		} );
+		if ( result.edit.newrevid === undefined && attempts > 1 ) {
+			// Null edit. An earlier attempt was saved, but its response got lost.
+			return await this.getRevisionIDOfNewestRevision( title );
+		}
+		const revisionID = result.edit.newrevid;
+		return revisionID;
+	}
+
+	/**
+	 * Lets you append without getting the Wikicode first. Saves an API query.
+	 */
+	async appendToPage( title, editSummary, wikicodeToAppend ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'edit',
+			format: 'json',
+			title: title,
+			appendtext: wikicodeToAppend,
+			summary: editSummary
+		};
+		const result = await api.postWithToken( 'csrf', params );
+		const revisionID = result.edit.newrevid;
+		return revisionID;
+	}
+
+	async getRevisionIDOfNewestRevision( pageTitle ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'query',
+			format: 'json',
+			prop: 'revisions',
+			titles: pageTitle,
+			formatversion: '2',
+			rvlimit: '1',
+			rvdir: 'older'
+		};
+		const result = await this.retryApiRequest( () => api.post( params ) );
+		if ( result.query.pages[ 0 ].missing ) {
+			throw new Error( 'getRevisionIDOfNewestRevision: Page appears to have zero revisions' );
+		}
+		const revisionID = result.query.pages[ 0 ].revisions[ 0 ].revid;
+		return revisionID;
+	}
+
+	async hasATOP( title ) {
+		const wikicode = await this.getWikicode( title );
+		return Boolean( wikicode.match( /\{\{Atop/i ) );
+		// TODO: don't match a small ATOP, must be ATOP of entire talk page
+	}
+
+	/**
 	 * @private
 	 */
 	isTemporaryError( code, details ) {

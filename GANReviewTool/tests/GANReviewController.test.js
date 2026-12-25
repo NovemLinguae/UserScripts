@@ -1,3 +1,6 @@
+/* global global */
+
+const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
 const { GANReviewController } = require( '../modules/GANReviewController.js' );
 
 let controller;
@@ -136,6 +139,45 @@ describe( 'getGASubPageEditSummary(editSummary, detailedTopic)', () => {
 		const detailedTopic = '=====Religious figures: A{{endash}}L=====';
 		const output = '/* Religious figures: A–L */ promote [[Test]] to good article';
 		expect( controller.getGASubPageEditSummary( editSummary, detailedTopic ) ).toBe( output );
+	} );
+} );
+
+describe( 'doPass() and doFail()', () => {
+	let cu;
+	beforeEach( () => {
+		global.$ = () => ( { val: () => 'Music' } );
+		cu = new ControllerUtils();
+		cu.getWikicode = jest.fn().mockResolvedValue( 'old' );
+		cu.getRevisionIDOfNewestRevision = jest.fn().mockResolvedValue( 1 );
+		cu.makeEdit = jest.fn().mockResolvedValue( 2 );
+		controller.cu = cu;
+		controller.wg = {
+			getPassWikicodeForGANPage: () => 'new',
+			getPassWikicodeForTalkPage: () => 'new',
+			getPassWikicodeForGAListPage: () => 'new',
+			getFailWikicodeForGANPage: () => 'new',
+			getFailWikicodeForTalkPage: () => 'new'
+		};
+		controller.pushStatus = jest.fn();
+		controller.needsATOP = true;
+		controller.detailedTopic = '===Albums===';
+		controller.gaTitle = 'Abc';
+		controller.gaTalkTitle = 'Talk:Abc';
+		controller.ganReviewPageTitle = controller.reviewTitle = 'Talk:Abc/GA1';
+	} );
+
+	afterEach( () => {
+		delete global.$;
+	} );
+
+	test( 'doPass() should edit the review page, talk page, and list of good articles', async () => {
+		await controller.doPass();
+		expect( cu.makeEdit.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'Talk:Abc/GA1', 'Talk:Abc', 'Wikipedia:Good articles/Music' ] );
+	} );
+
+	test( 'doFail() should edit the review page and talk page', async () => {
+		await controller.doFail();
+		expect( cu.makeEdit.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'Talk:Abc/GA1', 'Talk:Abc' ] );
 	} );
 } );
 
