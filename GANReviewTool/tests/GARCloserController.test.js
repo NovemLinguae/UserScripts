@@ -2,12 +2,71 @@
 
 const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
 const { GARCloserController } = require( '../modules/GARCloserController.js' );
+const { GARCloserHTMLGenerator } = require( '../modules/GARCloserHTMLGenerator.js' );
 const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
 
 let controller;
 beforeEach( () => {
 	controller = new GARCloserController();
 	controller.cu = new ControllerUtils();
+} );
+
+describe( 'execute( wg, hg, cu )', () => {
+	const communityGAR = 'Wikipedia:Good_article_reassessment/Abc_def/1';
+	const individualGAR = 'Talk:Abc_def/GA2';
+	const hg = new GARCloserHTMLGenerator();
+	let prepend, link;
+
+	async function run( { title, garPage, talkPage } ) {
+		const config = {
+			wgPageName: title,
+			wgNamespaceNumber: title.startsWith( 'Talk:' ) ? 1 : 4,
+			wgAction: 'view',
+			wgCurRevisionId: 1
+		};
+		prepend = jest.fn();
+		link = { attr: jest.fn().mockReturnThis(), text: jest.fn().mockReturnThis() };
+		global.mw = {
+			config: { get: ( key ) => config[ key ] },
+			util: { addCSS: jest.fn(), getUrl: ( page ) => `/wiki/${ page }` }
+		};
+		global.$ = ( selector ) => selector === '#GARCloser-TalkPageLink' ? link : { prepend, on: jest.fn() };
+		controller.getWikicode = async ( page ) => page === 'Talk:Abc def' ? talkPage : garPage;
+		await controller.execute( new GARCloserWikicodeGenerator(), hg, new ControllerUtils() );
+	}
+
+	afterEach( () => {
+		delete global.mw;
+		delete global.$;
+	} );
+
+	it.each( [
+		[ 'community', communityGAR ],
+		[ 'individual', individualGAR ]
+	] )( 'Should show the form on an open %s GAR', async ( type, title ) => {
+		await run( { title, garPage: '==GA Reassessment==', talkPage: '{{GAR/link}}' } );
+		expect( prepend.mock.calls ).toEqual( [ [ hg.getHTML() ] ] );
+	} );
+
+	it.each( [
+		[ 'community', communityGAR ],
+		[ 'individual', individualGAR ]
+	] )( 'Should show a message on %s GARs if the talk page does not have {{GAR/link}}', async ( type, title ) => {
+		await run( { title, garPage: '==GA Reassessment==', talkPage: '{{GA}}' } );
+		expect( prepend.mock.calls ).toEqual( [ [ hg.getMissingLinkHTML() ] ] );
+		expect( link.attr ).toHaveBeenCalledWith( 'href', '/wiki/Talk:Abc def' );
+		expect( link.text ).toHaveBeenCalledWith( 'Talk:Abc def' );
+	} );
+
+	it.each( [
+		[ 'a closed GAR with {{GAR/link}}', communityGAR, '{{atop}}', '{{GAR/link}}' ],
+		[ 'a closed GAR without {{GAR/link}}', communityGAR, '{{atop}}', '{{GA}}' ],
+		[ 'a GAN review', individualGAR, '==GA Review==', '{{GA nominee}}' ],
+		[ 'an unrelated page', 'Talk:Abc_def', '', '' ]
+	] )( 'Should show nothing on %s', async ( description, title, garPage, talkPage ) => {
+		await run( { title, garPage, talkPage } );
+		expect( prepend ).not.toHaveBeenCalled();
+	} );
 } );
 
 // Private methods ===========================================================
