@@ -1472,6 +1472,23 @@ describe( 'convertGATemplateToArticleHistoryIfPresent(talkPageTitle, wikicode)',
 
 // Note that GARCloserWikicodeGenerator.updateArticleHistory() and GANReviewWikicodeGenerator.updateArticleHistory() are different. They take different parameters and output different wikitext.
 describe( 'updateArticleHistory( keepOrDelist, wikicode, garPageTitle, oldid )', () => {
+	test.each( [
+		[ 'keep', 'missing', '', 'GA' ],
+		[ 'keep', 'blank', '|currentstatus=\n|topic=\n', 'GA' ],
+		[ 'delist', 'missing', '', 'DGA' ],
+		[ 'delist', 'blank', '|currentstatus=\n|topic=\n', 'DGA' ]
+	] )( 'Should not write "null" on %s if |topic= and |currentstatus= are %s', ( keepOrDelist, description, parameters, expectedStatus ) => {
+		const wikicode = `{{Article history|action1=GAN\n${ parameters }}}`;
+		const output = wg.updateArticleHistory( keepOrDelist, wikicode, 'Wikipedia:Good article reassessment/Abc/1', 1111 );
+		expect( output ).not.toContain( 'null' );
+		expect( output ).toContain( `|currentstatus = ${ expectedStatus }\n` );
+	} );
+
+	test( 'Should keep other statuses, such as FFA/GA', () => {
+		const output = wg.updateArticleHistory( 'keep', '{{Article history|currentstatus=FFA/GA|topic=Biology}}', 'Wikipedia:Good article reassessment/Abc/1', 1111 );
+		expect( output ).toContain( '|currentstatus = FFA/GA\n' );
+	} );
+
 	test( 'kept', () => {
 		const keepOrDelist = 'keep';
 		const wikicode =
@@ -1500,23 +1517,6 @@ describe( 'updateArticleHistory( keepOrDelist, wikicode, garPageTitle, oldid )',
 |currentstatus = GA
 }}`;
 		expect( wg.updateArticleHistory( keepOrDelist, wikicode, garPageTitle, oldid, oldid ) ).toBe( output );
-	} );
-
-	test.each( [
-		[ 'keep', 'missing', '', 'GA' ],
-		[ 'keep', 'blank', '|currentstatus=\n|topic=\n', 'GA' ],
-		[ 'delist', 'missing', '', 'DGA' ],
-		[ 'delist', 'blank', '|currentstatus=\n|topic=\n', 'DGA' ]
-	] )( 'Should not write "null" on %s if |topic= and |currentstatus= are %s', ( keepOrDelist, description, parameters, expectedStatus ) => {
-		const wikicode = `{{Article history|action1=GAN\n${ parameters }}}`;
-		const output = wg.updateArticleHistory( keepOrDelist, wikicode, 'Wikipedia:Good article reassessment/Abc/1', 1111 );
-		expect( output ).not.toContain( 'null' );
-		expect( output ).toContain( `|currentstatus = ${ expectedStatus }\n` );
-	} );
-
-	test( 'Should keep other statuses, such as FFA/GA', () => {
-		const output = wg.updateArticleHistory( 'keep', '{{Article history|currentstatus=FFA/GA|topic=Biology}}', 'Wikipedia:Good article reassessment/Abc/1', 1111 );
-		expect( output ).toContain( '|currentstatus = FFA/GA\n' );
 	} );
 } );
 
