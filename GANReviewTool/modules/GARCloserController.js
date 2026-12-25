@@ -29,14 +29,20 @@ export class GARCloserController {
 		}
 		this.talkPageTitle = `Talk:${ this.parentArticle }`;
 
-		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
 		const hasATOP = await this.hasATOP( this.garPageTitle );
-		if ( !hasGARLinkTemplate || hasATOP ) {
+		if ( hasATOP ) {
+			return;
+		}
+
+		mw.util.addCSS( hg.getCSS() );
+
+		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
+		if ( !hasGARLinkTemplate ) {
+			this.showMissingLinkMessage();
 			return;
 		}
 
 		// place HTML on page
-		mw.util.addCSS( hg.getCSS() );
 		$( '#mw-content-text' ).prepend( hg.getHTML() );
 
 		$( '#GARCloser-Keep' ).on( 'click', async () => {
@@ -46,6 +52,16 @@ export class GARCloserController {
 		$( '#GARCloser-Delist' ).on( 'click', async () => {
 			await this.clickDelist();
 		} );
+	}
+
+	/**
+	 * Tell the user why the form isn't being shown
+	 */
+	showMissingLinkMessage() {
+		$( '#mw-content-text' ).prepend( this.hg.getMissingLinkHTML() );
+		$( '#GARCloser-TalkPageLink' )
+			.attr( 'href', mw.util.getUrl( this.talkPageTitle ) )
+			.text( this.talkPageTitle );
 	}
 
 	async clickKeep() {
@@ -376,8 +392,6 @@ export class GARCloserController {
 	 * This also checks if GARCloser should run at all. A falsey result means that the supplied title is not a GAR page.
 	 */
 	async confirmGARAndGetArticleName() {
-		let parentArticle = '';
-
 		// CASE 1: INDIVIDUAL ==================================
 		// Example: Talk:Cambodia women's national football team/GA3
 
@@ -393,11 +407,7 @@ export class GARCloserController {
 		const couldBeIndividualReassessment = isTalkNamespace && isGASubPage && hasGAReassessmentHeading;
 
 		if ( couldBeIndividualReassessment ) {
-			parentArticle = this.getIndividualReassessmentParentArticle( this.garPageTitle );
-			const parentArticleWikicode = await this.getWikicode( `Talk:${ parentArticle }` );
-			if ( parentArticleWikicode.match( /\{\{GAR\/link/i ) ) {
-				return parentArticle;
-			}
+			return this.getIndividualReassessmentParentArticle( this.garPageTitle );
 		}
 
 		// CASE 2: COMMUNITY ===================================
@@ -405,11 +415,7 @@ export class GARCloserController {
 
 		const couldBeCommunityReassessment = this.garPageTitle.startsWith( 'Wikipedia:Good article reassessment/' );
 		if ( couldBeCommunityReassessment ) {
-			parentArticle = this.getCommunityReassessmentParentArticle( this.garPageTitle );
-			const parentArticleWikicode = await this.getWikicode( `Talk:${ parentArticle }` );
-			if ( parentArticleWikicode.match( /\{\{GAR\/link/i ) ) {
-				return parentArticle;
-			}
+			return this.getCommunityReassessmentParentArticle( this.garPageTitle );
 		}
 	}
 
