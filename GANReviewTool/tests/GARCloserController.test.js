@@ -63,10 +63,28 @@ describe( 'execute( wg, hg, cu )', () => {
 		expect( link.text ).toHaveBeenCalledWith( 'Talk:Abc def' );
 	} );
 
+	it( 'Should allow spaces in the ==GA Reassessment== heading', async () => {
+		await run( { title: individualGAR, garPage: '== GA Reassessment ==', talkPage: '{{GAR/link}}' } );
+		expect( prepend.mock.calls ).toEqual( [ [ hg.getHTML() ] ] );
+	} );
+
+	it( 'Should show a message on individual GARs if only the ==GA Reassessment== heading is missing', async () => {
+		await run( { title: individualGAR, garPage: 'Abc', talkPage: '{{GAR/link}}' } );
+		expect( prepend.mock.calls ).toEqual( [ [ hg.getMissingHeadingHTML() ] ] );
+	} );
+
+	it( 'Should not require the ==GA Reassessment== heading on community GARs', async () => {
+		await run( { title: communityGAR, garPage: 'Abc', talkPage: '{{GAR/link}}' } );
+		expect( prepend.mock.calls ).toEqual( [ [ hg.getHTML() ] ] );
+	} );
+
 	it.each( [
 		[ 'a closed GAR with {{GAR/link}}', communityGAR, '{{atop}}', '{{GAR/link}}' ],
 		[ 'a closed GAR without {{GAR/link}}', communityGAR, '{{atop}}', '{{GA}}' ],
 		[ 'a GAN review', individualGAR, '==GA Review==', '{{GA nominee}}' ],
+		[ 'a GAN review of an article that has an open GAR', individualGAR, '==GA Review==', '{{GAR/link}}' ],
+		[ 'a page missing both the heading and {{GAR/link}}', individualGAR, 'Abc', '{{GA}}' ],
+		[ 'a closed GAR without the heading', individualGAR, '{{atop}}', '{{GAR/link}}' ],
 		[ 'an unrelated page', 'Talk:Abc_def', '', '' ]
 	] )( 'Should show nothing on %s', async ( description, title, garPage, talkPage ) => {
 		await run( { title, garPage, talkPage } );
