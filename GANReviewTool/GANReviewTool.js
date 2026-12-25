@@ -8,19 +8,20 @@ const { GANReviewWikicodeGenerator } = require( './modules/GANReviewWikicodeGene
 const { GARCloserController } = require( './modules/GARCloserController.js' );
 const { GARCloserHTMLGenerator } = require( './modules/GARCloserHTMLGenerator.js' );
 const { GARCloserWikicodeGenerator } = require( './modules/GARCloserWikicodeGenerator.js' );
+const { WikicodeUtils } = require( './modules/WikicodeUtils.js' );
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] );
 	const ganController = new GANReviewController();
 	await ganController.execute(
-		new GANReviewWikicodeGenerator(),
+		new GANReviewWikicodeGenerator( new WikicodeUtils() ),
 		new GANReviewHTMLGenerator(),
 		new ControllerUtils()
 	);
 
 	const garController = new GARCloserController();
 	await garController.execute(
-		new GARCloserWikicodeGenerator(),
+		new GARCloserWikicodeGenerator( new WikicodeUtils() ),
 		new GARCloserHTMLGenerator(),
 		new ControllerUtils()
 	);

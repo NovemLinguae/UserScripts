@@ -1,6 +1,14 @@
 import { TemplateFinder } from './TemplateFinder.js';
+import { WikicodeUtils } from './WikicodeUtils.js';
 
 export class GANReviewWikicodeGenerator {
+	/**
+	 * @param {WikicodeUtils} wu
+	 */
+	constructor( wu ) {
+		this.wu = wu;
+	}
+
 	getPassWikicodeForGANPage( reviewWikicode ) {
 		return this.placeATOP( reviewWikicode, 'Passed. ~~~~', 'green' );
 	}
@@ -138,11 +146,7 @@ export class GANReviewWikicodeGenerator {
 
 	getLogMessageToAppend( username, action, reviewTitle, reviewRevisionID, talkRevisionID, gaRevisionID, error ) {
 		let textToAppend = '\n* ';
-		if ( error ) {
-			// The error can quote text from a wiki page. Don't let it close the <syntaxhighlight> tag, or the rest of it would become live wikitext.
-			const safeError = String( error ).replace( /<\/(?=syntaxhighlight)/gi, '< /' );
-			textToAppend += `<span style="color: red; font-weight: bold;">ERROR:</span> <syntaxhighlight inline>${ safeError }</syntaxhighlight>. `;
-		}
+		textToAppend += this.wu.getLogErrorWikicode( error );
 
 		let verb = '';
 		switch ( action ) {
@@ -164,15 +168,9 @@ export class GANReviewWikicodeGenerator {
 		}
 		textToAppend += `[[User:${ username }|${ username }]] ${ verb } [[${ reviewTitle }]] at ~~~~~. `;
 
-		if ( reviewRevisionID ) {
-			textToAppend += `[[Special:Diff/${ reviewRevisionID }|[Atop]]]`;
-		}
-		if ( talkRevisionID ) {
-			textToAppend += `[[Special:Diff/${ talkRevisionID }|[Talk]]]`;
-		}
-		if ( gaRevisionID ) {
-			textToAppend += `[[Special:Diff/${ gaRevisionID }|[List]]]`;
-		}
+		textToAppend += this.wu.getLogDiffWikicode( reviewRevisionID, 'Atop' );
+		textToAppend += this.wu.getLogDiffWikicode( talkRevisionID, 'Talk' );
+		textToAppend += this.wu.getLogDiffWikicode( gaRevisionID, 'List' );
 
 		return textToAppend;
 	}
@@ -239,17 +237,8 @@ export class GANReviewWikicodeGenerator {
 		return null;
 	}
 
-	/**
-	 * @copyright coolaj86, CC BY-SA 4.0, https://stackoverflow.com/a/6969486/3480193
-	 */
-	regExEscape( string ) {
-		return string.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ); // $& means the whole matched string
-	}
-
 	deleteGANomineeTemplate( talkWikicode ) {
-		const templateFinder = new TemplateFinder( talkWikicode );
-		templateFinder.deleteTemplate( 'GA nominee' );
-		return templateFinder.getWikitext();
+		return this.wu.removeTemplate( 'GA nominee', talkWikicode );
 	}
 
 	addGATemplate( talkWikicode, topic, gaPageNumber, oldid ) {
@@ -304,35 +293,20 @@ export class GANReviewWikicodeGenerator {
 		return talkWikicode;
 	}
 
-	/**
-	 * Determine next |action= number in {{Article history}} template. This is so we can insert an action.
-	 */
-	determineNextActionNumber( talkWikicode ) {
-		let i = 1;
-		while ( true ) {
-			const regex = new RegExp( `\\|\\s*action${ i }\\s*=`, 'i' );
-			const hasAction = talkWikicode.match( regex );
-			if ( !hasAction ) {
-				return i;
-			}
-			i++;
-		}
-	}
-
 	updateArticleHistory( talkWikicode, topic, nominationPageTitle, listedOrFailed, oldid ) {
-		const nextActionNumber = this.determineNextActionNumber( talkWikicode );
+		const nextActionNumber = this.wu.determineNextActionNumber( talkWikicode );
 
 		if ( listedOrFailed !== 'listed' && listedOrFailed !== 'failed' ) {
 			throw new Error( 'InvalidArgumentException' );
 		}
 
 		// always write our own topic. especially importnat for passing, because we want to use what the reviewer picked in the combo box, not what was already in the template.
-		talkWikicode = this.firstTemplateDeleteParameter( talkWikicode, 'Article ?history', 'topic' );
+		talkWikicode = this.wu.firstTemplateDeleteParameter( talkWikicode, 'Article ?history', 'topic' );
 		const topicString = `\n|topic = ${ topic }`;
 
 		// https://en.wikipedia.org/wiki/Template:Article_history#How_to_use_in_practice
-		const existingStatus = this.firstTemplateGetParameterValue( talkWikicode, 'Article ?history', 'currentstatus' );
-		talkWikicode = this.firstTemplateDeleteParameter( talkWikicode, 'Article ?history', 'currentstatus' );
+		const existingStatus = this.wu.firstTemplateGetParameterValue( talkWikicode, 'Article ?history', 'currentstatus' );
+		talkWikicode = this.wu.firstTemplateDeleteParameter( talkWikicode, 'Article ?history', 'currentstatus' );
 		const currentStatusString = this.getArticleHistoryNewStatus( existingStatus, listedOrFailed );
 
 		let addToArticleHistory =
@@ -344,7 +318,7 @@ export class GANReviewWikicodeGenerator {
 
 		addToArticleHistory += currentStatusString + topicString;
 
-		talkWikicode = this.firstTemplateInsertCode( talkWikicode, 'Article ?history', addToArticleHistory );
+		talkWikicode = this.wu.firstTemplateInsertCode( talkWikicode, 'Article ?history', addToArticleHistory );
 
 		return talkWikicode;
 	}
@@ -371,23 +345,6 @@ export class GANReviewWikicodeGenerator {
 					return '\n|currentstatus = FGAN';
 			}
 		}
-	}
-
-	firstTemplateInsertCode( wikicode, templateNameRegExNoDelimiters, codeToInsert ) {
-		const templateFinder = new TemplateFinder( wikicode );
-		templateFinder.firstTemplateInsertCode( templateNameRegExNoDelimiters, codeToInsert );
-		return templateFinder.getWikitext();
-	}
-
-	firstTemplateGetParameterValue( wikicode, templateRegEx, parameter ) {
-		const templateFinder = new TemplateFinder( wikicode );
-		return templateFinder.firstTemplateGetParameterValue( templateRegEx, parameter );
-	}
-
-	firstTemplateDeleteParameter( wikicode, templateRegEx, parameter ) {
-		const templateFinder = new TemplateFinder( wikicode );
-		templateFinder.firstTemplateDeleteParameter( templateRegEx, parameter );
-		return templateFinder.getWikitext();
 	}
 
 	removeFormattingThatInterferesWithSort( str ) {
@@ -525,7 +482,7 @@ export class GANReviewWikicodeGenerator {
 		const equalsSignsOnOneSide = /^(={2,5})/gm.exec( shortenedVersionInComboBox )[ 1 ];
 
 		// build a wider regex that includes equals, optional spaces next to the equals, optional [[File:]], and optional HTML comments
-		const regex = new RegExp( `^${ equalsSignsOnOneSide }\\s*(?:\\[\\[File:[^\\]]*\\]\\]\\s*)?${ this.regExEscape( needle ) }\\s*(?:<!--[^\\-]*-->)?\\s*${ equalsSignsOnOneSide }$`, 'gm' );
+		const regex = new RegExp( `^${ equalsSignsOnOneSide }\\s*(?:\\[\\[File:[^\\]]*\\]\\]\\s*)?${ this.wu.regExEscape( needle ) }\\s*(?:<!--[^\\-]*-->)?\\s*${ equalsSignsOnOneSide }$`, 'gm' );
 		const result = regex.exec( wikicode );
 
 		const resultNotFound = result === null;
