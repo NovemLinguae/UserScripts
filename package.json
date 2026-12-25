@@ -4,6 +4,7 @@
 		"globals": "^13.24.0"
 	},
 	"scripts": {
+		"deploy": "node deploy-script/deploy.js",
 		"lint": "eslint . --max-warnings=0"
 	}
 }

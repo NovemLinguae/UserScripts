@@ -4,9 +4,9 @@ My list of user scripts onwiki is located at https://en.wikipedia.org/wiki/User:
 
 # Files and folders
 
-User scripts in the root directory as standalone files are simple and just use that one file.
+User scripts in the SingleFileScripts folder are simple and just use that one file.
 
-User scripts in folders are more complex scripts usually spanning multiple files, have unit tests, and have a deploy script. These tools are all located in the folder. There may also be PHP or browser tools related to the user script.
+The other folders are complex user scripts that span multiple files, and use a build script to concatenate them together for deployment onwiki.They have their own unit tests, and sometimes their own tools (e.g. CiteHighlighter).
 
 # Linter
 
@@ -21,9 +21,8 @@ User scripts in folders are more complex scripts usually spanning multiple files
 
 # Deploying
 
-- For single file user scripts in the root directory, just copy paste them onwiki.
-- For folders with a `deploy.js`, copy that folder's `deploy.config.example.json` to `deploy.config.json` and configure a bot password. Run `npm run deploy` from the folder and enter an edit summary when prompted. Node.js 20 or newer is required.
-- Set `ESBUILD_BUNDLE` to `true` when `MAIN_FILE_PATH` points to an existing esbuild bundle. In that mode the publisher uses the bundle as-is instead of combining the classes folder and main file. As of 2026, this is only applicable for GANReviewTool.
+- One-time setup: copy `deploy.credentials.example.json` to `deploy.credentials.json` and fill in a bot password. Node.js 20 or newer is required.
+- To deploy everything that changed, run `npm run deploy` from the root directory. To deploy one project, or one script in `SingleFileScripts`, run `npm run deploy -- --name=VoteCounter`.
 
 # Issues and pull requests
 

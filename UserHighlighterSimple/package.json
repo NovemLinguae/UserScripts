@@ -7,7 +7,6 @@
 		"types-mediawiki": "^1.9.1"
 	},
 	"scripts": {
-		"deploy": "node deploy.js",
 		"test": "jest"
 	}
 }

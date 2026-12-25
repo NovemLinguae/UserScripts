@@ -1,7 +1,6 @@
 {
 	"private": true,
 	"scripts": {
-		"deploy": "node deploy.js --all",
 		"test": "jest"
 	},
 	"devDependencies": {

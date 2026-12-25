@@ -1,0 +1,46 @@
+{
+	"apiUrl": "https://en.wikipedia.org/w/api.php",
+	"pageTitlePrefix": "User:Novem Linguae/Scripts/",
+	"commitLinkPrefix": "github:NovemLinguae/UserScripts/commit/",
+	"projects": {
+		"DraftCleaner": {
+			"type": "concatenate",
+			"modules": "modules/",
+			"main": "main.js"
+		},
+		"GANReviewTool": {
+			"type": "bundle",
+			"build": "npm run build",
+			"main": "dist/GANReviewTool.js"
+		},
+		"SingleFileScripts": {
+			"type": "copy",
+			"source": "src/"
+		},
+		"SpeciesHelper": {
+			"type": "concatenate",
+			"modules": "modules/",
+			"main": "main.js"
+		},
+		"UnblockReview": {
+			"type": "concatenate",
+			"modules": "modules/",
+			"main": "main.js"
+		},
+		"UserHighlighterSimple": {
+			"type": "concatenate",
+			"modules": "modules/",
+			"main": "main.js"
+		},
+		"UserRightsDiff": {
+			"type": "concatenate",
+			"modules": "modules/",
+			"main": "UserRightsDiff.js"
+		},
+		"VoteCounter": {
+			"type": "concatenate",
+			"modules": "modules/",
+			"main": "VoteCounter.js"
+		}
+	}
+}
