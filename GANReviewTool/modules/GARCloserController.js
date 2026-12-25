@@ -23,7 +23,7 @@ export class GARCloserController {
 			return;
 		}
 
-		this.parentArticle = await this.confirmGARAndGetArticleName();
+		this.parentArticle = this.confirmGARAndGetArticleName();
 		if ( !this.parentArticle ) {
 			return;
 		}
@@ -34,22 +34,11 @@ export class GARCloserController {
 			return;
 		}
 
-		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
-		const isMissingHeading = !this.isCommunityAssessment() && !await this.hasGAReassessmentHeading( this.garPageTitle );
-		if ( !hasGARLinkTemplate && isMissingHeading ) {
-			// Nothing suggests that this is a GAR. It's probably a GAN review.
-			return;
-		}
-
 		mw.util.addCSS( hg.getCSS() );
 
+		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
 		if ( !hasGARLinkTemplate ) {
 			await this.showMissingLinkMessage();
-			return;
-		}
-
-		if ( isMissingHeading ) {
-			$( '#mw-content-text' ).prepend( hg.getMissingHeadingHTML() );
 			return;
 		}
 
@@ -70,7 +59,7 @@ export class GARCloserController {
 	 */
 	async showMissingLinkMessage() {
 		const garOpenedTimestamp = await this.getCreationTimestamp( this.garPageTitle );
-		const garLinkWikicode = this.wg.getGARLinkTemplate( this.garPageTitle, garOpenedTimestamp, this.isCommunityAssessment() );
+		const garLinkWikicode = this.wg.getGARLinkTemplate( this.garPageTitle, garOpenedTimestamp );
 		$( '#mw-content-text' ).prepend( this.hg.getMissingLinkHTML() );
 		$( '#GARCloser-GARLinkWikicode' ).text( garLinkWikicode );
 		$( '#GARCloser-TalkPageLink' )
@@ -87,10 +76,8 @@ export class GARCloserController {
 			this.message = $( '#GARCloser-Message' ).val();
 			await this.cu.retryOnEditConflict( () => this.processKeepForGARPage() );
 			await this.cu.retryOnEditConflict( () => this.processKeepForTalkPage() );
-			if ( this.isCommunityAssessment() ) {
-				await this.cu.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
-				await this.makeSureCategoryPageHasWikitext();
-			}
+			await this.cu.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
+			await this.makeSureCategoryPageHasWikitext();
 			// await this.makeScriptLogEntry( 'keep' );
 			this.pushStatus( 'Done! Reloading...' );
 			location.reload();
@@ -139,6 +126,8 @@ export class GARCloserController {
 
 	/**
 	 * Used by MassGARController. Does the same thing as this.clickDelist(), but with JQuery calls fixed to target MassGARController, no refresh of the page at the end of the task, 10 second edit delay for API etiquette reasons, and re-throwing any caught errors.
+	 *
+	 * MassGARController creates individual reassessments (Talk:Article/GA1), so the delisting code still needs to support them. The rest of GARCloser only supports community reassessments.
 	 */
 	async delistAPI( reassessmentPageTitle, editSummarySuffix, editThrottleInSeconds, message, wg, cu ) {
 		this.apiMode = true;
@@ -197,16 +186,6 @@ export class GARCloserController {
 	async hasGARLinkTemplate( title ) {
 		const wikicode = await this.getWikicode( title );
 		return Boolean( wikicode.match( /\{\{GAR\/link/i ) );
-	}
-
-	async hasGAReassessmentHeading( title ) {
-		const wikicode = await this.getWikicode( title );
-		return Boolean( wikicode.match( /== *GA Reassessment *==/i ) );
-	}
-
-	async hasGAReviewHeading( title ) {
-		const wikicode = await this.getWikicode( title );
-		return Boolean( wikicode.match( /== *GA Review *==/i ) );
 	}
 
 	async hasATOP( title ) {
@@ -433,30 +412,12 @@ export class GARCloserController {
 
 	/**
 	 * This also checks if GARCloser should run at all. A falsey result means that the supplied title is not a GAR page.
+	 *
+	 * Individual reassessments (Talk:Article/GA1) aren't supported, because enwiki stopped using them in February 2023.
 	 */
-	async confirmGARAndGetArticleName() {
-		// CASE 1: INDIVIDUAL ==================================
-		// Example: Talk:Cambodia women's national football team/GA3
-
-		const namespace = mw.config.get( 'wgNamespaceNumber' );
-		const isTalkNamespace = ( namespace === 1 );
-
-		const isGASubPage = this.isGASubPage( this.garPageTitle );
-
-		if ( isTalkNamespace && isGASubPage ) {
-			// Check this so that we don't accidentally run on GAN subpages, which use the same title formatting. If neither heading is present, it could be either one, so let execute() decide.
-			const isGANReview = await this.hasGAReviewHeading( this.garPageTitle ) && !await this.hasGAReassessmentHeading( this.garPageTitle );
-			if ( isGANReview ) {
-				return;
-			}
-			return this.getIndividualReassessmentParentArticle( this.garPageTitle );
-		}
-
-		// CASE 2: COMMUNITY ===================================
+	confirmGARAndGetArticleName() {
 		// Example: Wikipedia:Good article reassessment/Cambodia women's national football team/2
-
-		const couldBeCommunityReassessment = this.garPageTitle.startsWith( 'Wikipedia:Good article reassessment/' );
-		if ( couldBeCommunityReassessment ) {
+		if ( this.isCommunityAssessment() ) {
 			return this.getCommunityReassessmentParentArticle( this.garPageTitle );
 		}
 	}
@@ -601,10 +562,6 @@ export class GARCloserController {
 		}
 
 		return true;
-	}
-
-	isGASubPage( title ) {
-		return Boolean( title.match( /\/GA\d{1,2}$/ ) );
 	}
 
 	async delay( seconds ) {

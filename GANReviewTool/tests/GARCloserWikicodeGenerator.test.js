@@ -243,20 +243,20 @@ describe( 'processKeepForTalkPage(wikicode, garPageTitle, talkPageTitle)', () =>
 	} );
 } );
 
-describe( 'getGARLinkTemplate(garPageTitle, garOpenedTimestamp, isCommunityAssessment)', () => {
-	it( 'Should fill in |GARpage= for a community reassessment', () => {
-		expect( wg.getGARLinkTemplate( 'Wikipedia:Good article reassessment/Nikola Tesla/4', '2026-11-11T17:27:31Z', true ) )
+describe( 'getGARLinkTemplate(garPageTitle, garOpenedTimestamp)', () => {
+	it( 'Should fill in the date and |GARpage=', () => {
+		expect( wg.getGARLinkTemplate( 'Wikipedia:Good article reassessment/Nikola Tesla/4', '2026-11-11T17:27:31Z' ) )
 			.toBe( '{{GAR/link|17:27, 11 November 2026 (UTC)|page=|GARpage=4|status=}}' );
 	} );
 
-	it( 'Should fill in |page= for an individual reassessment', () => {
-		expect( wg.getGARLinkTemplate( 'Talk:Apollo 11/GA12', '2022-01-02T03:04:05Z', false ) )
-			.toBe( '{{GAR/link|03:04, 2 January 2022 (UTC)|page=12|GARpage=|status=}}' );
+	it( 'Should handle a title with a high number, and a number in the article name', () => {
+		expect( wg.getGARLinkTemplate( 'Wikipedia:Good article reassessment/Apollo 11/12', '2022-01-02T03:04:05Z' ) )
+			.toBe( '{{GAR/link|03:04, 2 January 2022 (UTC)|page=|GARpage=12|status=}}' );
 	} );
 
 	it( 'Should use UTC for the date', () => {
-		expect( wg.getGARLinkTemplate( 'Talk:Abc/GA1', '2025-12-31T23:59:59Z', false ) ).toContain( '23:59, 31 December 2025 (UTC)' );
-		expect( wg.getGARLinkTemplate( 'Talk:Abc/GA1', '2026-01-01T00:00:00Z', false ) ).toContain( '00:00, 1 January 2026 (UTC)' );
+		expect( wg.getGARLinkTemplate( 'Wikipedia:Good article reassessment/Abc/1', '2025-12-31T23:59:59Z' ) ).toContain( '23:59, 31 December 2025 (UTC)' );
+		expect( wg.getGARLinkTemplate( 'Wikipedia:Good article reassessment/Abc/1', '2026-01-01T00:00:00Z' ) ).toContain( '00:00, 1 January 2026 (UTC)' );
 	} );
 } );
 
