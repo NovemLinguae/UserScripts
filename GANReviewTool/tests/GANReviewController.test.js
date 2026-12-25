@@ -1,9 +1,16 @@
 const { ControllerUtils } = require( '../src/js/ControllerUtils.js' );
 const { GANReviewController } = require( '../src/js/GANReviewController.js' );
+const { GANReviewHTMLGenerator } = require( '../src/js/GANReviewHTMLGenerator.js' );
+const { GANReviewWikicodeGenerator } = require( '../src/js/GANReviewWikicodeGenerator.js' );
+const { WikicodeUtils } = require( '../src/js/WikicodeUtils.js' );
 
 let controller;
 beforeEach( () => {
-	controller = new GANReviewController();
+	controller = new GANReviewController(
+		new GANReviewWikicodeGenerator( new WikicodeUtils() ),
+		new GANReviewHTMLGenerator(),
+		new ControllerUtils()
+	);
 } );
 
 // Private methods
@@ -148,14 +155,14 @@ describe( 'doPass() and doFail()', () => {
 		cu.getWikicode = jest.fn().mockResolvedValue( 'old' );
 		cu.getRevisionIDOfNewestRevision = jest.fn().mockResolvedValue( 1 );
 		cu.makeEdit = jest.fn().mockResolvedValue( 2 );
-		controller.cu = cu;
-		controller.wg = {
+		const wg = {
 			getPassWikicodeForGANPage: () => 'new',
 			getPassWikicodeForTalkPage: () => 'new',
 			getPassWikicodeForGAListPage: () => 'new',
 			getFailWikicodeForGANPage: () => 'new',
 			getFailWikicodeForTalkPage: () => 'new'
 		};
+		controller = new GANReviewController( wg, new GANReviewHTMLGenerator(), cu );
 		controller.pushStatus = jest.fn();
 		controller.needsATOP = true;
 		controller.detailedTopic = '===Albums===';

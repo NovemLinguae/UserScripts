@@ -9,11 +9,13 @@ export class GANReviewController {
 	 * @param {GANReviewHTMLGenerator} hg
 	 * @param {ControllerUtils} cu
 	 */
-	async execute( wg, hg, cu ) {
+	constructor( wg, hg, cu ) {
 		this.wg = wg;
 		this.hg = hg;
 		this.cu = cu;
+	}
 
+	async execute() {
 		this.ganReviewPageTitle = this.cu.getCurrentPageTitle();
 
 		if ( !this.shouldRunOnThisPageQuickChecks( this.ganReviewPageTitle ) ) {
