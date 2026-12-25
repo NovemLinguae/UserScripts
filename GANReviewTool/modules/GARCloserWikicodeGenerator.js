@@ -1,8 +1,8 @@
 import { TemplateFinder } from './TemplateFinder.js';
 
 export class GARCloserWikicodeGenerator {
-	processKeepForGARPage( garPageWikicode, message, isCommunityAssessment ) {
-		return this.processGARPage( garPageWikicode, message, isCommunityAssessment, 'Kept.', 'green' );
+	processKeepForGARPage( garPageWikicode, message ) {
+		return this.processGARPage( garPageWikicode, message, 'Kept.', 'green' );
 	}
 
 	processKeepForTalkPage( wikicode, garPageTitle, talkPageTitle, oldid ) {
@@ -99,8 +99,8 @@ __TOC__`;
 		return textToAppend;
 	}
 
-	processDelistForGARPage( garPageWikicode, message, isCommunityAssessment ) {
-		return this.processGARPage( garPageWikicode, message, isCommunityAssessment, 'Delisted.', 'red' );
+	processDelistForGARPage( garPageWikicode, message ) {
+		return this.processGARPage( garPageWikicode, message, 'Delisted.', 'red' );
 	}
 
 	processDelistForTalkPage( wikicode, garPageTitle, talkPageTitle, oldid ) {
@@ -143,15 +143,11 @@ __TOC__`;
 		return wikicode;
 	}
 
-	processGARPage( garPageWikicode, message, isCommunityAssessment, defaultText, atopColor ) {
+	processGARPage( garPageWikicode, message, defaultText, atopColor ) {
 		message = this.setMessageIfEmpty( defaultText, message );
 		message = this.addSignatureIfMissing( message );
-		const messageForAtop = this.getMessageForAtop( isCommunityAssessment, message );
-		let result = this.placeATOP( garPageWikicode, messageForAtop, atopColor );
-		if ( isCommunityAssessment ) {
-			result = this.replaceGARCurrentWithGARResult( message, result );
-		}
-		return result;
+		const result = this.placeATOP( garPageWikicode, atopColor );
+		return this.replaceGARCurrentWithGARResult( message, result );
 	}
 
 	/**
@@ -188,14 +184,6 @@ __TOC__`;
 		return message;
 	}
 
-	getMessageForAtop( isCommunityAssessment, message ) {
-		let messageForAtop = message;
-		if ( isCommunityAssessment ) {
-			messageForAtop = '';
-		}
-		return messageForAtop;
-	}
-
 	/**
 	 * {{GAR/current}} and {{GAR/result}} are templates used in community reassessment GARs. The first needs to be swapped for the second when closing community reassessment GARs.
 	 */
@@ -218,7 +206,7 @@ __TOC__`;
 		return parseInt( title.match( /\d{1,}$/ ) );
 	}
 
-	placeATOP( wikicode, result, color ) {
+	placeATOP( wikicode, color ) {
 		let colorCode = '';
 		switch ( color ) {
 			case 'green':
@@ -230,9 +218,7 @@ __TOC__`;
 		}
 
 		// place top piece after first H2 or H3, if it exists
-		const resultText = result ? `\n| result = ${ result }\n` : '';
-		const prependText =
-`{{atop${ colorCode }${ resultText }}}`;
+		const prependText = `{{atop${ colorCode }}}`;
 		const templateFinder = new TemplateFinder( wikicode );
 		templateFinder.placeATOP( prependText, [ 2, 3 ] );
 		wikicode = templateFinder.getWikitext();

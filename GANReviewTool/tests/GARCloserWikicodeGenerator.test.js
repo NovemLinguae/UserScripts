@@ -7,31 +7,8 @@ beforeEach( () => {
 	wg = new GARCloserWikicodeGenerator();
 } );
 
-describe( 'processKeepForGARPage(garPageWikicode, message, isCommunityAssessment)', () => {
-	test( 'Should place {{atopg}}, and should provide default message if no message specified', () => {
-		const isCommunityAssessment = false;
-		const garPageWikicode =
-`===GA Review===
-{{Good article tools}}
-<noinclude>{{al|{{#titleparts:2021 French Grand Prix/GA1|-1}}|noname=yes}}<br/></noinclude><includeonly>:''This review is [[WP:transclusion|transcluded]] from [[Talk:2021 French Grand Prix/GA1]]. The edit link for this section can be used to add comments to the rehg.''</includeonly>
-::I'm happy to support the nomination (and will pass now). I've pretty much given you a FAC review above, which is where the article should probably go. I trust that you'll make the neccesary changes I've outlined before taking it to that forum. Great article, fantastic work '''[[User:Lee Vilenski|<span style="color:green">Lee Vilenski</span>]] <sup>([[User talk:Lee Vilenski|talk]] • [[Special:Contribs/Lee Vilenski|contribs]])</sup>''' 12:13, 13 June 2022 (UTC)
-`;
-		const message = '';
-		const output =
-`===GA Review===
-{{atopg
-| result = Kept. ~~~~
-}}
-{{Good article tools}}
-<noinclude>{{al|{{#titleparts:2021 French Grand Prix/GA1|-1}}|noname=yes}}<br/></noinclude><includeonly>:''This review is [[WP:transclusion|transcluded]] from [[Talk:2021 French Grand Prix/GA1]]. The edit link for this section can be used to add comments to the rehg.''</includeonly>
-::I'm happy to support the nomination (and will pass now). I've pretty much given you a FAC review above, which is where the article should probably go. I trust that you'll make the neccesary changes I've outlined before taking it to that forum. Great article, fantastic work '''[[User:Lee Vilenski|<span style="color:green">Lee Vilenski</span>]] <sup>([[User talk:Lee Vilenski|talk]] • [[Special:Contribs/Lee Vilenski|contribs]])</sup>''' 12:13, 13 June 2022 (UTC)
-{{abot}}
-`;
-		expect( wg.processKeepForGARPage( garPageWikicode, message, isCommunityAssessment ) ).toBe( output );
-	} );
-
-	test( 'Should handle community reassessment, which has a slightly different format', () => {
-		const isCommunityAssessment = true;
+describe( 'processKeepForGARPage(garPageWikicode, message)', () => {
+	test( 'Should place {{atopg}}, and replace {{GAR/current}} with {{subst:GAR/result}}', () => {
 		const garPageWikicode =
 `===[[Wikipedia:Good article reassessment/NASA/1|NASA]]===
 
@@ -50,41 +27,21 @@ I have never performed a good article review, nor a good article reassessment, s
 I have never performed a good article review, nor a good article reassessment, so not confident in doing this as an individual reassessment.  ― [[User:Hebsen|Hebsen]] ([[User_talk:Hebsen|talk]]) 23:45, 27 May 2020 (UTC)
 {{abot}}
 `;
-		expect( wg.processKeepForGARPage( garPageWikicode, message, isCommunityAssessment ) ).toBe( output );
+		expect( wg.processKeepForGARPage( garPageWikicode, message ) ).toBe( output );
 	} );
 
-	test( 'Should not place signature twice', () => {
-		const isCommunityAssessment = false;
-		const garPageWikicode =
-'abc';
-		const message = 'Test ~~~~';
-		const output =
-`{{atopg
-| result = Test ~~~~
-}}
-abc
-{{abot}}
-`;
-		expect( wg.processKeepForGARPage( garPageWikicode, message, isCommunityAssessment ) ).toBe( output );
+	test( 'Should provide default message if no message specified', () => {
+		expect( wg.processKeepForGARPage( '{{GAR/current}}\nabc', '' ) )
+			.toBe( '{{atopg}}\n{{subst:GAR/result|result=Kept.}} ~~~~\nabc\n{{abot}}\n' );
 	} );
 
-	test( 'Should handle custom message, and should add signature if user doesn\'t specify it', () => {
-		const isCommunityAssessment = false;
-		const garPageWikicode =
-'abc';
-		const message = 'Test';
-		const output =
-`{{atopg
-| result = Test ~~~~
-}}
-abc
-{{abot}}
-`;
-		expect( wg.processKeepForGARPage( garPageWikicode, message, isCommunityAssessment ) ).toBe( output );
+	test( 'Should place exactly one signature, whether or not the message has one', () => {
+		const output = '{{atopg}}\n{{subst:GAR/result|result=Test}} ~~~~\nabc\n{{abot}}\n';
+		expect( wg.processKeepForGARPage( '{{GAR/current}}\nabc', 'Test ~~~~' ) ).toBe( output );
+		expect( wg.processKeepForGARPage( '{{GAR/current}}\nabc', 'Test' ) ).toBe( output );
 	} );
 
 	test( 'Should trim line breaks between heading and first text', () => {
-		const isCommunityAssessment = true;
 		const garPageWikicode =
 `===Test===
 
@@ -98,7 +55,7 @@ test2
 test2
 {{abot}}
 `;
-		expect( wg.processKeepForGARPage( garPageWikicode, message, isCommunityAssessment ) ).toBe( output );
+		expect( wg.processKeepForGARPage( garPageWikicode, message ) ).toBe( output );
 	} );
 } );
 
@@ -423,47 +380,13 @@ describe( 'makeScriptLogEntryToAppend(username, keepOrDelist, reviewTitle, talkR
 	} );
 } );
 
-describe( 'processDelistForGARPage(garPageWikicode, message, isCommunityAssessment)', () => {
-	test( 'Should place {{atopr}}', () => {
-		const isCommunityAssessment = false;
-		const garPageWikicode =
-`===GA Review===
-{{Good article tools}}
-<noinclude>{{al|{{#titleparts:2021 French Grand Prix/GA1|-1}}|noname=yes}}<br/></noinclude><includeonly>:''This review is [[WP:transclusion|transcluded]] from [[Talk:2021 French Grand Prix/GA1]]. The edit link for this section can be used to add comments to the rehg.''</includeonly>
-::I'm happy to support the nomination (and will pass now). I've pretty much given you a FAC review above, which is where the article should probably go. I trust that you'll make the neccesary changes I've outlined before taking it to that forum. Great article, fantastic work '''[[User:Lee Vilenski|<span style="color:green">Lee Vilenski</span>]] <sup>([[User talk:Lee Vilenski|talk]] • [[Special:Contribs/Lee Vilenski|contribs]])</sup>''' 12:13, 13 June 2022 (UTC)
-`;
-		const message = '';
-		const output =
-`===GA Review===
-{{atopr
-| result = Delisted. ~~~~
-}}
-{{Good article tools}}
-<noinclude>{{al|{{#titleparts:2021 French Grand Prix/GA1|-1}}|noname=yes}}<br/></noinclude><includeonly>:''This review is [[WP:transclusion|transcluded]] from [[Talk:2021 French Grand Prix/GA1]]. The edit link for this section can be used to add comments to the rehg.''</includeonly>
-::I'm happy to support the nomination (and will pass now). I've pretty much given you a FAC review above, which is where the article should probably go. I trust that you'll make the neccesary changes I've outlined before taking it to that forum. Great article, fantastic work '''[[User:Lee Vilenski|<span style="color:green">Lee Vilenski</span>]] <sup>([[User talk:Lee Vilenski|talk]] • [[Special:Contribs/Lee Vilenski|contribs]])</sup>''' 12:13, 13 June 2022 (UTC)
-{{abot}}
-`;
-		expect( wg.processDelistForGARPage( garPageWikicode, message, isCommunityAssessment ) ).toBe( output );
-	} );
-
-	test( 'Should handle H2', () => {
-		const isCommunityAssessment = false;
-		const garPageWikicode =
-`==GA Reassessment==
-<noinclude>{{al|{{#titleparts:First Macedonian War/GA1|-1}}|noname=yes}}<br/></noinclude><includeonly>:''This discussion is [[WP:transclusion|transcluded]] from [[Talk:First Macedonian War/GA1]]. The edit link for this section can be used to add comments to the reassessment.''</includeonly>
-<!-- Please add all reassessment comments below this comment, and do not alter what is above. To keep the discussion within a single section, please do not use level 2 headers (==...==) below to break up the reassessment. Use level 3 (===...===), level 4 and so on.-->
-`;
-		const message = '';
-		const output =
-`==GA Reassessment==
-{{atopr
-| result = Delisted. ~~~~
-}}
-<noinclude>{{al|{{#titleparts:First Macedonian War/GA1|-1}}|noname=yes}}<br/></noinclude><includeonly>:''This discussion is [[WP:transclusion|transcluded]] from [[Talk:First Macedonian War/GA1]]. The edit link for this section can be used to add comments to the reassessment.''</includeonly>
-<!-- Please add all reassessment comments below this comment, and do not alter what is above. To keep the discussion within a single section, please do not use level 2 headers (==...==) below to break up the reassessment. Use level 3 (===...===), level 4 and so on.-->
-{{abot}}
-`;
-		expect( wg.processDelistForGARPage( garPageWikicode, message, isCommunityAssessment ) ).toBe( output );
+describe( 'processDelistForGARPage(garPageWikicode, message)', () => {
+	test.each( [
+		[ 'H2', '==Test==' ],
+		[ 'H3', '===Test===' ]
+	] )( 'Should place {{atopr}} after an %s, and replace {{GAR/current}}', ( level, heading ) => {
+		expect( wg.processDelistForGARPage( `${ heading }\n: {{GAR/current}}<br/>\nabc\n`, '' ) )
+			.toBe( `${ heading }\n{{atopr}}\n: {{subst:GAR/result|result=Delisted.}} ~~~~<br/>\nabc\n{{abot}}\n` );
 	} );
 } );
 
@@ -1758,9 +1681,8 @@ describe( 'firstTemplateDeleteParameter(wikicode, template, parameter)', () => {
 	} );
 } );
 
-describe( 'placeATOP(wikicode, result, color)', () => {
+describe( 'placeATOP(wikicode, color)', () => {
 	test( 'h2 present', () => {
-		const result = 'Passed';
 		const color = 'green';
 		const wikicode =
 `
@@ -1775,9 +1697,7 @@ test
 blah`;
 		const output =
 `== Test ==
-{{atopg
-| result = Passed
-}}
+{{atopg}}
 == Test ==
 
 test
@@ -1785,11 +1705,10 @@ test
 blah
 {{abot}}
 `;
-		expect( wg.placeATOP( wikicode, result, color ) ).toBe( output );
+		expect( wg.placeATOP( wikicode, color ) ).toBe( output );
 	} );
 
 	test( 'h3 present', () => {
-		const result = 'Passed';
 		const color = 'green';
 		const wikicode =
 `
@@ -1804,9 +1723,7 @@ test
 blah`;
 		const output =
 `=== Test ===
-{{atopg
-| result = Passed
-}}
+{{atopg}}
 == Test ==
 
 test
@@ -1814,45 +1731,39 @@ test
 blah
 {{abot}}
 `;
-		expect( wg.placeATOP( wikicode, result, color ) ).toBe( output );
+		expect( wg.placeATOP( wikicode, color ) ).toBe( output );
 	} );
 
 	test( 'h2/h3 absent', () => {
-		const result = 'Passed';
 		const color = 'green';
 		const wikicode =
 `test
 
 blah`;
 		const output =
-`{{atopg
-| result = Passed
-}}
+`{{atopg}}
 test
 
 blah
 {{abot}}
 `;
-		expect( wg.placeATOP( wikicode, result, color ) ).toBe( output );
+		expect( wg.placeATOP( wikicode, color ) ).toBe( output );
 	} );
 
 	test( 'failed instead of passed', () => {
-		const result = 'Failed';
 		const color = 'red';
 		const wikicode =
 `test
 
 blah`;
 		const output =
-`{{atopr
-| result = Failed
-}}
+`{{atopr}}
 test
 
 blah
 {{abot}}
 `;
-		expect( wg.placeATOP( wikicode, result, color ) ).toBe( output );
+		expect( wg.placeATOP( wikicode, color ) ).toBe( output );
 	} );
 } );
 

@@ -1,11 +1,9 @@
 const { GANReviewHTMLGenerator } = require( '../modules/GANReviewHTMLGenerator.js' );
 const { GARCloserHTMLGenerator } = require( '../modules/GARCloserHTMLGenerator.js' );
-const { MassGARHTMLGenerator } = require( '../modules/MassGARHTMLGenerator.js' );
 
 describe.each( [
 	[ 'GANReviewHTMLGenerator', GANReviewHTMLGenerator, 'GANReviewTool' ],
-	[ 'GARCloserHTMLGenerator', GARCloserHTMLGenerator, 'GARCloserTool' ],
-	[ 'MassGARHTMLGenerator', MassGARHTMLGenerator, 'MassGARTool' ]
+	[ 'GARCloserHTMLGenerator', GARCloserHTMLGenerator, 'GARCloserTool' ]
 ] )( '%s', ( name, HTMLGenerator, id ) => {
 	const hg = new HTMLGenerator();
 

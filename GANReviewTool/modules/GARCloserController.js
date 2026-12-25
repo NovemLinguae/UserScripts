@@ -93,24 +93,18 @@ export class GARCloserController {
 	async clickDelist() {
 		try {
 			this.editSummary = `close GAR [[${ this.garPageTitle }]] as delist` + this.editSummarySuffix;
-			if ( !this.apiMode ) {
-				this.deactivateBothButtons();
-				this.message = $( '#GARCloser-Message' ).val();
-			}
+			this.deactivateBothButtons();
+			this.message = $( '#GARCloser-Message' ).val();
 			await this.determineGAListTitle(); // do this before making any edits, so that a bad |topic= doesn't result in a half completed delisting
 			await this.cu.retryOnEditConflict( () => this.processDelistForGARPage() );
 			await this.cu.retryOnEditConflict( () => this.processDelistForTalkPage() );
 			await this.cu.retryOnEditConflict( () => this.processDelistForArticle() );
 			await this.cu.retryOnEditConflict( () => this.processDelistForGAList() );
-			if ( this.isCommunityAssessment() ) {
-				await this.cu.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
-				await this.makeSureCategoryPageHasWikitext();
-			}
+			await this.cu.retryOnEditConflict( () => this.makeCommunityAssessmentLogEntry() );
+			await this.makeSureCategoryPageHasWikitext();
 			// await this.makeScriptLogEntry( 'delist' );
-			if ( !this.apiMode ) {
-				this.pushStatus( 'Done! Reloading...' );
-				location.reload();
-			}
+			this.pushStatus( 'Done! Reloading...' );
+			location.reload();
 		} catch ( err ) {
 			this.error = err;
 			console.error( err );
@@ -118,31 +112,6 @@ export class GARCloserController {
 			await this.makeScriptLogEntry( 'delist' );
 			this.pushStatus( `An error occurred :( Details: ${ this.error }`, 'GARCloserTool-ErrorNotice' );
 		}
-
-		if ( this.apiMode && this.error ) {
-			throw new Error( this.error );
-		}
-	}
-
-	/**
-	 * Used by MassGARController. Does the same thing as this.clickDelist(), but with JQuery calls fixed to target MassGARController, no refresh of the page at the end of the task, 10 second edit delay for API etiquette reasons, and re-throwing any caught errors.
-	 *
-	 * MassGARController creates individual reassessments (Talk:Article/GA1), so the delisting code still needs to support them. The rest of GARCloser only supports community reassessments.
-	 */
-	async delistAPI( reassessmentPageTitle, editSummarySuffix, editThrottleInSeconds, message, wg, cu ) {
-		this.apiMode = true;
-		this.editThrottleInSeconds = editThrottleInSeconds;
-		this.editSummarySuffix = ` - ${ editSummarySuffix }`;
-		this.garPageTitle = reassessmentPageTitle;
-		this.message = message;
-		this.wg = wg;
-		this.cu = cu;
-
-		this.parentArticle = this.getIndividualReassessmentParentArticle( this.garPageTitle );
-		this.talkPageTitle = `Talk:${ this.parentArticle }`;
-		this.scriptLogTitle = 'User:Novem Linguae/Scripts/GANReviewTool/GARLog';
-
-		await this.clickDelist();
 	}
 
 	async getRevisionIDOfNewestRevision( pageTitle ) {
@@ -202,7 +171,7 @@ export class GARCloserController {
 	async processKeepForGARPage() {
 		this.pushStatus( 'Place {{atop}} on GAR page. Replace {{GAR/current}} if present.' );
 		let wikicode = await this.getWikicode( this.garPageTitle );
-		wikicode = this.wg.processKeepForGARPage( wikicode, this.message, this.isCommunityAssessment() );
+		wikicode = this.wg.processKeepForGARPage( wikicode, this.message );
 		this.garPageRevisionID = await this.makeEdit( this.garPageTitle, this.editSummary, wikicode );
 		if ( this.garPageRevisionID === undefined ) {
 			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
@@ -212,7 +181,7 @@ export class GARCloserController {
 	async processDelistForGARPage() {
 		this.pushStatus( 'Place {{atop}} on GAR page' );
 		let wikicode = await this.getWikicode( this.garPageTitle );
-		wikicode = this.wg.processDelistForGARPage( wikicode, this.message, this.isCommunityAssessment() );
+		wikicode = this.wg.processDelistForGARPage( wikicode, this.message );
 		this.garPageRevisionID = await this.makeEdit( this.garPageTitle, this.editSummary, wikicode );
 		if ( this.garPageRevisionID === undefined ) {
 			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
@@ -228,13 +197,6 @@ export class GARCloserController {
 		if ( this.talkRevisionID === undefined ) {
 			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
 		}
-	}
-
-	isCommunityAssessment() {
-		if ( this.garPageTitle.startsWith( 'Wikipedia:Good article reassessment/' ) ) {
-			return true;
-		}
-		return false;
 	}
 
 	async makeCommunityAssessmentLogEntry() {
@@ -417,13 +379,9 @@ export class GARCloserController {
 	 */
 	confirmGARAndGetArticleName() {
 		// Example: Wikipedia:Good article reassessment/Cambodia women's national football team/2
-		if ( this.isCommunityAssessment() ) {
+		if ( this.garPageTitle.startsWith( 'Wikipedia:Good article reassessment/' ) ) {
 			return this.getCommunityReassessmentParentArticle( this.garPageTitle );
 		}
-	}
-
-	getIndividualReassessmentParentArticle( title ) {
-		return title.match( /Talk:(.*)\/GA/ )[ 1 ];
 	}
 
 	getCommunityReassessmentParentArticle( title ) {
@@ -454,11 +412,6 @@ export class GARCloserController {
 	}
 
 	async makeEdit( title, editSummary, wikicode ) {
-		if ( this.apiMode ) {
-			// API etiquette. 10 second delay between edits.
-			await this.delay( this.editThrottleInSeconds );
-		}
-
 		const api = new mw.Api();
 		const params = {
 			action: 'edit',
@@ -486,11 +439,6 @@ export class GARCloserController {
 	 * @private
 	 */
 	async appendToPage( title, editSummary, wikicodeToAppend ) {
-		if ( this.apiMode ) {
-			// API etiquette. 10 second delay between edits.
-			await this.delay( this.editThrottleInSeconds );
-		}
-
 		const api = new mw.Api();
 		const params = {
 			action: 'edit',
@@ -529,13 +477,8 @@ export class GARCloserController {
 	}
 
 	pushStatus( statusToAdd, cssClass ) {
-		if ( this.apiMode ) {
-			$( '#MassGARTool-Status' ).show();
-			this.cu.appendStatus( $( '#MassGARTool-Status > p' ), `${ this.parentArticle }: ${ statusToAdd }`, cssClass );
-		} else {
-			$( '#GARCloserTool-Status' ).show();
-			this.cu.appendStatus( $( '#GARCloserTool-Status > p' ), statusToAdd, cssClass );
-		}
+		$( '#GARCloserTool-Status' ).show();
+		this.cu.appendStatus( $( '#GARCloserTool-Status > p' ), statusToAdd, cssClass );
 	}
 
 	shouldRunOnThisPageQuickChecks() {
@@ -562,12 +505,5 @@ export class GARCloserController {
 		}
 
 		return true;
-	}
-
-	async delay( seconds ) {
-		const milliseconds = seconds * 1000;
-		return new Promise( ( res ) => {
-			setTimeout( res, milliseconds );
-		} );
 	}
 }
