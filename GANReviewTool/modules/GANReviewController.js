@@ -14,8 +14,7 @@ export class GANReviewController {
 		this.hg = hg;
 		this.cu = cu;
 
-		this.ganReviewPageTitle = mw.config.get( 'wgPageName' ); // includes namespace, underscores instead of spaces
-		this.ganReviewPageTitle = this.ganReviewPageTitle.replace( /_/g, ' ' ); // underscores to spaces. prevents some bugs later
+		this.ganReviewPageTitle = this.cu.getCurrentPageTitle();
 
 		if ( !this.shouldRunOnThisPageQuickChecks( this.ganReviewPageTitle ) ) {
 			return;
@@ -92,23 +91,23 @@ export class GANReviewController {
 
 	async processOnHoldForTalkPage() {
 		this.pushStatus( 'Marking article talk page status as "on hold"' );
-		let talkWikicode = await this.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
+		let talkWikicode = await this.cu.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
 		talkWikicode = this.wg.getOnHoldWikicodeForTalkPage( talkWikicode );
-		this.talkRevisionID = await this.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
+		this.talkRevisionID = await this.cu.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
 	}
 
 	async processAskSecondOpinionForTalkPage() {
 		this.pushStatus( 'Marking article talk page status as "asking for a second opinion"' );
-		let talkWikicode = await this.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
+		let talkWikicode = await this.cu.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
 		talkWikicode = this.wg.getAskSecondOpinionWikicodeForTalkPage( talkWikicode );
-		this.talkRevisionID = await this.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
+		this.talkRevisionID = await this.cu.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
 	}
 
 	async processAnswerSecondOpinionForTalkPage() {
 		this.pushStatus( 'Marking article talk page status as "answered second opinion request (onreview)"' );
-		let talkWikicode = await this.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
+		let talkWikicode = await this.cu.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
 		talkWikicode = this.wg.getAnswerSecondOpinionWikicodeForTalkPage( talkWikicode );
-		this.talkRevisionID = await this.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
+		this.talkRevisionID = await this.cu.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
 	}
 
 	/**
@@ -156,38 +155,38 @@ export class GANReviewController {
 
 	async processFailForGANPage() {
 		this.pushStatus( 'Placing {{atop}} and {{abot}} on GA review page.' );
-		let reviewWikicode = await this.getWikicode( this.ganReviewPageTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
+		let reviewWikicode = await this.cu.getWikicode( this.ganReviewPageTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
 		reviewWikicode = this.wg.getFailWikicodeForGANPage( reviewWikicode );
-		this.reviewRevisionID = await this.makeEdit( this.reviewTitle, this.editSummary, reviewWikicode );
+		this.reviewRevisionID = await this.cu.makeEdit( this.reviewTitle, this.editSummary, reviewWikicode );
 	}
 
 	async processFailForTalkPage() {
 		this.pushStatus( 'Deleting {{GA nominee}} from article talk page.' );
 		this.pushStatus( 'Adding {{FailedGA}} or {{Article history}} to article talk page.' );
-		let talkWikicode = await this.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
+		let talkWikicode = await this.cu.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
 		let oldid;
 		try {
-			oldid = await this.getRevisionIDOfNewestRevision( this.gaTitle );
+			oldid = await this.cu.getRevisionIDOfNewestRevision( this.gaTitle );
 		} catch ( err ) {
 			throw new Error( 'Unable to get main article\'s newest revision ID for placement in the |oldid= parameter of the talk page template. Is the main article created yet? Details: ' + err );
 		}
 		talkWikicode = this.wg.getFailWikicodeForTalkPage( talkWikicode, this.reviewTitle, oldid );
-		this.talkRevisionID = await this.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
+		this.talkRevisionID = await this.cu.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
 	}
 
 	async processPassForTalkPage() {
 		this.pushStatus( 'Deleting {{GA nominee}} from article talk page.' );
 		this.pushStatus( 'Adding {{GA}} or {{Article history}} to article talk page.' );
 		this.pushStatus( 'Changing WikiProject template class parameters to GA on article talk page.' );
-		let talkWikicode = await this.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
+		let talkWikicode = await this.cu.getWikicode( this.gaTalkTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
 		let oldid;
 		try {
-			oldid = await this.getRevisionIDOfNewestRevision( this.gaTitle );
+			oldid = await this.cu.getRevisionIDOfNewestRevision( this.gaTitle );
 		} catch ( err ) {
 			throw new Error( 'Unable to get main article\'s newest revision ID for placement in the |oldid= parameter of the talk page template. Is the main article created yet? Details: ' + err );
 		}
 		talkWikicode = this.wg.getPassWikicodeForTalkPage( talkWikicode, this.reviewTitle, this.gaSubpageShortTitle, oldid );
-		this.talkRevisionID = await this.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
+		this.talkRevisionID = await this.cu.makeEdit( this.gaTalkTitle, this.editSummary, talkWikicode );
 	}
 
 	async processPassForGASubPage() {
@@ -197,37 +196,21 @@ export class GANReviewController {
 
 		let gaSubpageWikicode;
 		try {
-			gaSubpageWikicode = await this.getWikicode( gaSubpageLongTitle );
+			gaSubpageWikicode = await this.cu.getWikicode( gaSubpageLongTitle );
 		} catch ( err ) {
 			throw new Error( 'Error getting GA subpage wikicode. Is this GA subpage created yet? Details: ' + err );
 		}
 
 		gaSubpageWikicode = this.wg.getPassWikicodeForGAListPage( this.detailedTopic, gaSubpageWikicode, this.gaTitle, gaDisplayTitle );
 		const gaSubPageEditSummary = this.getGASubPageEditSummary( this.editSummary, this.detailedTopic );
-		this.gaRevisionID = await this.makeEdit( gaSubpageLongTitle, gaSubPageEditSummary, gaSubpageWikicode );
+		this.gaRevisionID = await this.cu.makeEdit( gaSubpageLongTitle, gaSubPageEditSummary, gaSubpageWikicode );
 	}
 
 	async processPassForGANPage() {
 		this.pushStatus( 'Placing {{atop}} and {{abot}} on GA review page.' );
-		let reviewWikicode = await this.getWikicode( this.ganReviewPageTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
+		let reviewWikicode = await this.cu.getWikicode( this.ganReviewPageTitle ); // get this wikicode again, in case it changed between page load and "submit" button click
 		reviewWikicode = this.wg.getPassWikicodeForGANPage( reviewWikicode );
-		this.reviewRevisionID = await this.makeEdit( this.reviewTitle, this.editSummary, reviewWikicode );
-	}
-
-	async getRevisionIDOfNewestRevision( pageTitle ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'query',
-			format: 'json',
-			prop: 'revisions',
-			titles: pageTitle,
-			formatversion: '2',
-			rvlimit: '1',
-			rvdir: 'older'
-		};
-		const result = await this.cu.retryApiRequest( () => api.post( params ) );
-		const revisionID = result.query.pages[ 0 ].revisions[ 0 ].revid;
-		return revisionID;
+		this.reviewRevisionID = await this.cu.makeEdit( this.reviewTitle, this.editSummary, reviewWikicode );
 	}
 
 	readFormAndSetVariables() {
@@ -268,7 +251,7 @@ export class GANReviewController {
 
 	async displayForm() {
 		// split this query in two, to avoid the 12MB limit
-		const obj1 = await this.getWikicodeForMultiplePages( [
+		const obj1 = await this.cu.getWikicodeForMultiplePages( [
 			'Wikipedia:Good articles/Agriculture, food and drink',
 			'Wikipedia:Good articles/Art and architecture',
 			'Wikipedia:Good articles/Engineering and technology',
@@ -278,7 +261,7 @@ export class GANReviewController {
 			'Wikipedia:Good articles/Mathematics'
 		] );
 
-		const obj2 = await this.getWikicodeForMultiplePages( [
+		const obj2 = await this.cu.getWikicodeForMultiplePages( [
 			'Wikipedia:Good articles/Media and drama',
 			'Wikipedia:Good articles/Music',
 			'Wikipedia:Good articles/Natural sciences',
@@ -305,15 +288,14 @@ export class GANReviewController {
 
 	async shouldRunOnThisPageSlowChecks() {
 		// only run if this review hasn't already been closed. check for {{atop}}
-		const reviewWikicode = await this.getWikicode( this.ganReviewPageTitle );
-		if ( reviewWikicode.match( /\{\{atop/i ) ) {
+		if ( await this.cu.hasATOP( this.ganReviewPageTitle ) ) {
 			return false;
 		}
 
 		// only run if talk page has {{GA nominee}}
 		this.gaTitle = this.getGATitle( this.ganReviewPageTitle );
 		this.gaTalkTitle = this.getGATalkTitle( this.gaTitle );
-		const talkWikicode = await this.getWikicode( this.gaTalkTitle );
+		const talkWikicode = await this.cu.getWikicode( this.gaTalkTitle );
 		if ( !talkWikicode.match( /\{\{GA nominee/i ) ) {
 			return false;
 		}
@@ -326,117 +308,7 @@ export class GANReviewController {
 		this.pushStatus( 'Adding to log' );
 		const username = mw.config.get( 'wgUserName' );
 		const textToAppend = this.wg.getLogMessageToAppend( username, this.action, this.reviewTitle, this.reviewRevisionID, this.talkRevisionID, this.gaRevisionID, this.error );
-		await this.appendToPage( 'User:Novem Linguae/Scripts/GANReviewTool/GANReviewLog', this.editSummary, textToAppend );
-	}
-
-	async getWikicode( title ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'parse',
-			page: title,
-			prop: 'wikitext',
-			format: 'json'
-		};
-		const result = await this.cu.retryApiRequest( () => api.post( params ) );
-		if ( result.error ) {
-			return '';
-		}
-		const wikicode = result.parse.wikitext[ '*' ];
-		return wikicode;
-	}
-
-	/**
-	 * @param {Array} listOfTitles
-	 * @return {Promise<Object>} {'Page title': 'Page wikicode', 'Page title2': 'Page wikicode2'} Maximum 12MB of result wikicode. Will cut off after that.
-	 */
-	async getWikicodeForMultiplePages( listOfTitles ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'query',
-			format: 'json',
-			prop: 'revisions',
-			titles: listOfTitles.join( '|' ),
-			formatversion: '2',
-			rvprop: 'content'
-		};
-		const result = await this.cu.retryApiRequest( () => api.post( params ) );
-		if ( result.error ) {
-			return '';
-		}
-		const simplified = this.simplifyQueryRevisionsObject( result );
-
-		return simplified;
-	}
-
-	/**
-	 * convert from the complex format returned by API action=query&prop=revisions, to
-	 * {'Page title': 'Page wikicode', 'Page title2': 'Page wikicode2'}
-	 */
-	simplifyQueryRevisionsObject( queryRevisionsObject ) {
-		const pages = queryRevisionsObject.query.pages;
-		let newFormat = {};
-		for ( const page of pages ) {
-			if ( page.missing ) {
-				continue;
-			} // on testwiki, these pages may not be created yet. just skip em
-			const key = page.title;
-			const value = page.revisions[ 0 ].content;
-			newFormat[ key ] = value;
-		}
-		newFormat = this.alphabetizeObjectByKeys( newFormat );
-		return newFormat;
-	}
-
-	/**
-	 * @copyright Mathias Bynens, CC BY-SA 4.0, https://stackoverflow.com/a/31102605/3480193
-	 */
-	alphabetizeObjectByKeys( unordered ) {
-		return Object.keys( unordered ).sort().reduce(
-			( obj, key ) => {
-				obj[ key ] = unordered[ key ];
-				return obj;
-			},
-			{}
-		);
-	}
-
-	async makeEdit( title, editSummary, wikicode ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'edit',
-			format: 'json',
-			title: title,
-			text: wikicode,
-			summary: editSummary
-		};
-		let attempts = 0;
-		const result = await this.cu.retryApiRequest( () => {
-			attempts++;
-			return api.postWithToken( 'csrf', params );
-		} );
-		if ( result.edit.newrevid === undefined && attempts > 1 ) {
-			// Null edit. An earlier attempt was saved, but its response got lost.
-			return await this.getRevisionIDOfNewestRevision( title );
-		}
-		const revisionID = result.edit.newrevid;
-		return revisionID;
-	}
-
-	/**
-	 * Lets you append without getting the Wikicode first. Saves an API query.
-	 */
-	async appendToPage( title, editSummary, wikicodeToAppend ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'edit',
-			format: 'json',
-			title: title,
-			appendtext: wikicodeToAppend,
-			summary: editSummary
-		};
-		const result = await api.postWithToken( 'csrf', params );
-		const revisionID = result.edit.newrevid;
-		return revisionID;
+		await this.cu.appendToPage( 'User:Novem Linguae/Scripts/GANReviewTool/GANReviewLog', this.editSummary, textToAppend );
 	}
 
 	pushStatus( statusToAdd, cssClass ) {
@@ -444,20 +316,7 @@ export class GANReviewController {
 	}
 
 	shouldRunOnThisPageQuickChecks( title ) {
-		// don't run when not viewing articles
-		const action = mw.config.get( 'wgAction' );
-		if ( action !== 'view' ) {
-			return false;
-		}
-
-		// don't run when viewing diffs
-		const isDiff = mw.config.get( 'wgDiffNewId' );
-		if ( isDiff ) {
-			return false;
-		}
-
-		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
-		if ( isDeletedPage ) {
+		if ( !this.cu.isViewingPage() ) {
 			return false;
 		}
 

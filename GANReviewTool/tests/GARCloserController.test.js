@@ -34,8 +34,8 @@ describe( 'execute( wg, hg, cu )', () => {
 		const elements = { '#GARCloser-TalkPageLink': link, '#GARCloser-GARLinkWikicode': wikicode };
 		global.$ = ( selector ) => elements[ selector ] || { prepend, on: jest.fn() };
 		controller.getCreationTimestamp = jest.fn().mockResolvedValue( '2026-11-11T17:27:00Z' );
-		controller.getWikicode = async ( page ) => page === 'Talk:Abc def' ? talkPage : garPage;
-		await controller.execute( new GARCloserWikicodeGenerator(), hg, new ControllerUtils() );
+		controller.cu.getWikicode = async ( page ) => page === 'Talk:Abc def' ? talkPage : garPage;
+		await controller.execute( new GARCloserWikicodeGenerator(), hg, controller.cu );
 	}
 
 	afterEach( () => {
@@ -164,8 +164,8 @@ describe( 'clickDelist()', () => {
 		controller.parentArticle = 'Abc';
 		controller.pushStatus = jest.fn();
 		controller.makeScriptLogEntry = jest.fn();
-		controller.getRevisionIDOfNewestRevision = jest.fn().mockResolvedValue( 1 );
-		controller.makeEdit = jest.fn().mockResolvedValue( 2 );
+		controller.cu.getRevisionIDOfNewestRevision = jest.fn().mockResolvedValue( 1 );
+		controller.cu.makeEdit = jest.fn().mockResolvedValue( 2 );
 	} );
 
 	afterEach( () => {
@@ -175,21 +175,21 @@ describe( 'clickDelist()', () => {
 	} );
 
 	it( 'Should not edit any pages if the topic is not recognized', async () => {
-		controller.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=InvalidTopic}}' );
+		controller.cu.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=InvalidTopic}}' );
 		controller.getGAListTitleFromTopic = jest.fn().mockResolvedValue( undefined );
 		await controller.clickDelist();
 		expect( controller.pushStatus ).toHaveBeenLastCalledWith( expect.stringContaining( 'Unable to determine WP:GA subpage' ), 'GARCloserTool-ErrorNotice' );
-		expect( controller.makeEdit ).not.toHaveBeenCalled();
+		expect( controller.cu.makeEdit ).not.toHaveBeenCalled();
 		expect( controller.makeCommunityAssessmentLogEntry ).not.toHaveBeenCalled();
 		expect( global.location.reload ).not.toHaveBeenCalled();
 	} );
 
 	it( 'Should edit the WP:GA subpage if the topic is recognized', async () => {
-		controller.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=Football}}' );
+		controller.cu.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=Football}}' );
 		controller.getGAListTitleFromTopic = jest.fn().mockResolvedValue( 'Wikipedia:Good articles/Sports and recreation' );
 		await controller.clickDelist();
 		expect( controller.getGAListTitleFromTopic ).toHaveBeenCalledWith( 'Football' );
-		expect( controller.makeEdit.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [
+		expect( controller.cu.makeEdit.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [
 			'Wikipedia:Good article reassessment/Abc/1',
 			'Talk:Abc',
 			'Abc',
@@ -206,12 +206,12 @@ describe( 'processDelistForGAList()', () => {
 		controller.pushStatus = jest.fn();
 		controller.parentArticle = 'National Rally';
 		controller.gaListTitle = 'Wikipedia:Good articles/Social sciences and society';
-		controller.getWikicode = jest.fn()
+		controller.cu.getWikicode = jest.fn()
 			.mockResolvedValueOnce( '[[National Rally]]\n[[University of Miami]]\n[[Zebra]]\n' )
 			.mockResolvedValueOnce( '[[National Rally]]\n[[Zebra]]\n' );
-		controller.makeEdit = jest.fn().mockRejectedValueOnce( 'editconflict' ).mockResolvedValue( 123 );
+		controller.cu.makeEdit = jest.fn().mockRejectedValueOnce( 'editconflict' ).mockResolvedValue( 123 );
 		await controller.cu.retryOnEditConflict( () => controller.processDelistForGAList() );
-		expect( controller.makeEdit.mock.calls[ 1 ][ 2 ] ).toBe( '[[Zebra]]\n' );
+		expect( controller.cu.makeEdit.mock.calls[ 1 ][ 2 ] ).toBe( '[[Zebra]]\n' );
 		expect( controller.gaListRevisionID ).toBe( 123 );
 	} );
 } );

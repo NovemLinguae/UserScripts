@@ -16,10 +16,9 @@ export class GARCloserController {
 		this.scriptLogTitle = 'User:Novem Linguae/Scripts/GANReviewTool/GARLog';
 		this.editSummarySuffix = ' ([[User:Novem Linguae/Scripts/GANReviewTool|GANReviewTool]])';
 
-		this.garPageTitle = mw.config.get( 'wgPageName' ); // includes namespace, underscores instead of spaces
-		this.garPageTitle = this.garPageTitle.replace( /_/g, ' ' ); // underscores to spaces. prevents some bugs later
+		this.garPageTitle = this.cu.getCurrentPageTitle();
 
-		if ( !this.shouldRunOnThisPageQuickChecks() ) {
+		if ( !this.cu.isViewingPage() ) {
 			return;
 		}
 
@@ -29,7 +28,7 @@ export class GARCloserController {
 		}
 		this.talkPageTitle = `Talk:${ this.parentArticle }`;
 
-		const hasATOP = await this.hasATOP( this.garPageTitle );
+		const hasATOP = await this.cu.hasATOP( this.garPageTitle );
 		if ( hasATOP ) {
 			return;
 		}
@@ -114,25 +113,6 @@ export class GARCloserController {
 		}
 	}
 
-	async getRevisionIDOfNewestRevision( pageTitle ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'query',
-			format: 'json',
-			prop: 'revisions',
-			titles: pageTitle,
-			formatversion: '2',
-			rvlimit: '1',
-			rvdir: 'older'
-		};
-		const result = await this.cu.retryApiRequest( () => api.post( params ) );
-		if ( result.query.pages[ 0 ].missing ) {
-			throw new Error( 'getRevisionIDOfNewestRevision: Page appears to have zero revisions' );
-		}
-		const revisionID = result.query.pages[ 0 ].revisions[ 0 ].revid;
-		return revisionID;
-	}
-
 	/**
 	 * @return {Promise<string>} When the page's first revision was saved. Example: "2026-11-11T17:27:00Z"
 	 */
@@ -153,14 +133,8 @@ export class GARCloserController {
 	}
 
 	async hasGARLinkTemplate( title ) {
-		const wikicode = await this.getWikicode( title );
+		const wikicode = await this.cu.getWikicode( title );
 		return Boolean( wikicode.match( /\{\{GAR\/link/i ) );
-	}
-
-	async hasATOP( title ) {
-		const wikicode = await this.getWikicode( title );
-		return Boolean( wikicode.match( /\{\{Atop/i ) );
-		// TODO: don't match a small ATOP, must be ATOP of entire talk page
 	}
 
 	deactivateBothButtons() {
@@ -170,33 +144,24 @@ export class GARCloserController {
 
 	async processKeepForGARPage() {
 		this.pushStatus( 'Place {{atop}} on GAR page. Replace {{GAR/current}} if present.' );
-		let wikicode = await this.getWikicode( this.garPageTitle );
+		let wikicode = await this.cu.getWikicode( this.garPageTitle );
 		wikicode = this.wg.processKeepForGARPage( wikicode, this.message );
-		this.garPageRevisionID = await this.makeEdit( this.garPageTitle, this.editSummary, wikicode );
-		if ( this.garPageRevisionID === undefined ) {
-			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
-		}
+		this.garPageRevisionID = await this.cu.makeEditAndRequireChange( this.garPageTitle, this.editSummary, wikicode );
 	}
 
 	async processDelistForGARPage() {
 		this.pushStatus( 'Place {{atop}} on GAR page' );
-		let wikicode = await this.getWikicode( this.garPageTitle );
+		let wikicode = await this.cu.getWikicode( this.garPageTitle );
 		wikicode = this.wg.processDelistForGARPage( wikicode, this.message );
-		this.garPageRevisionID = await this.makeEdit( this.garPageTitle, this.editSummary, wikicode );
-		if ( this.garPageRevisionID === undefined ) {
-			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
-		}
+		this.garPageRevisionID = await this.cu.makeEditAndRequireChange( this.garPageTitle, this.editSummary, wikicode );
 	}
 
 	async processKeepForTalkPage() {
 		this.pushStatus( 'Remove {{GAR/link}} from talk page, and update {{Article history}}' );
-		let wikicode = await this.getWikicode( this.talkPageTitle );
-		const oldid = await this.getRevisionIDOfNewestRevision( this.parentArticle );
+		let wikicode = await this.cu.getWikicode( this.talkPageTitle );
+		const oldid = await this.cu.getRevisionIDOfNewestRevision( this.parentArticle );
 		wikicode = this.wg.processKeepForTalkPage( wikicode, this.garPageTitle, this.talkPageTitle, oldid );
-		this.talkRevisionID = await this.makeEdit( this.talkPageTitle, this.editSummary, wikicode );
-		if ( this.talkRevisionID === undefined ) {
-			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
-		}
+		this.talkRevisionID = await this.cu.makeEditAndRequireChange( this.talkPageTitle, this.editSummary, wikicode );
 	}
 
 	async makeCommunityAssessmentLogEntry() {
@@ -207,7 +172,7 @@ export class GARCloserController {
 		// TODO: handle no existing log pages at all
 
 		// count # of entries in newest GAR community assessment log (the "archive")
-		let archiveOldWikicode = await this.getWikicode( this.archiveTitle );
+		let archiveOldWikicode = await this.cu.getWikicode( this.archiveTitle );
 		const garTemplateCount = this.countGARTemplates( archiveOldWikicode );
 
 		// do we need to start a new archive page?
@@ -227,10 +192,7 @@ export class GARCloserController {
 			isNewArchive,
 			this.archiveTitle
 		);
-		this.garLogRevisionID = await this.makeEdit( this.archiveTitle, this.editSummary, archiveNewWikicode );
-		if ( this.garLogRevisionID === undefined ) {
-			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
-		}
+		this.garLogRevisionID = await this.cu.makeEditAndRequireChange( this.archiveTitle, this.editSummary, archiveNewWikicode );
 	}
 
 	async makeSureCategoryPageHasWikitext() {
@@ -248,18 +210,15 @@ export class GARCloserController {
 
 [[Category:Wikipedia good article reassessment]]
 `;
-			this.categoryRevisionID = await this.makeEdit( categoryTitle, this.editSummary, newWikicode );
+			this.categoryRevisionID = await this.cu.makeEdit( categoryTitle, this.editSummary, newWikicode );
 		}
 	}
 
 	async incrementGARArchiveTemplate( archiveTitle ) {
 		this.pushStatus( 'Update count at Template:GARarchive' );
-		const wikicode = await this.getWikicode( 'Template:GARarchive' );
+		const wikicode = await this.cu.getWikicode( 'Template:GARarchive' );
 		const newTemplateWikicode = this.wg.setGARArchiveTemplate( archiveTitle, wikicode );
-		this.garArchiveTemplateRevisionID = await this.makeEdit( 'Template:GARarchive', this.editSummary, newTemplateWikicode );
-		if ( this.garArchiveTemplateRevisionID === undefined ) {
-			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
-		}
+		this.garArchiveTemplateRevisionID = await this.cu.makeEditAndRequireChange( 'Template:GARarchive', this.editSummary, newTemplateWikicode );
 	}
 
 	/**
@@ -306,12 +265,12 @@ export class GARCloserController {
 			this.error,
 			this.categoryRevisionID
 		);
-		await this.appendToPage( this.scriptLogTitle, this.editSummary, wikicode );
+		await this.cu.appendToPage( this.scriptLogTitle, this.editSummary, wikicode );
 	}
 
 	async determineGAListTitle() {
 		this.pushStatus( 'Determine which list of good articles the article is in' );
-		const wikicode = await this.getWikicode( this.talkPageTitle );
+		const wikicode = await this.cu.getWikicode( this.talkPageTitle );
 		const topic = this.wg.getTopicFromTalkPageWikicode( wikicode );
 		this.gaListTitle = await this.getGAListTitleFromTopic( topic );
 		if ( !this.gaListTitle ) {
@@ -345,30 +304,27 @@ export class GARCloserController {
 
 	async processDelistForTalkPage() {
 		this.pushStatus( 'Remove {{GAR/link}} from talk page, update {{Article history}}, remove |class=GA' );
-		let wikicode = await this.getWikicode( this.talkPageTitle );
+		let wikicode = await this.cu.getWikicode( this.talkPageTitle );
 
-		const oldid = await this.getRevisionIDOfNewestRevision( this.parentArticle );
+		const oldid = await this.cu.getRevisionIDOfNewestRevision( this.parentArticle );
 		wikicode = this.wg.processDelistForTalkPage( wikicode, this.garPageTitle, this.talkPageTitle, oldid );
-		this.talkRevisionID = await this.makeEdit( this.talkPageTitle, this.editSummary, wikicode );
-		if ( this.talkRevisionID === undefined ) {
-			throw new Error( 'Generated wikicode and page wikicode were identical, resulting in a null edit.' );
-		}
+		this.talkRevisionID = await this.cu.makeEditAndRequireChange( this.talkPageTitle, this.editSummary, wikicode );
 	}
 
 	async processDelistForArticle() {
 		this.pushStatus( 'Remove {{Good article}} from article' );
-		let wikicode = await this.getWikicode( this.parentArticle );
+		let wikicode = await this.cu.getWikicode( this.parentArticle );
 		wikicode = this.wg.processDelistForArticle( wikicode );
-		this.articleRevisionID = await this.makeEdit( this.parentArticle, this.editSummary, wikicode );
+		this.articleRevisionID = await this.cu.makeEdit( this.parentArticle, this.editSummary, wikicode );
 		// If we can't remove {{Good article}}, don't throw an error like in the other code paths, just continue. There are cases where this is desirable. For example, maybe the GA got merged and redirected, so the {{Good article}} template itself is no longer present.
 	}
 
 	async processDelistForGAList() {
 		this.pushStatus( 'Remove article from list of good articles' );
 
-		let wikicode = await this.getWikicode( this.gaListTitle );
+		let wikicode = await this.cu.getWikicode( this.gaListTitle );
 		wikicode = this.wg.processDelistForGAList( wikicode, this.parentArticle );
-		this.gaListRevisionID = await this.makeEdit( this.gaListTitle, this.editSummary, wikicode );
+		this.gaListRevisionID = await this.cu.makeEdit( this.gaListTitle, this.editSummary, wikicode );
 		// Don't throw an error if we can't find the link to delete. Probably means it was already deleted.
 	}
 
@@ -388,68 +344,14 @@ export class GARCloserController {
 		return title.match( /Wikipedia:Good article reassessment\/(.*)\/\d/ )[ 1 ];
 	}
 
-	async getWikicode( title ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'parse',
-			page: title,
-			prop: 'wikitext',
-			format: 'json'
-		};
-		const result = await this.cu.retryApiRequest( () => api.post( params ) );
-		const wikicode = result.parse.wikitext[ '*' ];
-		return wikicode;
-	}
-
 	async getWikicodeAndDoNotThrowError( title ) {
 		try {
-			return await this.getWikicode( title );
+			return await this.cu.getWikicode( title );
 		} catch ( err ) {
 			// Catch error and do nothing
 		}
 
 		return '';
-	}
-
-	async makeEdit( title, editSummary, wikicode ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'edit',
-			format: 'json',
-			title: title,
-			text: wikicode,
-			summary: editSummary
-		};
-		let attempts = 0;
-		const result = await this.cu.retryApiRequest( () => {
-			attempts++;
-			return api.postWithToken( 'csrf', params );
-		} );
-		if ( result.edit.newrevid === undefined && attempts > 1 ) {
-			// Null edit. An earlier attempt was saved, but its response got lost.
-			return await this.getRevisionIDOfNewestRevision( title );
-		}
-		const revisionID = result.edit.newrevid;
-		return revisionID;
-	}
-
-	/**
-	 * Lets you append without getting the Wikicode first. Saves an API query.
-	 *
-	 * @private
-	 */
-	async appendToPage( title, editSummary, wikicodeToAppend ) {
-		const api = new mw.Api();
-		const params = {
-			action: 'edit',
-			format: 'json',
-			title: title,
-			appendtext: wikicodeToAppend,
-			summary: editSummary
-		};
-		const result = await api.postWithToken( 'csrf', params );
-		const revisionID = result.edit.newrevid;
-		return revisionID;
 	}
 
 	/**
@@ -479,31 +381,5 @@ export class GARCloserController {
 	pushStatus( statusToAdd, cssClass ) {
 		$( '#GARCloserTool-Status' ).show();
 		this.cu.appendStatus( $( '#GARCloserTool-Status > p' ), statusToAdd, cssClass );
-	}
-
-	shouldRunOnThisPageQuickChecks() {
-		// don't run when not viewing articles
-		const action = mw.config.get( 'wgAction' );
-		if ( action !== 'view' ) {
-			return false;
-		}
-
-		// don't run when viewing diffs
-		const isDiff = mw.config.get( 'wgDiffNewId' );
-		if ( isDiff ) {
-			return false;
-		}
-
-		const isDeletedPage = ( !mw.config.get( 'wgCurRevisionId' ) );
-		if ( isDeletedPage ) {
-			return false;
-		}
-
-		// always run in Novem's sandbox
-		if ( this.garPageTitle === 'User:Novem_Linguae/sandbox' ) {
-			return true;
-		}
-
-		return true;
 	}
 }

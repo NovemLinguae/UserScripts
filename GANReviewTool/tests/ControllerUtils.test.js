@@ -1,8 +1,6 @@
 /* global global */
 
 const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
-const { GANReviewController } = require( '../modules/GANReviewController.js' );
-const { GARCloserController } = require( '../modules/GARCloserController.js' );
 
 const NO_DELAY = [ 0, 0, 0 ];
 
@@ -90,18 +88,13 @@ describe( 'appendStatus( $statusArea, text, cssClass )', () => {
 	} );
 } );
 
-describe.each( [
-	[ 'GANReviewController', GANReviewController ],
-	[ 'GARCloserController', GARCloserController ]
-] )( '%s makeEdit( title, editSummary, wikicode )', ( name, Controller ) => {
-	let controller, api;
+describe( 'API methods', () => {
+	let api;
 	beforeEach( () => {
 		// don't actually wait between retries
 		jest.spyOn( global, 'setTimeout' ).mockImplementation( ( callback ) => callback() );
 		api = { post: jest.fn(), postWithToken: jest.fn() };
 		global.mw = { Api: jest.fn( () => api ) };
-		controller = new Controller();
-		controller.cu = cu;
 	} );
 
 	afterEach( () => {
@@ -109,17 +102,135 @@ describe.each( [
 		delete global.mw;
 	} );
 
-	test( 'Should return the newest revision ID if the edit was saved but the response got lost', async () => {
+	test( 'makeEdit() should return the newest revision ID if the edit was saved but the response got lost', async () => {
 		api.postWithToken
 			.mockReturnValueOnce( rejectLikeMwApi( 'http', { textStatus: 'error' } ) )
 			.mockResolvedValue( { edit: { result: 'Success', nochange: true } } );
 		api.post.mockResolvedValue( { query: { pages: [ { revisions: [ { revid: 123 } ] } ] } } );
-		await expect( controller.makeEdit( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBe( 123 );
+		await expect( cu.makeEdit( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBe( 123 );
 		expect( api.postWithToken ).toHaveBeenCalledTimes( 2 );
 	} );
 
-	test( 'Should return undefined for an ordinary null edit', async () => {
+	test( 'makeEdit() should return undefined for an ordinary null edit', async () => {
 		api.postWithToken.mockResolvedValue( { edit: { result: 'Success', nochange: true } } );
-		await expect( controller.makeEdit( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBeUndefined();
+		await expect( cu.makeEdit( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBeUndefined();
+	} );
+
+	test( 'makeEditAndRequireChange() should return the new revision ID', async () => {
+		api.postWithToken.mockResolvedValue( { edit: { result: 'Success', newrevid: 456 } } );
+		await expect( cu.makeEditAndRequireChange( 'Talk:Abc', 'summary', 'text' ) ).resolves.toBe( 456 );
+	} );
+
+	test( 'makeEditAndRequireChange() should throw an error for a null edit', async () => {
+		api.postWithToken.mockResolvedValue( { edit: { result: 'Success', nochange: true } } );
+		await expect( cu.makeEditAndRequireChange( 'Talk:Abc', 'summary', 'text' ) ).rejects.toThrow( 'null edit' );
+	} );
+
+	test( 'appendToPage() should not retry, because that could append the text twice', async () => {
+		api.postWithToken.mockReturnValue( Promise.reject( 'http' ) );
+		await expect( cu.appendToPage( 'Talk:Abc', 'summary', 'text' ) ).rejects.toBe( 'http' );
+		expect( api.postWithToken ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'getRevisionIDOfNewestRevision() should throw an error if the page does not exist', async () => {
+		api.post.mockResolvedValue( { query: { pages: [ { title: 'Abc', missing: true } ] } } );
+		await expect( cu.getRevisionIDOfNewestRevision( 'Abc' ) ).rejects.toThrow( 'zero revisions' );
+	} );
+
+	test.each( [
+		[ 'abc {{atop}} def', true ],
+		[ '{{Atopg}}', true ],
+		[ 'abc', false ]
+	] )( 'hasATOP() should check the page\'s wikicode: %s', async ( wikicode, expected ) => {
+		api.post.mockResolvedValue( { parse: { wikitext: { '*': wikicode } } } );
+		await expect( cu.hasATOP( 'Talk:Abc/GA1' ) ).resolves.toBe( expected );
+		expect( api.post ).toHaveBeenCalledWith( expect.objectContaining( { page: 'Talk:Abc/GA1' } ) );
+	} );
+} );
+
+describe( 'getCurrentPageTitle() and isViewingPage()', () => {
+	function setConfig( config ) {
+		config = { wgPageName: 'Talk:Abc_def_ghi/GA1', wgAction: 'view', wgCurRevisionId: 1, ...config };
+		global.mw = { config: { get: ( key ) => config[ key ] } };
+	}
+
+	afterEach( () => {
+		delete global.mw;
+	} );
+
+	test( 'getCurrentPageTitle() should replace all underscores with spaces', () => {
+		setConfig( {} );
+		expect( cu.getCurrentPageTitle() ).toBe( 'Talk:Abc def ghi/GA1' );
+	} );
+
+	test.each( [
+		[ 'viewing a page', {}, true ],
+		[ 'editing', { wgAction: 'edit' }, false ],
+		[ 'viewing a diff', { wgDiffNewId: 5 }, false ],
+		[ 'viewing a deleted page', { wgCurRevisionId: 0 }, false ]
+	] )( 'isViewingPage(): %s', ( description, config, expected ) => {
+		setConfig( config );
+		expect( cu.isViewingPage() ).toBe( expected );
+	} );
+} );
+
+describe( 'simplifyQueryRevisionsObject(queryRevisionsObject)', () => {
+	test( 'Normal', () => {
+		const queryRevisionsObject = {
+			batchcomplete: true,
+			warnings: {
+				main: {
+					warnings: 'Subscribe to the mediawiki-api-announce mailing list at <https://lists.wikimedia.org/postorius/lists/mediawiki-api-announce.lists.wikimedia.org/> for notice of API deprecations and breaking changes. Use [[Special:ApiFeatureUsage]] to see usage of deprecated features by your application.'
+				},
+				revisions: {
+					warnings: 'Because "rvslots" was not specified, a legacy format has been used for the output. This format is deprecated, and in the future the new format will always be used.'
+				}
+			},
+			query: {
+				normalized: [
+					{
+						fromencoded: false,
+						from: 'Main_page',
+						to: 'Main page'
+					},
+					{
+						fromencoded: false,
+						from: 'User:Novem_Linguae',
+						to: 'User:Novem Linguae'
+					}
+				],
+				pages: [
+					{
+						pageid: 217225,
+						ns: 0,
+						title: 'Main page',
+						revisions: [
+							{
+								contentformat: 'text/x-wiki',
+								contentmodel: 'wikitext',
+								content: '#REDIRECT [[Main Page]]\n\n\n{{Redirect shell |\n  {{R from other capitalisation}}\n}}\n[[Category:Main Page| ]]\n[[Category:Protected pages associated with Main Page articles]]'
+							}
+						]
+					},
+					{
+						pageid: 67192006,
+						ns: 2,
+						title: 'User:Novem Linguae',
+						revisions: [
+							{
+								contentformat: 'text/x-wiki',
+								contentmodel: 'wikitext',
+								content: '__NOTOC__'
+							}
+						]
+					}
+				]
+			}
+		};
+		const output = {
+			'Main page': '#REDIRECT [[Main Page]]\n\n\n{{Redirect shell |\n  {{R from other capitalisation}}\n}}\n[[Category:Main Page| ]]\n[[Category:Protected pages associated with Main Page articles]]',
+			'User:Novem Linguae': '__NOTOC__'
+		};
+		expect( cu.simplifyQueryRevisionsObject( queryRevisionsObject ) ).toStrictEqual( output );
 	} );
 } );
