@@ -1,5 +1,6 @@
 // import * as service from "../modules/GANReviewWikicodeGenerator.js";
 const { GANReviewWikicodeGenerator } = require( '../modules/GANReviewWikicodeGenerator.js' );
+const { WikicodeUtils } = require( '../modules/WikicodeUtils.js' );
 
 /* eslint-disable quotes */
 
@@ -9,7 +10,7 @@ const { GANReviewWikicodeGenerator } = require( '../modules/GANReviewWikicodeGen
 
 // npx jest --coverage for HTML code coverage report, in /coverage/lcov-report
 
-const wg = new GANReviewWikicodeGenerator();
+const wg = new GANReviewWikicodeGenerator( new WikicodeUtils() );
 
 // TODO: group each test into 3 paragraphs: given, when, then
 
@@ -1501,20 +1502,6 @@ describe( 'getTemplateParameter(wikicode, templateName, parameterName)', () => {
 	} );
 } );
 
-describe( 'regExEscape(string)', () => {
-	test( 'Nothing to escape', () => {
-		const string = 'Test Test';
-		const output = 'Test Test';
-		expect( wg.regExEscape( string ) ).toBe( output );
-	} );
-
-	test( 'Escape {', () => {
-		const string = 'Test{Test';
-		const output = 'Test\\{Test';
-		expect( wg.regExEscape( string ) ).toBe( output );
-	} );
-} );
-
 describe( 'addGATemplate(talkWikicode, topic, gaPageNumber)', () => {
 	test( 'Normal', () => {
 		const talkWikicode = 'Test Test';
@@ -1663,39 +1650,6 @@ describe( 'changeWikiProjectArticleClassToGA(talkWikicode)', () => {
 `{{WikiProject Anime and manga|class=GA|biography=yes|importance=low|listas=Amamiya, Sora}}
 {{Random template|class=DontChangeMe}}`;
 		expect( wg.changeWikiProjectArticleClassToGA( talkWikicode ) ).toBe( output );
-	} );
-} );
-
-describe( 'determineNextActionNumber(talkWikicode)', () => {
-	test( '1', () => {
-		const talkWikicode =
-`{{Article history
-|action1=FAC
-|action1date=14 January 2004
-|action1link=Wikipedia:Featured_article_candidates/Archived_nominations/Index/June_2003_to_January_2004#Bacteria
-|action1result=failed
-|action1oldid=47350127
-}}`;
-		const output = 2;
-		expect( wg.determineNextActionNumber( talkWikicode ) ).toBe( output );
-	} );
-
-	test( '2', () => {
-		const talkWikicode =
-`{{Article history
-|action1=FAC
-|action1date=14 January 2004
-|action1link=Wikipedia:Featured_article_candidates/Archived_nominations/Index/June_2003_to_January_2004#Bacteria
-|action1result=failed
-|action1oldid=47350127
-
-|action2=GAN
-|action2date=August 11 2006
-|action2result=listed
-|action2oldid=68920418
-}}`;
-		const output = 3;
-		expect( wg.determineNextActionNumber( talkWikicode ) ).toBe( output );
 	} );
 } );
 
@@ -1908,68 +1862,6 @@ describe( 'updateArticleHistory(talkWikicode, topic, nominationPageTitle, listed
 }}
 `;
 		expect( wg.updateArticleHistory( talkWikicode, topic, nominationPageTitle, listedOrFailed, oldid ) ).toBe( output );
-	} );
-} );
-
-describe( 'firstTemplateInsertCode(wikicode, templateNameRegExNoDelimiters, codeToInsert)', () => {
-	test( '{{Article history}}', () => {
-		const wikicode =
-`{{Article history
-|action1=FAC
-|action1date=14 January 2004
-|action1link=Wikipedia:Featured_article_candidates/Archived_nominations/Index/June_2003_to_January_2004#Bacteria
-|action1result=failed
-|action1oldid=47350127
-}}`;
-		const templateNameRegExNoDelimiters = 'Article ?history';
-		const codeToInsert =
-`|action2 = GAN
-|action2date = ~~~~~
-|action2link = Talk:Agriculture/GA2
-|action2result = listed
-|currentstatus = GA
-|topic = Natural Sciences`;
-		const output =
-`{{Article history
-|action1=FAC
-|action1date=14 January 2004
-|action1link=Wikipedia:Featured_article_candidates/Archived_nominations/Index/June_2003_to_January_2004#Bacteria
-|action1result=failed
-|action1oldid=47350127
-|action2 = GAN
-|action2date = ~~~~~
-|action2link = Talk:Agriculture/GA2
-|action2result = listed
-|currentstatus = GA
-|topic = Natural Sciences
-}}`;
-		expect( wg.firstTemplateInsertCode( wikicode, templateNameRegExNoDelimiters, codeToInsert ) ).toBe( output );
-	} );
-
-	test( 'should be case insensitive', () => {
-		const wikicode =
-`{{ArticleHistory
-|topic = Physics and astronomy
-}}
-`;
-		const templateNameRegExNoDelimiters = 'Article ?history';
-		const codeToInsert =
-`|action12 = GAN
-|action12date = ~~~~~
-|action12link = Talk:SpaceX Starship/GA1
-|action12result = failed
-|currentstatus = DGA`;
-		const output =
-`{{ArticleHistory
-|topic = Physics and astronomy
-|action12 = GAN
-|action12date = ~~~~~
-|action12link = Talk:SpaceX Starship/GA1
-|action12result = failed
-|currentstatus = DGA
-}}
-`;
-		expect( wg.firstTemplateInsertCode( wikicode, templateNameRegExNoDelimiters, codeToInsert ) ).toBe( output );
 	} );
 } );
 
@@ -2196,145 +2088,6 @@ describe( 'removeFormattingThatInterferesWithSort(str)', () => {
 		const str = '[[The Compleat Housewife|\'\'The Compleat Housewife\'\']]';
 		const output = 'Compleat Housewife';
 		expect( wg.removeFormattingThatInterferesWithSort( str ) ).toBe( output );
-	} );
-} );
-
-describe( 'firstTemplateGetParameterValue(wikicode, template, parameter)', () => {
-	test( 'param exists', () => {
-		const wikicode =
-`{{Article history
-|action1=AFD
-|action1date=6 June 2007
-|action1link=Wikipedia:Articles for deletion/Cow tipping
-|action1result=kept
-
-|action2=GAN
-|action2date=~~~~~
-|action2link=Talk:Cow tipping/GA1
-|action2result=listed
-|currentstatus=GA
-|topic=agriculture
-}}`;
-		const template = 'Article history';
-		const parameter = 'topic';
-		const output = 'agriculture';
-		expect( wg.firstTemplateGetParameterValue( wikicode, template, parameter ) ).toBe( output );
-	} );
-
-	test( 'param does not exist', () => {
-		const wikicode =
-`{{Article history
-|action1=AFD
-|action1date=6 June 2007
-|action1link=Wikipedia:Articles for deletion/Cow tipping
-|action1result=kept
-}}`;
-		const template = 'Article history';
-		const parameter = 'topic';
-		const output = null;
-		expect( wg.firstTemplateGetParameterValue( wikicode, template, parameter ) ).toBe( output );
-	} );
-
-	test( 'ignores templates wrapped in <nowiki>', () => {
-		const wikicode = '<nowiki>{{Article history|topic=test1}}</nowiki>{{Article history|topic=test2}}';
-		const template = 'Article history';
-		const parameter = 'topic';
-		const output = 'test2';
-		expect( wg.firstTemplateGetParameterValue( wikicode, template, parameter ) ).toBe( output );
-	} );
-
-	test( 'ignores {{{params}}}', () => {
-		const wikicode = '{{{Article history|topic=test1}}}{{Article history|topic=test2}}';
-		const template = 'Article history';
-		const parameter = 'topic';
-		const output = 'test2';
-		expect( wg.firstTemplateGetParameterValue( wikicode, template, parameter ) ).toBe( output );
-	} );
-
-	test( 'doesn\'t get confused by nested templates', () => {
-		const wikicode = '{{Article history|oldtopic={{Article history|topic=test1}}|topic=test2}}';
-		const template = 'Article history';
-		const parameter = 'topic';
-		const output = 'test2';
-		expect( wg.firstTemplateGetParameterValue( wikicode, template, parameter ) ).toBe( output );
-	} );
-} );
-
-describe( 'firstTemplateDeleteParameter(wikicode, template, parameter)', () => {
-	test( 'param exists', () => {
-		const wikicode =
-`{{Article history
-|action1=AFD
-|action1date=6 June 2007
-|action1link=Wikipedia:Articles for deletion/Cow tipping
-|action1result=kept
-
-|action2=GAN
-|action2date=~~~~~
-|action2link=Talk:Cow tipping/GA1
-|action2result=listed
-|currentstatus=GA
-|topic=agriculture
-}}`;
-		const template = 'Article history';
-		const parameter = 'topic';
-		const output =
-`{{Article history
-|action1=AFD
-|action1date=6 June 2007
-|action1link=Wikipedia:Articles for deletion/Cow tipping
-|action1result=kept
-
-|action2=GAN
-|action2date=~~~~~
-|action2link=Talk:Cow tipping/GA1
-|action2result=listed
-|currentstatus=GA
-}}`;
-		expect( wg.firstTemplateDeleteParameter( wikicode, template, parameter ) ).toBe( output );
-	} );
-
-	test( 'param does not exist', () => {
-		const wikicode =
-`{{Article history
-|action1=AFD
-|action1date=6 June 2007
-|action1link=Wikipedia:Articles for deletion/Cow tipping
-|action1result=kept
-}}`;
-		const template = 'Article history';
-		const parameter = 'topic';
-		const output =
-`{{Article history
-|action1=AFD
-|action1date=6 June 2007
-|action1link=Wikipedia:Articles for deletion/Cow tipping
-|action1result=kept
-}}`;
-		expect( wg.firstTemplateDeleteParameter( wikicode, template, parameter ) ).toBe( output );
-	} );
-
-	test( 'edge case', () => {
-		const wikicode =
-`{{Article history
-|action1=FAC
-|action1date=14 January 2004
-|action1link=Wikipedia:Featured_article_candidates/Archived_nominations/Index/June_2003_to_January_2004#Bacteria
-|action1result=failed
-|action1oldid=47350127
-|currentstatus=FFAC
-}}`;
-		const template = 'Article history';
-		const parameter = 'currentstatus';
-		const output =
-`{{Article history
-|action1=FAC
-|action1date=14 January 2004
-|action1link=Wikipedia:Featured_article_candidates/Archived_nominations/Index/June_2003_to_January_2004#Bacteria
-|action1result=failed
-|action1oldid=47350127
-}}`;
-		expect( wg.firstTemplateDeleteParameter( wikicode, template, parameter ) ).toBe( output );
 	} );
 } );
 

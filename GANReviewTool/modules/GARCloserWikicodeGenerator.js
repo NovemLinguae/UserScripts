@@ -1,12 +1,20 @@
 import { TemplateFinder } from './TemplateFinder.js';
+import { WikicodeUtils } from './WikicodeUtils.js';
 
 export class GARCloserWikicodeGenerator {
+	/**
+	 * @param {WikicodeUtils} wu
+	 */
+	constructor( wu ) {
+		this.wu = wu;
+	}
+
 	processKeepForGARPage( garPageWikicode, message ) {
 		return this.processGARPage( garPageWikicode, message, 'Kept.', 'green' );
 	}
 
 	processKeepForTalkPage( wikicode, garPageTitle, talkPageTitle, oldid ) {
-		wikicode = this.removeTemplate( 'GAR/link', wikicode );
+		wikicode = this.wu.removeTemplate( 'GAR/link', wikicode );
 		wikicode = this.convertGATemplateToArticleHistoryIfPresent( talkPageTitle, wikicode );
 		wikicode = this.updateArticleHistory( 'keep', wikicode, garPageTitle, oldid );
 		return wikicode;
@@ -65,36 +73,18 @@ __TOC__`;
 	makeScriptLogEntryToAppend( username, keepOrDelist, reviewTitle, garRevisionID, talkRevisionID, articleRevisionID, gaListRevisionID, garLogRevisionID, garArchiveTemplateRevisionID, error, categoryRevisionID ) {
 		let textToAppend = '\n* ';
 
-		if ( error ) {
-			// The error can quote text from a wiki page. Don't let it close the <syntaxhighlight> tag, or the rest of it would become live wikitext.
-			const safeError = String( error ).replace( /<\/(?=syntaxhighlight)/gi, '< /' );
-			textToAppend += `<span style="color: red; font-weight: bold;">ERROR:</span> <syntaxhighlight inline>${ safeError }</syntaxhighlight>. `;
-		}
+		textToAppend += this.wu.getLogErrorWikicode( error );
 
 		const keepOrDelistPastTense = this.getKeepOrDelistPastTense( keepOrDelist );
 		textToAppend += `[[User:${ username }|${ username }]] ${ keepOrDelistPastTense } [[${ reviewTitle }]] at ~~~~~. `;
 
-		if ( garRevisionID ) {
-			textToAppend += `[[Special:Diff/${ garRevisionID }|[Atop]]]`;
-		}
-		if ( talkRevisionID ) {
-			textToAppend += `[[Special:Diff/${ talkRevisionID }|[Talk]]]`;
-		}
-		if ( articleRevisionID ) {
-			textToAppend += `[[Special:Diff/${ articleRevisionID }|[Article]]]`;
-		}
-		if ( gaListRevisionID ) {
-			textToAppend += `[[Special:Diff/${ gaListRevisionID }|[List]]]`;
-		}
-		if ( garLogRevisionID ) {
-			textToAppend += `[[Special:Diff/${ garLogRevisionID }|[Log]]]`;
-		}
-		if ( garArchiveTemplateRevisionID ) {
-			textToAppend += `[[Special:Diff/${ garArchiveTemplateRevisionID }|[Tmpl]]]`;
-		}
-		if ( categoryRevisionID ) {
-			textToAppend += `[[Special:Diff/${ categoryRevisionID }|[Cat]]]`;
-		}
+		textToAppend += this.wu.getLogDiffWikicode( garRevisionID, 'Atop' );
+		textToAppend += this.wu.getLogDiffWikicode( talkRevisionID, 'Talk' );
+		textToAppend += this.wu.getLogDiffWikicode( articleRevisionID, 'Article' );
+		textToAppend += this.wu.getLogDiffWikicode( gaListRevisionID, 'List' );
+		textToAppend += this.wu.getLogDiffWikicode( garLogRevisionID, 'Log' );
+		textToAppend += this.wu.getLogDiffWikicode( garArchiveTemplateRevisionID, 'Tmpl' );
+		textToAppend += this.wu.getLogDiffWikicode( categoryRevisionID, 'Cat' );
 
 		return textToAppend;
 	}
@@ -104,8 +94,8 @@ __TOC__`;
 	}
 
 	processDelistForTalkPage( wikicode, garPageTitle, talkPageTitle, oldid ) {
-		wikicode = this.removeTemplate( 'GAR/link', wikicode ); // "this article is undergoing a GAR"
-		wikicode = this.removeTemplate( 'GAR request', wikicode ); // "maybe this article needs a GAR"
+		wikicode = this.wu.removeTemplate( 'GAR/link', wikicode ); // "this article is undergoing a GAR"
+		wikicode = this.wu.removeTemplate( 'GAR request', wikicode ); // "maybe this article needs a GAR"
 		wikicode = this.convertGATemplateToArticleHistoryIfPresent( talkPageTitle, wikicode );
 		wikicode = this.updateArticleHistory( 'delist', wikicode, garPageTitle, oldid );
 		wikicode = this.removeGAStatusFromWikiprojectBanners( wikicode );
@@ -138,7 +128,7 @@ __TOC__`;
 	}
 
 	processDelistForGAList( wikicode, articleToRemove ) {
-		const regex = new RegExp( `'{0,3}"?\\[\\[${ this.regExEscape( articleToRemove ) }(?:\\|[^\\]]+)?\\]\\]"?'{0,3}\\n`, 'gi' );
+		const regex = new RegExp( `'{0,3}"?\\[\\[${ this.wu.regExEscape( articleToRemove ) }(?:\\|[^\\]]+)?\\]\\]"?'{0,3}\\n`, 'gi' );
 		wikicode = wikicode.replace( regex, '' );
 		return wikicode;
 	}
@@ -229,19 +219,6 @@ __TOC__`;
 		wikicode += `\n${ appendText }\n`;
 
 		return wikicode;
-	}
-
-	/**
-	 * @copyright coolaj86, CC BY-SA 4.0, https://stackoverflow.com/a/6969486/3480193
-	 */
-	regExEscape( string ) {
-		return string.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ); // $& means the whole matched string
-	}
-
-	removeTemplate( templateName, wikicode ) {
-		const templateFinder = new TemplateFinder( wikicode );
-		templateFinder.deleteTemplate( templateName );
-		return templateFinder.getWikitext();
 	}
 
 	/**
@@ -425,15 +402,15 @@ ${ template }` );
 	 * @param {'keep'|'delist'} keepOrDelist
 	 */
 	updateArticleHistory( keepOrDelist, wikicode, garPageTitle, oldid ) {
-		const nextActionNumber = this.determineNextActionNumber( wikicode );
+		const nextActionNumber = this.wu.determineNextActionNumber( wikicode );
 
 		if ( keepOrDelist !== 'keep' && keepOrDelist !== 'delist' ) {
 			throw new Error( 'InvalidArgumentException' );
 		}
 
 		// https://en.wikipedia.org/wiki/Template:Article_history#How_to_use_in_practice
-		const existingStatus = this.firstTemplateGetParameterValue( wikicode, 'Article ?history', 'currentstatus' );
-		wikicode = this.firstTemplateDeleteParameter( wikicode, 'Article ?history', 'currentstatus' );
+		const existingStatus = this.wu.firstTemplateGetParameterValue( wikicode, 'Article ?history', 'currentstatus' );
+		wikicode = this.wu.firstTemplateDeleteParameter( wikicode, 'Article ?history', 'currentstatus' );
 		const currentStatusString = this.getArticleHistoryNewStatus( existingStatus, keepOrDelist );
 
 		const result = this.getKeepOrDelistPastTense( keepOrDelist );
@@ -447,7 +424,7 @@ ${ template }` );
 
 		addToArticleHistory += currentStatusString;
 
-		wikicode = this.firstTemplateInsertCode( wikicode, [ 'Article history', 'ArticleHistory' ], addToArticleHistory );
+		wikicode = this.wu.firstTemplateInsertCode( wikicode, [ 'Article history', 'ArticleHistory' ], addToArticleHistory );
 
 		return wikicode;
 	}
@@ -461,26 +438,6 @@ ${ template }` );
 		}
 	}
 
-	/**
-	 * Determine next |action= number in {{Article history}} template. This is so we can insert an action.
-	 */
-	determineNextActionNumber( wikicode ) {
-		let i = 1;
-		while ( true ) {
-			const regex = new RegExp( `\\|\\s*action${ i }\\s*=`, 'i' );
-			const hasAction = wikicode.match( regex );
-			if ( !hasAction ) {
-				return i;
-			}
-			i++;
-		}
-	}
-
-	firstTemplateGetParameterValue( wikicode, templateRegEx, parameter ) {
-		const templateFinder = new TemplateFinder( wikicode );
-		return templateFinder.firstTemplateGetParameterValue( templateRegEx, parameter );
-	}
-
 	getArticleHistoryNewStatus( existingStatus, keepOrDelist ) {
 		if ( keepOrDelist === 'keep' ) {
 			// if it was kept, then it's a GA
@@ -490,22 +447,7 @@ ${ template }` );
 		}
 	}
 
-	/**
-	 * @param {Array} templateNameArrayCaseInsensitive
-	 */
-	firstTemplateInsertCode( wikicode, templateNameArrayCaseInsensitive, codeToInsert ) {
-		const templateFinder = new TemplateFinder( wikicode );
-		templateFinder.firstTemplateInsertCode( templateNameArrayCaseInsensitive, codeToInsert );
-		return templateFinder.getWikitext();
-	}
-
 	removeGAStatusFromWikiprojectBanners( wikicode ) {
 		return wikicode.replace( /(\|\s*class\s*=\s*)([^}|\s]*)/gi, '$1' );
-	}
-
-	firstTemplateDeleteParameter( wikicode, template, parameter ) {
-		const templateFinder = new TemplateFinder( wikicode );
-		templateFinder.firstTemplateDeleteParameter( template, parameter );
-		return templateFinder.getWikitext();
 	}
 }
