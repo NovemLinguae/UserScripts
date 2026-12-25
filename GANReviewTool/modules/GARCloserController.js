@@ -34,11 +34,22 @@ export class GARCloserController {
 			return;
 		}
 
+		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
+		const isMissingHeading = !this.isCommunityAssessment() && !await this.hasGAReassessmentHeading( this.garPageTitle );
+		if ( !hasGARLinkTemplate && isMissingHeading ) {
+			// Nothing suggests that this is a GAR. It's probably a GAN review.
+			return;
+		}
+
 		mw.util.addCSS( hg.getCSS() );
 
-		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
 		if ( !hasGARLinkTemplate ) {
 			this.showMissingLinkMessage();
+			return;
+		}
+
+		if ( isMissingHeading ) {
+			$( '#mw-content-text' ).prepend( hg.getMissingHeadingHTML() );
 			return;
 		}
 
@@ -164,6 +175,16 @@ export class GARCloserController {
 	async hasGARLinkTemplate( title ) {
 		const wikicode = await this.getWikicode( title );
 		return Boolean( wikicode.match( /\{\{GAR\/link/i ) );
+	}
+
+	async hasGAReassessmentHeading( title ) {
+		const wikicode = await this.getWikicode( title );
+		return Boolean( wikicode.match( /== *GA Reassessment *==/i ) );
+	}
+
+	async hasGAReviewHeading( title ) {
+		const wikicode = await this.getWikicode( title );
+		return Boolean( wikicode.match( /== *GA Review *==/i ) );
 	}
 
 	async hasATOP( title ) {
@@ -400,13 +421,12 @@ export class GARCloserController {
 
 		const isGASubPage = this.isGASubPage( this.garPageTitle );
 
-		// Check this so that we don't accidentally run on GAN subpages, which use the same title formatting
-		const garPageWikicode = await this.getWikicode( this.garPageTitle );
-		const hasGAReassessmentHeading = garPageWikicode.match( /==GA Reassessment==/i );
-
-		const couldBeIndividualReassessment = isTalkNamespace && isGASubPage && hasGAReassessmentHeading;
-
-		if ( couldBeIndividualReassessment ) {
+		if ( isTalkNamespace && isGASubPage ) {
+			// Check this so that we don't accidentally run on GAN subpages, which use the same title formatting. If neither heading is present, it could be either one, so let execute() decide.
+			const isGANReview = await this.hasGAReviewHeading( this.garPageTitle ) && !await this.hasGAReassessmentHeading( this.garPageTitle );
+			if ( isGANReview ) {
+				return;
+			}
 			return this.getIndividualReassessmentParentArticle( this.garPageTitle );
 		}
 
