@@ -1,6 +1,5 @@
 // <nowiki>
 
-// Move these to a bootstrap file?
 const { ControllerUtils } = require( './ControllerUtils.js' );
 const { GANReviewController } = require( './GANReviewController.js' );
 const { GANReviewHTMLGenerator } = require( './GANReviewHTMLGenerator.js' );
