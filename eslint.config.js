@@ -65,9 +65,9 @@ module.exports = defineConfig( [
 		}
 	},
 
-	// SingleFileScripts tests run in Node (Jest), not in the browser
+	// Tests run in Node (Jest), not in the browser
 	{
-		files: [ 'SingleFileScripts/tests/**/*.js' ],
+		files: [ '**/tests/**/*.js' ],
 		languageOptions: {
 			globals: {
 				...globals.node

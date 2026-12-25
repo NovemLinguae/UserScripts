@@ -1,4 +1,3 @@
-/* global __dirname, process */
 'use strict';
 
 const fs = require( 'fs' );

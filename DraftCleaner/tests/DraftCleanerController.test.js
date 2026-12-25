@@ -1,4 +1,3 @@
-/* global global */
 import { DraftCleanerController } from '../modules/DraftCleanerController.js';
 import { DraftCleanerTasks } from '../modules/DraftCleanerTasks.js';
 

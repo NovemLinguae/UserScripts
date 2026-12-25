@@ -1,4 +1,3 @@
-/* global __dirname, process */
 /* eslint-disable security/detect-non-literal-fs-filename, jsdoc/check-tag-names */
 /** @jest-environment node */
 const fs = require( 'fs' );
