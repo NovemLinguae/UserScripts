@@ -1,5 +1,3 @@
-/* global global */
-
 import { SpeciesHelperFunctions } from '../modules/SpeciesHelperFunctions.js';
 import { SpeciesHelperData } from '../modules/SpeciesHelperData.js';
 

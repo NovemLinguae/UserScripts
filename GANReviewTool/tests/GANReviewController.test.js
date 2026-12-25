@@ -1,5 +1,3 @@
-/* global global */
-
 const { ControllerUtils } = require( '../src/js/ControllerUtils.js' );
 const { GANReviewController } = require( '../src/js/GANReviewController.js' );
 

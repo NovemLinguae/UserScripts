@@ -1,5 +1,3 @@
-/* global global */
-
 const { ControllerUtils } = require( '../src/js/ControllerUtils.js' );
 const { GARCloserController } = require( '../src/js/GARCloserController.js' );
 const { GARCloserHTMLGenerator } = require( '../src/js/GARCloserHTMLGenerator.js' );
