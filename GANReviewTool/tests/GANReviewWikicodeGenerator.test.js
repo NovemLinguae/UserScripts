@@ -1130,6 +1130,45 @@ describe( 'getFailWikicodeForTalkPage(talkWikicode, reviewTitle)', () => {
 	} );
 } );
 
+describe( 'Missing or blank parameters in {{GA nominee}}', () => {
+	const reviewTitle = 'Talk:Abc/GA2';
+
+	test.each( [
+		[ 'missing', '{{GA nominee|1 January 2026|nominator=Abc}}' ],
+		[ 'blank', '{{GA nominee|1 January 2026|nominator=Abc|page=|subtopic=}}' ]
+	] )( 'Fail, no {{Article history}}, parameters %s: should leave topic blank, and get page from the review title', ( description, wikicode ) => {
+		expect( wg.getFailWikicodeForTalkPage( wikicode, reviewTitle, 1111 ) ).toBe( '{{FailedGA|~~~~~|topic=|page=2|oldid=1111}}\n' );
+	} );
+
+	test.each( [
+		[ 'missing', '{{GA nominee|1 January 2026|nominator=Abc}}' ],
+		[ 'blank', '{{GA nominee|1 January 2026|nominator=Abc|page=|subtopic=}}' ]
+	] )( 'Pass, no {{Article history}}, parameters %s: should get page from the review title', ( description, wikicode ) => {
+		expect( wg.getPassWikicodeForTalkPage( wikicode, reviewTitle, 'Music', 1111 ) ).toBe( '{{GA|~~~~~|topic=Music|page=2|oldid=1111}}\n' );
+	} );
+
+	test.each( [
+		[ 'missing', '' ],
+		[ 'blank', '|subtopic=' ]
+	] )( 'Fail, {{Article history}}, topic %s: should keep the existing topic', ( description, parameter ) => {
+		const wikicode = `{{GA nominee|1 January 2026${ parameter }}}\n{{Article history|action1=PR\n|topic=Biology\n}}`;
+		const output = wg.getFailWikicodeForTalkPage( wikicode, reviewTitle, 1111 );
+		expect( output ).toContain( '|topic=Biology\n' );
+		expect( output.match( /topic/g ) ).toHaveLength( 1 );
+		expect( output ).not.toContain( 'null' );
+	} );
+
+	test( 'Fail, blank |subtopic=: Talk:Diving safety', () => {
+		const wikicode = '{{GA nominee|13:26, 4 November 2025 (UTC)|nominator=&middot; [[User:Pbsouthwood|Peter Southwood]] [[User talk:Pbsouthwood|<sup>(talk)</sup>]]:|page=1|subtopic=|status=|note=|shortdesc=Risk management of underwater diving activities}}';
+		expect( wg.getFailWikicodeForTalkPage( wikicode, 'Talk:Diving safety/GA1', 1111 ) ).toBe( '{{FailedGA|~~~~~|topic=|page=1|oldid=1111}}\n' );
+	} );
+
+	test( 'Fail, template in the signature: Talk:Baalu Girma', () => {
+		const wikicode = '{{GA nominee|05:45, 18 January 2025 (UTC)|nominator=~{{Smallcaps|[[User:CtasACT|CtasACT]]}}<sup>[[User_talkCtasACT|Talk]]{{nbsp}}•{{nbsp}}[[Special:Contributions/CtasACT|Contribs]]</sup>|page=2|subtopic=Magazines and print journalism|status=|note=}}';
+		expect( wg.getFailWikicodeForTalkPage( wikicode, 'Talk:Baalu Girma/GA2', 1111 ) ).toBe( '{{FailedGA|~~~~~|topic=Magazines and print journalism|page=2|oldid=1111}}\n' );
+	} );
+} );
+
 describe( 'getLogMessageToAppend(username, passOrFail, reviewTitle, reviewRevisionID, talkRevisionID, gaRevisionID, error)', () => {
 	test( 'Should handle a pass', () => {
 		const username = 'Sammi Brie';
