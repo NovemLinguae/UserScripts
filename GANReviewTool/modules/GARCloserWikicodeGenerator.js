@@ -15,19 +15,16 @@ export class GARCloserWikicodeGenerator {
 	/**
 	 * Generates the banner that goes at the top of the article's talk page while a GAR is open. Normally {{subst:GAR}} generates this.
 	 *
-	 * |GARpage= is for community reassessments and |page= is for individual reassessments. The one that doesn't apply is left blank. If both were filled in, the banner could link to the wrong reassessment.
+	 * |page= is left blank because it's for individual reassessments (Talk:Article/GA1), which are no longer used.
 	 *
 	 * @param {string} garPageTitle
 	 * @param {string} garOpenedTimestamp Example: "2026-11-11T17:27:00Z"
-	 * @param {boolean} isCommunityAssessment
 	 */
-	getGARLinkTemplate( garPageTitle, garOpenedTimestamp, isCommunityAssessment ) {
+	getGARLinkTemplate( garPageTitle, garOpenedTimestamp ) {
 		const time = garOpenedTimestamp.slice( 11, 16 );
 		const date = new Date( garOpenedTimestamp ).toLocaleDateString( 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } );
-		const number = garPageTitle.match( /\d+$/ )[ 0 ];
-		const page = isCommunityAssessment ? '' : number;
-		const garPage = isCommunityAssessment ? number : '';
-		return `{{GAR/link|${ time }, ${ date } (UTC)|page=${ page }|GARpage=${ garPage }|status=}}`;
+		const garPage = garPageTitle.match( /\d+$/ )[ 0 ];
+		return `{{GAR/link|${ time }, ${ date } (UTC)|page=|GARpage=${ garPage }|status=}}`;
 	}
 
 	makeCommunityAssessmentLogEntry( garTitle, wikicode, newArchive, archiveTitle ) {

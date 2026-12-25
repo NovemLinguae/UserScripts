@@ -1,5 +1,4 @@
 import html from '../html/GARCloser.html';
-import missingHeadingHTML from '../html/GARCloserMissingHeading.html';
 import missingLinkHTML from '../html/GARCloserMissingLink.html';
 import css from '../css/GARCloser.css';
 
@@ -13,13 +12,6 @@ export class GARCloserHTMLGenerator {
 	 */
 	getMissingLinkHTML() {
 		return missingLinkHTML;
-	}
-
-	/**
-	 * Shown instead of the form when an individual reassessment doesn't have the ==GA Reassessment== heading
-	 */
-	getMissingHeadingHTML() {
-		return missingHeadingHTML;
 	}
 
 	getCSS() {
