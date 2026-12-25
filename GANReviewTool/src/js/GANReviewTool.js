@@ -25,10 +25,6 @@ $( async () => {
 		new ControllerUtils()
 	);
 	await garController.execute();
-
-	// TODO: extract API calls into a MediaWikiApi class, which is essentially the model. can be 1 class used by both GANReviewController and GARCloserController
-	// TODO: extract $ and location into a Browser class, which is essentially the view. maybe also merge HTMLGenerators into this class
-	// TODO: selenium tests
 } );
 
 // </nowiki>
