@@ -6,11 +6,14 @@ const { WikicodeUtils } = require( '../src/js/WikicodeUtils.js' );
 
 let controller;
 beforeEach( () => {
-	controller = new GARCloserController();
-	controller.cu = new ControllerUtils();
+	controller = new GARCloserController(
+		new GARCloserWikicodeGenerator( new WikicodeUtils() ),
+		new GARCloserHTMLGenerator(),
+		new ControllerUtils()
+	);
 } );
 
-describe( 'execute( wg, hg, cu )', () => {
+describe( 'execute()', () => {
 	const communityGAR = 'Wikipedia:Good_article_reassessment/Abc_def/1';
 	const individualGAR = 'Talk:Abc_def/GA2';
 	const hg = new GARCloserHTMLGenerator();
@@ -34,7 +37,7 @@ describe( 'execute( wg, hg, cu )', () => {
 		global.$ = ( selector ) => elements[ selector ] || { prepend, on: jest.fn() };
 		controller.getCreationTimestamp = jest.fn().mockResolvedValue( '2026-11-11T17:27:00Z' );
 		controller.cu.getWikicode = async ( page ) => page === 'Talk:Abc def' ? talkPage : garPage;
-		await controller.execute( new GARCloserWikicodeGenerator( new WikicodeUtils() ), hg, controller.cu );
+		await controller.execute();
 	}
 
 	afterEach( () => {
@@ -152,7 +155,6 @@ describe( 'getGAListTitleFromTopic(topic)', () => {
 describe( 'clickDelist()', () => {
 	beforeEach( () => {
 		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
-		controller.wg = new GARCloserWikicodeGenerator( new WikicodeUtils() );
 		global.$ = () => ( { val: () => '' } );
 		global.location = { reload: jest.fn() };
 		controller.deactivateBothButtons = jest.fn();
@@ -214,7 +216,6 @@ describe( 'makeEditAndRequireChange( title, editSummary, wikicode )', () => {
 
 describe( 'processDelistForGAList()', () => {
 	it( 'Should keep the other person\'s edit to the WP:GA subpage after an edit conflict', async () => {
-		controller.wg = new GARCloserWikicodeGenerator( new WikicodeUtils() );
 		controller.pushStatus = jest.fn();
 		controller.parentArticle = 'National Rally';
 		controller.gaListTitle = 'Wikipedia:Good articles/Social sciences and society';

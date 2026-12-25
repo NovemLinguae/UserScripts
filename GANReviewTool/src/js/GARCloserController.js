@@ -8,11 +8,13 @@ export class GARCloserController {
 	 * @param {GARCloserHTMLGenerator} hg
 	 * @param {ControllerUtils} cu
 	 */
-	async execute( wg, hg, cu ) {
+	constructor( wg, hg, cu ) {
 		this.wg = wg;
 		this.hg = hg;
 		this.cu = cu;
+	}
 
+	async execute() {
 		this.scriptLogTitle = 'User:Novem Linguae/Scripts/GANReviewTool/GARLog';
 		this.editSummarySuffix = ' ([[User:Novem Linguae/Scripts/GANReviewTool|GANReviewTool]])';
 
@@ -33,7 +35,7 @@ export class GARCloserController {
 			return;
 		}
 
-		mw.util.addCSS( hg.getCSS() );
+		mw.util.addCSS( this.hg.getCSS() );
 
 		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
 		if ( !hasGARLinkTemplate ) {
@@ -42,7 +44,7 @@ export class GARCloserController {
 		}
 
 		// place HTML on page
-		$( '#mw-content-text' ).prepend( hg.getHTML() );
+		$( '#mw-content-text' ).prepend( this.hg.getHTML() );
 
 		$( '#GARCloser-Keep' ).on( 'click', async () => {
 			await this.clickKeep();

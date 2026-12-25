@@ -12,19 +12,19 @@ const { WikicodeUtils } = require( './WikicodeUtils.js' );
 
 $( async () => {
 	await mw.loader.using( [ 'mediawiki.api', 'mediawiki.util' ] );
-	const ganController = new GANReviewController();
-	await ganController.execute(
+	const ganController = new GANReviewController(
 		new GANReviewWikicodeGenerator( new WikicodeUtils() ),
 		new GANReviewHTMLGenerator(),
 		new ControllerUtils()
 	);
+	await ganController.execute();
 
-	const garController = new GARCloserController();
-	await garController.execute(
+	const garController = new GARCloserController(
 		new GARCloserWikicodeGenerator( new WikicodeUtils() ),
 		new GARCloserHTMLGenerator(),
 		new ControllerUtils()
 	);
+	await garController.execute();
 
 	// TODO: extract API calls into a MediaWikiApi class, which is essentially the model. can be 1 class used by both GANReviewController and GARCloserController
 	// TODO: extract $ and location into a Browser class, which is essentially the view. maybe also merge HTMLGenerators into this class
