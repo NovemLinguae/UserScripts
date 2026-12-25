@@ -1,4 +1,4 @@
-const { TemplateFinder } = require( '../modules/TemplateFinder.js' );
+const { TemplateFinder } = require( '../src/js/TemplateFinder.js' );
 
 describe( 'removePrefix( templateName )', () => {
 	it( 'Should remove Template:', () => {

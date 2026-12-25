@@ -1,4 +1,4 @@
-const { GANReviewTopicLookup } = require( '../modules/GANReviewTopicLookup.js' );
+const { GANReviewTopicLookup } = require( '../src/js/GANReviewTopicLookup.js' );
 
 let lookup;
 beforeEach( () => {

@@ -1,6 +1,6 @@
-// import * as service from "../modules/GANReviewWikicodeGenerator.js";
-const { GANReviewWikicodeGenerator } = require( '../modules/GANReviewWikicodeGenerator.js' );
-const { WikicodeUtils } = require( '../modules/WikicodeUtils.js' );
+// import * as service from "../src/js/GANReviewWikicodeGenerator.js";
+const { GANReviewWikicodeGenerator } = require( '../src/js/GANReviewWikicodeGenerator.js' );
+const { WikicodeUtils } = require( '../src/js/WikicodeUtils.js' );
 
 /* eslint-disable quotes */
 

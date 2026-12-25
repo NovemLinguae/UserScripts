@@ -1,10 +1,10 @@
 /* global global */
 
-const { ControllerUtils } = require( '../modules/ControllerUtils.js' );
-const { GARCloserController } = require( '../modules/GARCloserController.js' );
-const { GARCloserHTMLGenerator } = require( '../modules/GARCloserHTMLGenerator.js' );
-const { GARCloserWikicodeGenerator } = require( '../modules/GARCloserWikicodeGenerator.js' );
-const { WikicodeUtils } = require( '../modules/WikicodeUtils.js' );
+const { ControllerUtils } = require( '../src/js/ControllerUtils.js' );
+const { GARCloserController } = require( '../src/js/GARCloserController.js' );
+const { GARCloserHTMLGenerator } = require( '../src/js/GARCloserHTMLGenerator.js' );
+const { GARCloserWikicodeGenerator } = require( '../src/js/GARCloserWikicodeGenerator.js' );
+const { WikicodeUtils } = require( '../src/js/WikicodeUtils.js' );
 
 let controller;
 beforeEach( () => {

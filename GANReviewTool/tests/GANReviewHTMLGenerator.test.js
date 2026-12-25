@@ -1,4 +1,4 @@
-const { GANReviewHTMLGenerator } = require( '../modules/GANReviewHTMLGenerator.js' );
+const { GANReviewHTMLGenerator } = require( '../src/js/GANReviewHTMLGenerator.js' );
 
 // Babel is required to use ES6 module syntax
 // Copy package.json and .babelrc from a project that already has this working
