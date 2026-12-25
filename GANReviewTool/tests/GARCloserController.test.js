@@ -71,26 +71,6 @@ describe( 'execute( wg, hg, cu )', () => {
 
 // Private methods ===========================================================
 
-describe( 'getIndividualReassessmentParentArticle(title)', () => {
-	it( 'Should handle a high numbered GA (e.g. GA12)', () => {
-		const title = 'Talk:Abcdef/GA12';
-		const output = 'Abcdef';
-		expect( controller.getIndividualReassessmentParentArticle( title ) ).toBe( output );
-	} );
-
-	it( 'Should handle a space in title', () => {
-		const title = 'Talk:Abc def/GA2';
-		const output = 'Abc def';
-		expect( controller.getIndividualReassessmentParentArticle( title ) ).toBe( output );
-	} );
-
-	it( 'Should handle slash in title', () => {
-		const title = 'Talk:Abc def/test/GA2';
-		const output = 'Abc def/test';
-		expect( controller.getIndividualReassessmentParentArticle( title ) ).toBe( output );
-	} );
-} );
-
 describe( 'getCommunityReassessmentParentArticle(title)', () => {
 	it( 'Should handle a high number (e.g. 12)', () => {
 		const title = 'Wikipedia:Good article reassessment/Abcdef/12';
@@ -174,11 +154,14 @@ describe( 'clickDelist()', () => {
 	beforeEach( () => {
 		jest.spyOn( console, 'error' ).mockImplementation( () => {} );
 		controller.wg = new GARCloserWikicodeGenerator();
-		controller.apiMode = true; // skips the DOM and page reload
-		controller.garPageTitle = 'Talk:Abc/GA2';
+		global.$ = () => ( { val: () => '' } );
+		global.location = { reload: jest.fn() };
+		controller.deactivateBothButtons = jest.fn();
+		controller.makeCommunityAssessmentLogEntry = jest.fn();
+		controller.makeSureCategoryPageHasWikitext = jest.fn();
+		controller.garPageTitle = 'Wikipedia:Good article reassessment/Abc/1';
 		controller.talkPageTitle = 'Talk:Abc';
 		controller.parentArticle = 'Abc';
-		controller.message = '';
 		controller.pushStatus = jest.fn();
 		controller.makeScriptLogEntry = jest.fn();
 		controller.getRevisionIDOfNewestRevision = jest.fn().mockResolvedValue( 1 );
@@ -187,13 +170,18 @@ describe( 'clickDelist()', () => {
 
 	afterEach( () => {
 		jest.restoreAllMocks();
+		delete global.$;
+		delete global.location;
 	} );
 
 	it( 'Should not edit any pages if the topic is not recognized', async () => {
 		controller.getWikicode = jest.fn().mockResolvedValue( '{{GA|topic=InvalidTopic}}' );
 		controller.getGAListTitleFromTopic = jest.fn().mockResolvedValue( undefined );
-		await expect( controller.clickDelist() ).rejects.toThrow( 'Unable to determine WP:GA subpage' );
+		await controller.clickDelist();
+		expect( controller.pushStatus ).toHaveBeenLastCalledWith( expect.stringContaining( 'Unable to determine WP:GA subpage' ), 'GARCloserTool-ErrorNotice' );
 		expect( controller.makeEdit ).not.toHaveBeenCalled();
+		expect( controller.makeCommunityAssessmentLogEntry ).not.toHaveBeenCalled();
+		expect( global.location.reload ).not.toHaveBeenCalled();
 	} );
 
 	it( 'Should edit the WP:GA subpage if the topic is recognized', async () => {
@@ -202,23 +190,13 @@ describe( 'clickDelist()', () => {
 		await controller.clickDelist();
 		expect( controller.getGAListTitleFromTopic ).toHaveBeenCalledWith( 'Football' );
 		expect( controller.makeEdit.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [
-			'Talk:Abc/GA2',
+			'Wikipedia:Good article reassessment/Abc/1',
 			'Talk:Abc',
 			'Abc',
 			'Wikipedia:Good articles/Sports and recreation'
 		] );
-	} );
-} );
-
-describe( 'delistAPI()', () => {
-	it( 'Should use the ControllerUtils that it was given', async () => {
-		delete controller.cu;
-		const cu = new ControllerUtils();
-		jest.spyOn( cu, 'retryOnEditConflict' ).mockResolvedValue();
-		controller.pushStatus = jest.fn();
-		controller.determineGAListTitle = jest.fn();
-		await controller.delistAPI( 'Talk:Abc/GA2', 'summary', 0, '', new GARCloserWikicodeGenerator(), cu );
-		expect( cu.retryOnEditConflict ).toHaveBeenCalledTimes( 4 );
+		expect( controller.makeCommunityAssessmentLogEntry ).toHaveBeenCalledTimes( 1 );
+		expect( global.location.reload ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
 
