@@ -15,7 +15,7 @@ describe( 'execute( wg, hg, cu )', () => {
 	const communityGAR = 'Wikipedia:Good_article_reassessment/Abc_def/1';
 	const individualGAR = 'Talk:Abc_def/GA2';
 	const hg = new GARCloserHTMLGenerator();
-	let prepend, link;
+	let prepend, link, wikicode;
 
 	async function run( { title, garPage, talkPage } ) {
 		const config = {
@@ -25,12 +25,15 @@ describe( 'execute( wg, hg, cu )', () => {
 			wgCurRevisionId: 1
 		};
 		prepend = jest.fn();
+		wikicode = { text: jest.fn() };
 		link = { attr: jest.fn().mockReturnThis(), text: jest.fn().mockReturnThis() };
 		global.mw = {
 			config: { get: ( key ) => config[ key ] },
 			util: { addCSS: jest.fn(), getUrl: ( page ) => `/wiki/${ page }` }
 		};
-		global.$ = ( selector ) => selector === '#GARCloser-TalkPageLink' ? link : { prepend, on: jest.fn() };
+		const elements = { '#GARCloser-TalkPageLink': link, '#GARCloser-GARLinkWikicode': wikicode };
+		global.$ = ( selector ) => elements[ selector ] || { prepend, on: jest.fn() };
+		controller.getCreationTimestamp = jest.fn().mockResolvedValue( '2026-11-11T17:27:00Z' );
 		controller.getWikicode = async ( page ) => page === 'Talk:Abc def' ? talkPage : garPage;
 		await controller.execute( new GARCloserWikicodeGenerator(), hg, new ControllerUtils() );
 	}
@@ -49,11 +52,13 @@ describe( 'execute( wg, hg, cu )', () => {
 	} );
 
 	it.each( [
-		[ 'community', communityGAR ],
-		[ 'individual', individualGAR ]
-	] )( 'Should show a message on %s GARs if the talk page does not have {{GAR/link}}', async ( type, title ) => {
+		[ 'community', communityGAR, '{{GAR/link|17:27, 11 November 2026 (UTC)|page=|GARpage=1|status=}}' ],
+		[ 'individual', individualGAR, '{{GAR/link|17:27, 11 November 2026 (UTC)|page=2|GARpage=|status=}}' ]
+	] )( 'Should show a message on %s GARs if the talk page does not have {{GAR/link}}', async ( type, title, expectedWikicode ) => {
 		await run( { title, garPage: '==GA Reassessment==', talkPage: '{{GA}}' } );
 		expect( prepend.mock.calls ).toEqual( [ [ hg.getMissingLinkHTML() ] ] );
+		expect( controller.getCreationTimestamp ).toHaveBeenCalledWith( title.replace( /_/g, ' ' ) );
+		expect( wikicode.text ).toHaveBeenCalledWith( expectedWikicode );
 		expect( link.attr ).toHaveBeenCalledWith( 'href', '/wiki/Talk:Abc def' );
 		expect( link.text ).toHaveBeenCalledWith( 'Talk:Abc def' );
 	} );
