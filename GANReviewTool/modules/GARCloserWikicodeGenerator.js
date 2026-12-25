@@ -431,12 +431,6 @@ ${ template }` );
 			throw new Error( 'InvalidArgumentException' );
 		}
 
-		const topic = this.firstTemplateGetParameterValue( wikicode, 'Article ?history', 'topic' );
-		let topicString = '';
-		if ( !topic ) {
-			topicString = `\n|topic = ${ topic }`;
-		}
-
 		// https://en.wikipedia.org/wiki/Template:Article_history#How_to_use_in_practice
 		const existingStatus = this.firstTemplateGetParameterValue( wikicode, 'Article ?history', 'currentstatus' );
 		wikicode = this.firstTemplateDeleteParameter( wikicode, 'Article ?history', 'currentstatus' );
@@ -451,7 +445,7 @@ ${ template }` );
 |action${ nextActionNumber }result = ${ result }
 |action${ nextActionNumber }oldid = ${ oldid }`;
 
-		addToArticleHistory += currentStatusString + topicString;
+		addToArticleHistory += currentStatusString;
 
 		wikicode = this.firstTemplateInsertCode( wikicode, [ 'Article history', 'ArticleHistory' ], addToArticleHistory );
 
@@ -489,7 +483,8 @@ ${ template }` );
 
 	getArticleHistoryNewStatus( existingStatus, keepOrDelist ) {
 		if ( keepOrDelist === 'keep' ) {
-			return `\n|currentstatus = ${ existingStatus }`;
+			// if it was kept, then it's a GA
+			return `\n|currentstatus = ${ existingStatus || 'GA' }`;
 		} else {
 			return '\n|currentstatus = DGA';
 		}
