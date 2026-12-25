@@ -8,7 +8,7 @@ export class GARCloserHTMLGenerator {
 	}
 
 	/**
-	 * Shown instead of the form when the article's talk page doesn't have {{GAR/link}}. The talk page link is empty, and needs to be filled in by the caller.
+	 * Shown instead of the form when the article's talk page doesn't have {{GAR/link}}. The {{GAR/link}} wikicode and the talk page link are empty, and need to be filled in by the caller.
 	 */
 	getMissingLinkHTML() {
 		return missingLinkHTML;

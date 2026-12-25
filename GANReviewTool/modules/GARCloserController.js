@@ -38,7 +38,7 @@ export class GARCloserController {
 
 		const hasGARLinkTemplate = await this.hasGARLinkTemplate( this.talkPageTitle );
 		if ( !hasGARLinkTemplate ) {
-			this.showMissingLinkMessage();
+			await this.showMissingLinkMessage();
 			return;
 		}
 
@@ -55,10 +55,13 @@ export class GARCloserController {
 	}
 
 	/**
-	 * Tell the user why the form isn't being shown
+	 * Tell the user why the form isn't being shown, and give them the wikicode that will fix it
 	 */
-	showMissingLinkMessage() {
+	async showMissingLinkMessage() {
+		const garOpenedTimestamp = await this.getCreationTimestamp( this.garPageTitle );
+		const garLinkWikicode = this.wg.getGARLinkTemplate( this.garPageTitle, garOpenedTimestamp, this.isCommunityAssessment() );
 		$( '#mw-content-text' ).prepend( this.hg.getMissingLinkHTML() );
+		$( '#GARCloser-GARLinkWikicode' ).text( garLinkWikicode );
 		$( '#GARCloser-TalkPageLink' )
 			.attr( 'href', mw.util.getUrl( this.talkPageTitle ) )
 			.text( this.talkPageTitle );
@@ -159,6 +162,25 @@ export class GARCloserController {
 		}
 		const revisionID = result.query.pages[ 0 ].revisions[ 0 ].revid;
 		return revisionID;
+	}
+
+	/**
+	 * @return {Promise<string>} When the page's first revision was saved. Example: "2026-11-11T17:27:00Z"
+	 */
+	async getCreationTimestamp( pageTitle ) {
+		const api = new mw.Api();
+		const params = {
+			action: 'query',
+			format: 'json',
+			prop: 'revisions',
+			titles: pageTitle,
+			formatversion: '2',
+			rvprop: 'timestamp',
+			rvlimit: '1',
+			rvdir: 'newer'
+		};
+		const result = await this.cu.retryApiRequest( () => api.post( params ) );
+		return result.query.pages[ 0 ].revisions[ 0 ].timestamp;
 	}
 
 	async hasGARLinkTemplate( title ) {
